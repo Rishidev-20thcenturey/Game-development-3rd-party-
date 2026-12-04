@@ -11,6 +11,7 @@ on:
       - games/sakura-rally/**
       - "!games/sakura-rally/docs/**"
       - "!games/sakura-rally/**.md"
+      - "!games/sakura-rally/store/**"
       - .github/workflows/sakura-rally-android.yml
   workflow_dispatch:
 

@@ -1,0 +1,148 @@
+name: Sakura Rally — Play Store assets
+
+# Films the real game with Godot's Movie Maker (software Vulkan, Mobile renderer, the phone UI)
+# and makes the Play Store screenshots and the 20-second looping preview video from it.
+# games/sakura-rally/store/: store_reel.gd films, make_assets.py captions, store_cut.py edits.
+# Results are committed to games/sakura-rally/store/deliverables (and the raw stills to
+# store/stills, so captions can be re-made without filming again).
+
+on:
+  push:
+    branches: [main, arena/e441b8dd-game-development-3rd-party]
+    paths:
+      - games/sakura-rally/store/*.gd
+      - games/sakura-rally/store/*.py
+      - .github/workflows/sakura-rally-store.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sakura-store-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  store:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    env:
+      PROJ: ${{ github.workspace }}/build/sakura-rally
+      OUT: ${{ github.workspace }}/out
+      STORE: games/sakura-rally/store
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read build.env
+        run: grep -E '^[A-Z_]+=' games/sakura-rally/build.env >> "$GITHUB_ENV"
+
+      - name: Cache Godot + Android templates
+        uses: actions/cache@v4
+        with:
+          path: ~/godot-dl
+          key: godot-${{ env.GODOT_VERSION }}-${{ env.GODOT_FLAVOR }}-android-v1
+
+      - name: Install Godot ${{ env.GODOT_VERSION }}
+        run: |
+          set -euo pipefail
+          V="${GODOT_VERSION}-${GODOT_FLAVOR}"
+          mkdir -p ~/godot-dl && cd ~/godot-dl
+          if [ ! -x godot ]; then
+            curl -fsSL -o g.zip "https://github.com/godotengine/godot/releases/download/${V}/Godot_v${V}_linux.x86_64.zip"
+            unzip -q g.zip && mv "Godot_v${V}_linux.x86_64" godot && rm g.zip
+          fi
+          sudo ln -sf "$HOME/godot-dl/godot" /usr/local/bin/godot
+          godot --headless --version
+
+      - name: Fetch upstream ${{ env.UPSTREAM_REPO }}@${{ env.UPSTREAM_SHA }} + mobile layer
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          curl -fsSL "https://codeload.github.com/${UPSTREAM_REPO}/tar.gz/${UPSTREAM_SHA}" | tar xz -C build
+          mv build/sakura-rally-* "$PROJ"
+          rm -rf "$PROJ/docs/renders" "$PROJ/tools/audio/cache"
+          python3 games/sakura-rally/prepare.py "$PROJ"
+          mkdir -p "$PROJ/store" && cp "$STORE/store_reel.gd" "$PROJ/store/"
+
+      - name: Cache imported assets
+        uses: actions/cache/restore@v4
+        with:
+          path: build/sakura-rally/.godot
+          key: sakura-import-${{ env.GODOT_VERSION }}-${{ env.UPSTREAM_SHA }}-${{ hashFiles('games/sakura-rally/prepare.py', 'games/sakura-rally/android/icons/**') }}
+          restore-keys: sakura-import-${{ env.GODOT_VERSION }}-${{ env.UPSTREAM_SHA }}-
+
+      - name: Import project
+        run: |
+          set -o pipefail
+          timeout 2400 godot --headless --path "$PROJ" --import 2>&1 | tee import.log | grep -vE '^\s*$' | tail -20
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|Compile Error" import.log; then
+            echo "::error::script errors during import"; exit 1
+          fi
+
+      - name: Tools (software Vulkan, Xvfb, ffmpeg, Python)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq mesa-vulkan-drivers xvfb ffmpeg > /dev/null
+          python3 -m pip install -q --user pillow numpy scipy soundfile
+          ffmpeg -version | head -1
+
+      - name: Film the game (Movie Maker, 1920x1080, 30 fps)
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          mkdir -p "$OUT/stills"
+          # Movie Maker records at the window-override size; 30 fps halves the software render
+          cat > "$PROJ/override.cfg" <<'EOF'
+          [display]
+
+          window/size/window_width_override=1920
+          window/size/window_height_override=1080
+
+          [editor]
+
+          movie_writer/fps=30
+          movie_writer/video_quality=0.95
+          movie_writer/disable_vsync=true
+          EOF
+          sed -i 's/^ *//' "$PROJ/override.cfg"
+          START=$(date +%s)
+          timeout 17400 xvfb-run -a -s "-screen 0 1920x1080x24" godot --rendering-method mobile \
+            --audio-driver Dummy --disable-crash-handler --path "$PROJ" --write-movie "$OUT/raw.avi" \
+            -s res://store/store_reel.gd -- --touch "footage=$OUT" "stills=$OUT/stills" \
+            2>&1 | tee reel.log | grep -E "CUE|REEL|TIMEOUT|ERROR|WINDOW"
+          echo "::notice title=filming::$(( ($(date +%s) - START) / 60 )) min, $(grep -c '^CUE' reel.log) cues, $(ls "$OUT/stills" | wc -l) stills, raw $(du -h "$OUT/raw.avi" | cut -f1)"
+          grep -E "^REEL|TIMEOUT" reel.log | sed 's/^/::notice title=reel::/' || true
+
+      - name: Screenshots + video overlays
+        continue-on-error: true
+        run: python3 "$STORE/make_assets.py" "$PROJ" "$OUT/stills" "$OUT"
+
+      - name: Cut the 20 s preview video
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          # stream-copy remux: Matroska indexes the MJPEG take, so each shot seeks at once
+          ffmpeg -v error -y -i "$OUT/raw.avi" -c copy "$OUT/raw.mkv" && rm "$OUT/raw.avi"
+          python3 "$STORE/store_cut.py" "$OUT/raw.mkv" "$OUT/cues.json" "$OUT" "$PROJ" 2>&1 | tee cut.log
+          head -1 cut.log | sed 's/^/::notice title=video::/'
+
+      - name: Commit the assets
+        if: always() && github.event_name == 'push'
+        run: |
+          set -euo pipefail
+          D="$STORE/deliverables"
+          rm -rf "$D" "$STORE/stills"
+          mkdir -p "$D/screenshots" "$STORE/stills"
+          cp "$OUT"/screenshots/*.png "$D/screenshots/" 2>/dev/null || true
+          cp "$OUT/sakura_rally_store_20s.mp4" "$OUT/sheet.jpg" "$D/" 2>/dev/null || true
+          cp "$OUT/cues.json" "$D/" 2>/dev/null || true
+          for f in "$OUT"/stills/*.jpg; do [ -f "$f" ] && cp "$f" "$STORE/stills/"; done
+          grep -E "CUE|REEL|TIMEOUT|ERROR|WINDOW|WARNING" reel.log > "$D/reel.log" 2>/dev/null || true
+          cp cut.log "$D/cut.log" 2>/dev/null || true
+          ls -la "$D" "$D/screenshots" "$STORE/stills"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A "$D" "$STORE/stills"
+          git diff --cached --quiet && exit 0
+          git commit -m "Sakura Rally: Play Store screenshots + preview video [skip ci]"
+          for i in 1 2 3; do git pull --rebase -q && git push && break; sleep 5; done

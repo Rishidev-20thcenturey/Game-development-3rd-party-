@@ -1,0 +1,416 @@
+extends SceneTree
+## Sakura Rally: footage for the store video and raw screenshots (Game-development-3rd-party, MIT).
+##
+## Run by .github/workflows/sakura-rally-store.yml under Movie Maker (`--write-movie`, 30 fps):
+## every main-loop iteration is one frame of footage and advances the game by exactly 1/30 s,
+## so the footage is smooth however slowly the CI machine renders. Built on upstream's
+## tools/video/demo.gd (MIT, Summer Engine): the same directed cinematic cuts (CineCamera shots
+## at measured lap progress), the same slow motion and hay-bale swerve, plus a real race with
+## the six rivals. The real game is driven: the title flyover, the Time Attack page, a Hanami
+## race (an AI driver in the player's car, racing the rivals; HUD and touch controls), then
+## Momiji and Hanami time trials with upstream's showoff autopilot.
+##
+## Stretches the edit never uses are fast-forwarded: rendering off and game time x FF_SCALE.
+## Movie Maker still writes a frame per iteration (the last picture again); the cut skips them.
+## Cues (footage seconds) go to <footage>/cues.json; stills=<dir> saves a JPEG at each still cue.
+##
+## The fixed timestep of Movie Maker makes the waits below count footage time, not wall time.
+
+const FF_SCALE := 8.0
+const SLOWMO := 0.3
+## The player's AI driver in the race: a little faster than the quickest rival (0.88).
+const RACE_PACE := 0.95
+
+## Directed cuts: [lap progress (m), shot, side (+1 right), anchor lap progress or NAN, slow
+## motion through the anchor]. From demo.gd's CUTS (measured corners; the roadside camera sits
+## on the inside of a bend).
+const RACE_CUTS := [
+	[150.0, "tracking", 1.0, NAN, false],
+	[330.0, "wheel", -1.0, NAN, false],
+]
+const MOMIJI_CUTS := [
+	[120.0, "drone", 1.0, NAN, false],
+	[840.0, "tracking", 1.0, NAN, false], # onto gravel
+	[990.0, "roadside", 1.0, 1087.9, true], # gravel hairpin, right-hander
+]
+const HANAMI_CUTS := [
+	[560.0, "roadside", -1.0, 680.8, false], # tarmac left-hander, through the hay bales
+	[720.0, "drone", 1.0, NAN, false],
+	[2290.0, "roadside", 1.0, 2380.9, true], # gravel esses, right-hander
+]
+## demo.gd's designed run wide into the round hay bales at Hanami's tarmac hairpin.
+const HANAMI_SWERVE := [672.0, 30.0, 4.0, 6.5]
+
+var opts := {"footage": "/tmp/sakura_store"}
+var main: Node
+var game: Node
+var mobile: Node
+var reached: Dictionary = {}
+var marked: Dictionary = {}
+var cues: Array[Dictionary] = []
+var fps := 30.0
+var want_touch := false
+var _frame0 := 0
+var _ff_on := false
+var _touch: TouchEnforcer
+var _slow_tw: Tween
+
+
+## Keeps the touch controls hidden in cinematic shots and shown in the chase-camera race.
+class TouchEnforcer extends Node:
+	var reel: Variant
+
+	func _init() -> void:
+		process_mode = Node.PROCESS_MODE_ALWAYS
+		process_priority = 1 << 30
+
+	func _process(_delta: float) -> void:
+		var m: Node = reel.mobile
+		if m == null:
+			return
+		var controls: Variant = m.get(&"controls")
+		if controls == null:
+			return
+		var pad: Variant = controls.get(&"_pad")
+		if pad is CanvasItem:
+			(pad as CanvasItem).visible = bool(reel.want_touch) and bool(controls.get(&"active"))
+
+
+func _initialize() -> void:
+	for arg in OS.get_cmdline_user_args():
+		var kv := arg.split("=", true, 1)
+		if kv.size() == 2:
+			opts[kv[0]] = kv[1]
+	DirAccess.make_dir_recursive_absolute(opts["footage"])
+	if opts.has("stills"):
+		DirAccess.make_dir_recursive_absolute(opts["stills"])
+	fps = float(ProjectSettings.get_setting("editor/movie_writer/fps", 30))
+	game = root.get_node("Game")
+	mobile = root.get_node_or_null("Mobile")
+	game.set_setting("music_volume", 0.0) # the edit lays one continuous music bed
+	game.set_setting("quality", "high")
+	game.set(&"ai_drove", true) # no records, no race laps kept
+	game.state_changed.connect(func(s: int, _o: int) -> void:
+		reached[s] = int(reached.get(s, 0)) + 1
+		_cue("%s_%d" % [str((game.State as Dictionary).find_key(s)).to_lower(), reached[s]]))
+	root.close_requested.connect(func() -> void: print("WINDOW close requested at %.2f s" % _now()))
+	_frame0 = Engine.get_process_frames()
+	_touch = TouchEnforcer.new()
+	_touch.reel = self
+	root.add_child(_touch)
+	main = load("res://scenes/main.tscn").instantiate()
+	root.add_child(main)
+	_run.call_deferred()
+
+
+func _run() -> void:
+	await _until_state(&"MENU", 120.0)
+	# the Mobile layer picks phone defaults (Low, fullscreen) on a first launch: film on High,
+	# the game's top setting (what the stills and video show is a real in-game setting)
+	game.set_setting("fullscreen", false)
+	game.set_setting("quality", "high")
+	game.set_setting("music_volume", 0.0)
+	await _seconds(0.5)
+	# --- the title flyover with no UI: the logo goes over it in the edit (and the loop point)
+	main.ui.set_ui_visible(false)
+	await _seconds(1.0)
+	_cue("flyover")
+	await _still("flyover_a", 2.0)
+	await _still("flyover_b", 3.0)
+	await _still("flyover_c", 2.5)
+	_cue("flyover_end")
+	main.ui.set_ui_visible(true)
+	# --- the Time Attack page (a screenshot)
+	main.ui.title._open_time_attack()
+	await _until(func() -> bool: return str(game.menu_view) == "time_attack", 10.0)
+	await _seconds(1.8)
+	_cue("time_attack")
+	await _still("time_attack", 0.0)
+
+	await _hanami_race()
+	await _momiji_trial()
+	await _hanami_trial()
+
+	_ff(false)
+	_cue("end")
+	print("REEL done: %.1f s of footage, %d cues" % [_now(), cues.size()])
+	game.request_quit()
+
+
+# ---------------------------------------------------------------- the three drives
+# Only the windows the edit and the screenshots use are rendered; the rest is fast-forwarded.
+
+## Hanami race: the grid swoop, GO, the pack from the chase camera (HUD + touch controls), then
+## cinematic shots of the AI driver racing through the rivals.
+func _hanami_race() -> void:
+	_mark()
+	game.request_start("hanami", game.MODE_RACE)
+	await _until(func() -> bool: return int(game.state) == int(game.State.INTRO) and main.race != null, 60.0)
+	_cue("race_intro")
+	game.set(&"ai_drove", true)
+	await _seconds(0.1)
+	var car: Car = game.player_car
+	var rivals: Array = main.rivals
+	var driver := RaceBot.new()
+	driver.name = "RaceBot"
+	driver.track = main.map.track
+	driver.pace = RACE_PACE
+	if not rivals.is_empty():
+		var rb: Node = (rivals[0] as Node).get_node_or_null(^"RaceBot")
+		if rb != null:
+			driver.field = rb.get(&"field")
+	driver.phase = DriveHands.DECISION_TICKS - 1
+	car.controlled_by_player = false
+	car.add_child(driver)
+	await _still("race_intro", 1.5)
+	await _seconds(1.0)
+	_ff(true)
+	await _until_state(&"COUNTDOWN", 60.0)
+	_ff(false)
+	await _until_state(&"RACING", 30.0)
+	want_touch = true
+	_cue("race_go", car)
+	await _still("race_go", 1.2)
+	await _still("race_pack", 2.0)
+	await _still("race_pack_b", 2.5)
+	await _cut(car, RACE_CUTS[0], "race_00", true)
+	want_touch = false
+	await _still("race_tracking", 2.0)
+	await _cut(car, RACE_CUTS[1], "race_01", false)
+	await _seconds(2.0)
+	_cue("race_end", car)
+
+
+## Momiji at golden hour: the intro swoop, then the showoff autopilot under directed cuts.
+func _momiji_trial() -> void:
+	main.ui.set_ui_visible(true)
+	want_touch = false
+	_mark()
+	game.request_start("momiji", game.MODE_TIME_TRIAL)
+	await _until_state(&"INTRO", 60.0)
+	_ff(false)
+	_cue("momiji_intro")
+	game.set(&"ai_drove", true)
+	await _still("momiji_intro", 1.6)
+	await _seconds(0.8)
+	_ff(true)
+	await _until_state(&"COUNTDOWN", 60.0)
+	var car := await _launch()
+	await _until_progress(car, MOMIJI_CUTS[0][0] - 20.0)
+	_ff(false)
+	await _cut(car, MOMIJI_CUTS[0], "momiji_00", true)
+	await _still("momiji_drone", 2.5)
+	_ff(true)
+	await _until_progress(car, MOMIJI_CUTS[2][0] - 20.0)
+	_ff(false)
+	await _cut(car, MOMIJI_CUTS[2], "momiji_02", false)
+	await _watch_pass(car, "momiji_02", MOMIJI_CUTS[2][3], MOMIJI_CUTS[2][4])
+	await _seconds(0.5)
+	_cue("momiji_end", car)
+
+
+## Hanami time trial: wide through the hay bales, the valley from above, slow motion through the
+## gravel esses.
+func _hanami_trial() -> void:
+	main.ui.set_ui_visible(true)
+	_mark()
+	game.request_start("hanami", game.MODE_TIME_TRIAL)
+	_ff(true)
+	await _until_state(&"INTRO", 60.0)
+	game.set(&"ai_drove", true)
+	await _until_state(&"COUNTDOWN", 60.0)
+	var car := await _launch()
+	_swerve(car, HANAMI_SWERVE)
+	_watch_smash(car)
+	await _until_progress(car, HANAMI_CUTS[0][0] - 20.0)
+	_ff(false)
+	await _cut(car, HANAMI_CUTS[0], "hanami_00", true)
+	_watch_pass(car, "hanami_00", HANAMI_CUTS[0][3], HANAMI_CUTS[0][4])
+	await _cut(car, HANAMI_CUTS[1], "hanami_01", false)
+	await _still("hanami_drone", 2.0)
+	_ff(true)
+	await _until_progress(car, HANAMI_CUTS[2][0] - 20.0)
+	_ff(false)
+	await _cut(car, HANAMI_CUTS[2], "hanami_02", false)
+	await _watch_pass(car, "hanami_02", HANAMI_CUTS[2][3], HANAMI_CUTS[2][4])
+	await _seconds(0.5)
+	_cue("hanami_end", car)
+
+
+## From COUNTDOWN: full throttle into GO, then upstream's showoff autopilot takes the car.
+func _launch() -> Car:
+	Input.action_press(&"throttle", 0.8)
+	await _until_state(&"RACING", 30.0)
+	Input.action_press(&"throttle", 1.0)
+	await _seconds(1.0)
+	Input.action_release(&"throttle")
+	var car: Car = game.player_car
+	car.controlled_by_player = false
+	var ap := Autopilot.new()
+	ap.name = "Autopilot"
+	ap.curve = main.map.track.to_curve()
+	ap.style = &"showoff"
+	car.add_child(ap)
+	return car
+
+
+# ---------------------------------------------------------------- shots
+
+## Waits for the cut's lap progress, cuts the CineCamera there (HUD hidden) and watches the anchor.
+func _cut(car: Car, c: Array, tag: String, first: bool) -> void:
+	var track: Track = main.map.track
+	await _until_progress(car, c[0])
+	if first:
+		main.ui.set_ui_visible(false)
+	var anchor: float = c[3]
+	main.cine.cut_to(car, track, c[1], c[2], NAN if is_nan(anchor) else track.start_s + anchor)
+	_cue("%s_%s" % [tag, c[1]], car)
+
+
+func _watch_pass(car: Car, tag: String, anchor: float, slow: bool) -> void:
+	if slow:
+		await _until_progress(car, anchor - 20.0)
+		_slowmo(SLOWMO, 0.3)
+		_cue(tag + "_slow", car)
+	await _until_progress(car, anchor)
+	_cue(tag + "_pass", car)
+	_still(tag + "_pass", 0.0)
+	if slow:
+		await _until_progress(car, anchor + 22.0)
+		_slowmo(1.0, 0.8)
+		_cue(tag + "_fast", car)
+
+
+func _watch_smash(car: Car) -> void:
+	var map_id := str(main.map.route_id)
+	var smashed := [false]
+	main.map.soft_course.smashed.connect(func(_prop: String, _p: Vector3, _v: float, _loss: float) -> void:
+		if not smashed[0] and is_instance_valid(car) and not _ff_on:
+			smashed[0] = true
+			_cue(map_id + "_smash", car)
+			_still(map_id + "_smash", 0.4))
+
+
+## demo.gd's swerve: bends the autopilot's line out along a cosine bump while the car passes.
+func _swerve(car: Car, s: Array) -> void:
+	var track: Track = main.map.track
+	var ap: Autopilot = car.get_node_or_null(^"Autopilot")
+	if ap == null:
+		return
+	var peak: float = s[0]
+	var half: float = s[1]
+	var lead: float = s[2]
+	var amount: float = s[3]
+	await _until_progress(car, peak - half - lead)
+	var hint := -1
+	while is_instance_valid(ap):
+		hint = track.nearest(car.global_position, hint)
+		var x := (track.progress_of(hint, car.global_position) + lead - peak) / half
+		if x >= 1.0:
+			break
+		ap.lateral_offset = amount * 0.5 * (1.0 + cos(PI * clampf(x, -1.0, 1.0)))
+		await physics_frame
+	if is_instance_valid(ap):
+		ap.lateral_offset = 0.0
+
+
+func _slowmo(to: float, ramp: float) -> void:
+	root.get_node("Sound").set_slowmo(to)
+	if _slow_tw != null and _slow_tw.is_valid():
+		_slow_tw.kill()
+	_slow_tw = create_tween().set_ignore_time_scale(true)
+	_slow_tw.tween_method(func(v: float) -> void: Engine.time_scale = v, Engine.time_scale, to, ramp)
+
+
+## Fast-forward: no rendering, game time x FF_SCALE (the physics tick stays 1/120 s).
+func _ff(on: bool) -> void:
+	if on == _ff_on:
+		return
+	_ff_on = on
+	if _slow_tw != null and _slow_tw.is_valid():
+		_slow_tw.kill()
+	root.get_node("Sound").set_slowmo(1.0)
+	RenderingServer.render_loop_enabled = not on
+	Engine.max_physics_steps_per_frame = 64 if on else 12
+	Engine.time_scale = FF_SCALE if on else 1.0
+	_cue("ff_on" if on else "ff_off")
+
+
+# ---------------------------------------------------------------- waits (footage time)
+
+func _now() -> float:
+	return (Engine.get_process_frames() - _frame0) / fps
+
+
+func _seconds(s: float) -> void:
+	await create_timer(s, true, false, true).timeout
+
+
+## Returns once the car reaches a lap progress (at once when the car is gone).
+func _until_progress(car: Car, progress: float) -> void:
+	var track: Track = main.map.track
+	var hint := -1
+	var start := Engine.get_process_frames()
+	while is_instance_valid(car):
+		hint = track.nearest(car.global_position, hint)
+		var p := track.progress_of(hint, car.global_position)
+		if p >= progress and p < progress + 250.0:
+			return
+		if Engine.get_process_frames() - start > int(400.0 * fps):
+			print("TIMEOUT waiting for progress %.0f (at %.0f)" % [progress, p])
+			return
+		await process_frame
+
+
+## Waits until `cond` holds, at most `timeout` seconds of footage.
+func _until(cond: Callable, timeout: float) -> void:
+	var start := Engine.get_process_frames()
+	while not cond.call():
+		if Engine.get_process_frames() - start > int(timeout * fps):
+			print("TIMEOUT waiting for %s" % cond)
+			return
+		await process_frame
+
+
+func _mark() -> void:
+	marked = reached.duplicate()
+
+
+## Waits for the next entry into a state after the last _mark().
+func _until_state(state_name: StringName, timeout: float) -> void:
+	var s: int = game.State[state_name]
+	var start := Engine.get_process_frames()
+	while int(reached.get(s, 0)) <= int(marked.get(s, 0)):
+		if Engine.get_process_frames() - start > int(timeout * fps):
+			print("TIMEOUT waiting for %s" % state_name)
+			return
+		await process_frame
+
+
+# ---------------------------------------------------------------- cues and stills
+
+func _cue(cue_name: String, car: Car = null) -> void:
+	var t := _now()
+	var cue := {"name": cue_name, "t": snappedf(t, 0.001)}
+	if car != null and is_instance_valid(car) and main.map != null and main.map.track != null:
+		var track: Track = main.map.track
+		cue["progress"] = snappedf(track.progress_of(track.nearest(car.global_position), car.global_position), 0.1)
+	cues.append(cue)
+	print("CUE %8.3f %s" % [t, cue_name])
+	# rewritten at every cue: a run stopped early still leaves the cues it reached
+	var f := FileAccess.open("%s/cues.json" % opts["footage"], FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify(cues, "  "))
+		f.close()
+
+
+## After `delay` seconds of footage, saves the frame (stills=<dir>) and cues it.
+func _still(still_name: String, delay: float) -> void:
+	if delay > 0.0:
+		await _seconds(delay)
+	if not opts.has("stills") or _ff_on:
+		return
+	await RenderingServer.frame_post_draw
+	var img := root.get_texture().get_image()
+	img.save_jpg("%s/%s.jpg" % [opts["stills"], still_name], 0.95)
+	_cue("still_" + still_name)
