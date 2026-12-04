@@ -107,7 +107,7 @@ jobs:
           sed -i 's/^ *//' "$PROJ/override.cfg"
           START=$(date +%s)
           timeout 17400 xvfb-run -a -s "-screen 0 1920x1080x24" godot --rendering-method mobile \
-            --audio-driver Dummy --disable-crash-handler --path "$PROJ" --write-movie "$OUT/raw.avi" \
+            --fixed-fps 30 --audio-driver Dummy --disable-crash-handler --path "$PROJ" --write-movie "$OUT/raw.avi" \
             -s res://store/store_reel.gd -- --touch "footage=$OUT" "stills=$OUT/stills" \
             2>&1 | tee reel.log | grep -E "CUE|REEL|TIMEOUT|ERROR|WINDOW"
           echo "::notice title=filming::$(( ($(date +%s) - START) / 60 )) min, $(grep -c '^CUE' reel.log) cues, $(ls "$OUT/stills" | wc -l) stills, raw $(du -h "$OUT/raw.avi" | cut -f1)"

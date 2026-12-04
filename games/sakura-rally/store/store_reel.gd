@@ -20,6 +20,11 @@ const FF_SCALE := 8.0
 const SLOWMO := 0.3
 ## The player's AI driver in the race: a little faster than the quickest rival (0.88).
 const RACE_PACE := 0.95
+## Real-time limits: software rendering takes seconds per frame, so a wait counted only in
+## footage time could stall the run for hours (a stuck car). No wait outlasts WAIT_WALL_MIN
+## minutes, and a drive is skipped once the whole run passes BUDGET_MIN minutes.
+const WAIT_WALL_MIN := 20.0
+const BUDGET_MIN := 200.0
 
 ## Directed cuts: [lap progress (m), shot, side (+1 right), anchor lap progress or NAN, slow
 ## motion through the anchor]. From demo.gd's CUTS (measured corners; the roadside camera sits
@@ -111,6 +116,12 @@ func _run() -> void:
 	game.set_setting("quality", "high")
 	game.set_setting("music_volume", 0.0)
 	await _seconds(0.5)
+	# the frame rate Movie Maker really records at (the first CI run recorded 60 fps while the
+	# project setting said 30): every cue time is footage frames / fps
+	var measured := roundf(1.0 / maxf(root.get_process_delta_time(), 1e-4))
+	if absf(measured - fps) > 0.5:
+		print("REEL footage runs at %.0f fps (setting said %.0f)" % [measured, fps])
+		fps = measured
 	# --- the title flyover with no UI: the logo goes over it in the edit (and the loop point)
 	main.ui.set_ui_visible(false)
 	await _seconds(1.0)
@@ -127,9 +138,12 @@ func _run() -> void:
 	_cue("time_attack")
 	await _still("time_attack", 0.0)
 
-	await _hanami_race()
-	await _momiji_trial()
-	await _hanami_trial()
+	for drive: Callable in [_hanami_race, _momiji_trial, _hanami_trial]:
+		if _over_budget():
+			print("REEL over the %d min budget: skipping %s" % [int(BUDGET_MIN), drive.get_method()])
+			continue
+		await drive.call()
+		print("REEL %s done at %.1f s of footage, %.1f min" % [drive.get_method(), _now(), Time.get_ticks_msec() / 60000.0])
 
 	_ff(false)
 	_cue("end")
@@ -173,9 +187,15 @@ func _hanami_race() -> void:
 	await _still("race_go", 1.2)
 	await _still("race_pack", 2.0)
 	await _still("race_pack_b", 2.5)
+	_ff(true)
+	await _until_progress(car, RACE_CUTS[0][0] - 20.0)
+	_ff(false)
 	await _cut(car, RACE_CUTS[0], "race_00", true)
 	want_touch = false
 	await _still("race_tracking", 2.0)
+	_ff(true)
+	await _until_progress(car, RACE_CUTS[1][0] - 20.0)
+	_ff(false)
 	await _cut(car, RACE_CUTS[1], "race_01", false)
 	await _seconds(2.0)
 	_cue("race_end", car)
@@ -342,6 +362,16 @@ func _now() -> float:
 	return (Engine.get_process_frames() - _frame0) / fps
 
 
+## True once a wait started at (frame0, ms0) is past `timeout` s of footage or WAIT_WALL_MIN.
+func _expired(frame0: int, ms0: int, timeout: float) -> bool:
+	return Engine.get_process_frames() - frame0 > int(timeout * fps) \
+			or Time.get_ticks_msec() - ms0 > int(WAIT_WALL_MIN * 60000.0)
+
+
+func _over_budget() -> bool:
+	return Time.get_ticks_msec() > int(BUDGET_MIN * 60000.0)
+
+
 func _seconds(s: float) -> void:
 	await create_timer(s, true, false, true).timeout
 
@@ -351,12 +381,13 @@ func _until_progress(car: Car, progress: float) -> void:
 	var track: Track = main.map.track
 	var hint := -1
 	var start := Engine.get_process_frames()
+	var ms0 := Time.get_ticks_msec()
 	while is_instance_valid(car):
 		hint = track.nearest(car.global_position, hint)
 		var p := track.progress_of(hint, car.global_position)
 		if p >= progress and p < progress + 250.0:
 			return
-		if Engine.get_process_frames() - start > int(400.0 * fps):
+		if _expired(start, ms0, 400.0):
 			print("TIMEOUT waiting for progress %.0f (at %.0f)" % [progress, p])
 			return
 		await process_frame
@@ -365,8 +396,9 @@ func _until_progress(car: Car, progress: float) -> void:
 ## Waits until `cond` holds, at most `timeout` seconds of footage.
 func _until(cond: Callable, timeout: float) -> void:
 	var start := Engine.get_process_frames()
+	var ms0 := Time.get_ticks_msec()
 	while not cond.call():
-		if Engine.get_process_frames() - start > int(timeout * fps):
+		if _expired(start, ms0, timeout):
 			print("TIMEOUT waiting for %s" % cond)
 			return
 		await process_frame
@@ -380,8 +412,9 @@ func _mark() -> void:
 func _until_state(state_name: StringName, timeout: float) -> void:
 	var s: int = game.State[state_name]
 	var start := Engine.get_process_frames()
+	var ms0 := Time.get_ticks_msec()
 	while int(reached.get(s, 0)) <= int(marked.get(s, 0)):
-		if Engine.get_process_frames() - start > int(timeout * fps):
+		if _expired(start, ms0, timeout):
 			print("TIMEOUT waiting for %s" % state_name)
 			return
 		await process_frame

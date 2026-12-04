@@ -158,7 +158,7 @@ def main() -> None:  # noqa: C901
 	for i, s in enumerate(shots):
 		cmd += ["-ss", f"{max(s['src0'] - 0.25, 0) / FPS:.6f}", "-t", f"{(s['frames'] + 2) / FPS:.6f}",
 				"-i", str(footage)]
-		graph.append(f"[{i}:v]trim=end_frame={s['frames']},setpts=PTS-STARTPTS,"
+		graph.append(f"[{i}:v]fps={FPS},trim=end_frame={s['frames']},setpts=PTS-STARTPTS,"
 				f"scale={W}:{H}:flags=lanczos,setsar=1[v{i}]")
 	n = len(shots)
 	graph.append("".join(f"[v{i}]" for i in range(n)) + f"concat=n={n}:v=1:a=0[base]")
