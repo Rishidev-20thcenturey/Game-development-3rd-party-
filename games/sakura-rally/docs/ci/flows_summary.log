@@ -1,32 +1,32 @@
-[   8.36] CHECK PASS free roam reached
-[   8.36] CHECK PASS player car live in free roam
-[   8.36] CHECK PASS free roam opens every gate (2 of 2)
-[  11.35] CHECK PASS car accelerates under throttle (87 km/h)
-[  11.37] CHECK PASS camera_next cycles chase -> chase_far
-[  11.79] CHECK PASS pause action pauses the tree
-[  11.79] CHECK PASS pause menu on screen, focus on Resume
-[  12.59] CHECK PASS car frozen while paused
-[  13.00] CHECK PASS pause action resumes
-[  13.83] CHECK PASS R puts the car back on the road (lat 0.0 m)
-[  14.44] CHECK PASS free roam picks the route up where the car rejoins (progress 0.500)
-[  14.95] CHECK PASS R in free roam lands on the nearest road (3 m along from the rejoin point)
-[  19.46] CHECK PASS free roam: parked on the liaison road (s=1003), no off-route notice
-[  20.48] CHECK PASS free roam: R beside the liaison road lands on it (liaison s=1000, moved 14.3 m)
-[  24.98] CHECK PASS free roam: parked on the liaison road (s=1605), no off-route notice
-[  26.00] CHECK PASS free roam: R beside the liaison road lands on it (liaison s=1601, moved 14.8 m)
-[  30.51] CHECK PASS free roam: parked on the momiji road (s=793), no off-route notice
-[  31.54] CHECK PASS free roam: R beside the momiji road lands on it (momiji s=790, moved 14.3 m)
-[  36.03] CHECK PASS free roam: parked on the momiji road (s=1850), no off-route notice
-[  37.05] CHECK PASS free roam: R beside the momiji road lands on it (momiji s=1846, moved 14.6 m)
-[  70.04] CHECK PASS high preset restores 4x MSAA, full scale
-[  77.08] CHECK PASS held in neutral on the line
-[  77.08] CHECK PASS launch control holds ~4600 rpm (4565)
-[  85.20] CHECK PASS fresh countdown after restart runs its full 3 s (3.02 s)
-[  86.70] CHECK PASS launch off the line (52 km/h, gear 1)
-[  86.70] CHECK PASS timer runs after GO
-[  92.53] CHECK PASS time trial hanami: its route, on its grid (0.0 m), gates closed
-[  95.55] CHECK PASS time trial hanami: timer runs, 6 checkpoints
-[ 101.39] CHECK PASS time trial momiji: its route, on its grid (0.0 m), gates closed
-[ 104.40] CHECK PASS time trial momiji: timer runs, 6 checkpoints
-[ 106.08] CHECK PASS back on the title with normal time
-[ 106.08] SUMMARY: 0 failures
+[   7.78] CHECK PASS free roam reached
+[   7.78] CHECK PASS player car live in free roam
+[   7.78] CHECK PASS free roam opens every gate (2 of 2)
+[  10.78] CHECK PASS car accelerates under throttle (87 km/h)
+[  10.80] CHECK PASS camera_next cycles chase -> chase_far
+[  11.21] CHECK PASS pause action pauses the tree
+[  11.21] CHECK PASS pause menu on screen, focus on Resume
+[  12.02] CHECK PASS car frozen while paused
+[  12.44] CHECK PASS pause action resumes
+[  13.26] CHECK PASS R puts the car back on the road (lat 0.0 m)
+[  13.86] CHECK PASS free roam picks the route up where the car rejoins (progress 0.500)
+[  14.38] CHECK PASS R in free roam lands on the nearest road (3 m along from the rejoin point)
+[  18.88] CHECK PASS free roam: parked on the liaison road (s=1003), no off-route notice
+[  19.90] CHECK PASS free roam: R beside the liaison road lands on it (liaison s=1000, moved 14.3 m)
+[  24.41] CHECK PASS free roam: parked on the liaison road (s=1605), no off-route notice
+[  25.43] CHECK PASS free roam: R beside the liaison road lands on it (liaison s=1601, moved 14.8 m)
+[  29.93] CHECK PASS free roam: parked on the momiji road (s=793), no off-route notice
+[  30.95] CHECK PASS free roam: R beside the momiji road lands on it (momiji s=790, moved 14.3 m)
+[  35.46] CHECK PASS free roam: parked on the momiji road (s=1850), no off-route notice
+[  36.48] CHECK PASS free roam: R beside the momiji road lands on it (momiji s=1846, moved 14.6 m)
+[  69.47] CHECK PASS high preset restores 4x MSAA, full scale
+[  76.52] CHECK PASS held in neutral on the line
+[  76.52] CHECK PASS launch control holds ~4600 rpm (4565)
+[  84.64] CHECK PASS fresh countdown after restart runs its full 3 s (3.02 s)
+[  86.14] CHECK PASS launch off the line (52 km/h, gear 1)
+[  86.14] CHECK PASS timer runs after GO
+[  92.00] CHECK PASS time trial hanami: its route, on its grid (0.0 m), gates closed
+[  95.01] CHECK PASS time trial hanami: timer runs, 6 checkpoints
+[ 100.86] CHECK PASS time trial momiji: its route, on its grid (0.0 m), gates closed
+[ 103.87] CHECK PASS time trial momiji: timer runs, 6 checkpoints
+[ 105.57] CHECK PASS back on the title with normal time
+[ 105.57] SUMMARY: 0 failures

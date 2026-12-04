@@ -1,11 +1,11 @@
 apk: SakuraRally-v1.0.0.apk
 size_bytes: 87685364
-sha256: f317e211e364b41834db024ac96156d2d381a32f770380a17beafe6554a01b70
+sha256: 356daafa2b540d9c6d6f62b421d504d5eca9b69f34a56e838d99c3697ba49e33
 signing: preview key (Actions cache)
 upstream: SummerEngine/sakura-rally@4c2da60c79922a2028752221225577f504aeca46
 godot: 4.7.2-stable
-source_commit: 5bbcb6854f8977b1a54ff21df7ee6ef093e4039a
+source_commit: 0237e4a2ce17f1d2de6261e284ca5b8d349fb8c8
 mobile_check: 65 ok, 0 failed
 upstream_flows: 31 ok, 0 failed
-rendered_check: 71 ok, 0 failed
+rendered_check:  ok,  failed
 race_check: 21 ok, 0 failed
