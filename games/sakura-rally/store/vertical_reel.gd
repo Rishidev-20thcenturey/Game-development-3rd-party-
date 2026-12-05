@@ -15,8 +15,9 @@ extends SceneTree
 ##           bridge, the gravel esses drifting towards the camera).
 ##   momiji  a Momiji Valley time trial at golden hour: the intro swoop, the village, the great
 ##           torii, the stone bridge and a slow-motion drift through the gravel hairpin.
-##   race    a Hanami race filmed in the middle of it (the start is a scrum, so it is
-##           fast-forwarded): two clean windows, chase / alongside / slow-motion front / drone.
+##   race    a Hanami race: window 0 rides the launch, then up to two mid-race windows are
+##           filmed at clean close moments (rival ahead, cars upright): chase / alongside /
+##           slow-motion front / drone. The car runs a mildly handicapped showoff autopilot.
 ##
 ## The player's car is driven by upstream's Autopilot (showoff): a plain RaceBot parked in 1st
 ## gear, which rolled the car and filmed nothing. Rivals are RaceDirector + RaceBotPlus as usual.
@@ -39,7 +40,6 @@ const MAP_DRONE_ALT_MAX := 520.0
 const MAP_DRONE_FAR := 6000.0
 const MAP_DRONE_FOV := 74.0
 const MAP_DRONE_VIS := 1200.0 ## trees/buildings stop culling this far out for the drone
-const RACE_HOLD_S := 5.0 ## our car waits on the grid this long after GO
 const RACE_WINDOWS := 3
 const RACE_WINDOW_GAP_S := 20.0
 const WAIT_WALL_MIN := 20.0
@@ -240,10 +240,11 @@ func _momiji() -> void:
 	_ff(true)
 
 
-## A Hanami race, filmed in the middle of it: the start is a scrum, so everything up to 5 s
-## after GO is fast-forwarded with the car still on the grid. Once the field is away our car gets
-## the wheel (upstream's autopilot, showoff), and each time it has caught a rival with every car
-## around it upright, one window is filmed: chase, alongside, slow-motion front, a drone above.
+## A Hanami race: window 0 rides the launch unconditionally (off the grid every car is within
+## metres of a rival, so the field bunches guaranteed wheel-to-wheel footage), windows 1+2 are
+## fast-forwarded to a gap ahead and then gated on a clean close moment (rival ahead, all cars
+## upright). Our car gets a mildly handicapped showoff autopilot (0.88): at full pace it led every
+## metre and no rival ever came within 16 m of it, so the whole race filmed nothing.
 func _race() -> void:
 	_mark()
 	game.request_start("hanami", game.MODE_RACE)
@@ -256,16 +257,24 @@ func _race() -> void:
 	var car: Car = game.player_car
 	car.controlled_by_player = false
 	car.always_automatic = true # the Hanami Drift mobile race integrates its own RACE logic
-	await _until(func() -> bool: return float(main.race.elapsed) > RACE_HOLD_S or not _racing(), 60.0)
-	_give_wheel(car)
+	_give_wheel(car, 0.88)
 	_cue("race_wheel", car)
-	for k in RACE_WINDOWS:
+	# window 0 rides the launch: the field is metres apart off the grid, so this films
+	# wheel-to-wheel racing without waiting for a moment that may never come
+	await _until(func() -> bool: return float(main.race.elapsed) > 1.5 or not _racing(), 45.0)
+	if _racing():
+		await _race_window(car, "racemid0")
+	else:
+		print("REEL the race ended before window 0")
+	for k in range(1, RACE_WINDOWS):
 		if _over_budget():
 			print("REEL over the %d min budget: stopping the race take" % int(BUDGET_MIN))
 			break
-		var t0 := float(main.race.elapsed) + (0.0 if k == 0 else RACE_WINDOW_GAP_S)
+		if not _racing():
+			break
+		var t0 := float(main.race.elapsed) + RACE_WINDOW_GAP_S
 		await _until_rescue(car, func() -> bool:
-			return not _racing() or (float(main.race.elapsed) > t0 and _race_moment(car)), 400.0, "racemid%d" % k)
+			return not _racing() or (float(main.race.elapsed) > t0 and _race_moment(car)), 120.0, "racemid%d" % k)
 		if not _racing():
 			print("REEL the race ended before window %d" % k)
 			break
@@ -344,14 +353,16 @@ func _watch_flips(car: Car, tag: String, frames: int) -> void:
 		await process_frame
 
 
-## Hands our car to upstream's autopilot (showoff): a plain RaceBot stayed in 1st gear.
-func _give_wheel(car: Car) -> void:
+## Hands our car to upstream's autopilot (style with a small handicap): a plain RaceBot stayed
+## in 1st gear. `speed_scale` 1.0 leapt to the lead and held it, so no rival ever came close.
+func _give_wheel(car: Car, speed_scale: float = 1.0) -> void:
 	car.controlled_by_player = false
 	car.always_automatic = true
 	var ap := Autopilot.new()
 	ap.name = "Autopilot"
 	ap.curve = main.map.track.to_curve()
 	ap.style = &"showoff"
+	ap.speed_scale = speed_scale
 	car.add_child(ap)
 
 

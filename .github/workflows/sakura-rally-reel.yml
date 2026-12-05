@@ -9,6 +9,12 @@ name: Hanami Drift — vertical reel (9:16, 1080x1920)
 # at golden hour; "race": a Hanami race filmed mid-race), vertical_assets.py draws the 9:16 text
 # overlays, vertical_cut.py edits (drive-theme beat grid, two deliverables).
 #
+# A push whose message contains [reel-race <run id>] re-films ONLY the race take and reuses the
+# hanami/momiji artifacts of that earlier run (use it when the hanami/momiji takes are good and
+# only the race needs another go): hanami/momiji skip, the race films, and the cut job joins the
+# reused hanami/momiji takes with the fresh race take. Bare pushes (no marker) film all three
+# takes, as before.
+#
 # Triggered by pushes to arena/** that change the reel files (the paths below are the gate; the
 # deliverables commit never re-triggers it). Three filming jobs run in parallel; the cut job then
 # joins their footage, uploads both reels to the hanami-drift-reel Release and commits the small
@@ -36,6 +42,8 @@ concurrency:
 
 jobs:
   hanami:
+    # [reel-race <run id>] in the commit message: this take is reused from that run, so skip
+    if: github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[reel-race')
     runs-on: ubuntu-latest
     timeout-minutes: 320
     env:
@@ -144,6 +152,8 @@ jobs:
           if-no-files-found: ignore
 
   momiji:
+    # [reel-race <run id>] in the commit message: this take is reused from that run, so skip
+    if: github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[reel-race')
     runs-on: ubuntu-latest
     timeout-minutes: 320
     env:
@@ -380,7 +390,39 @@ jobs:
           sudo apt-get install -y -qq ffmpeg > /dev/null
           python3 -m pip install -q --user pillow numpy scipy soundfile
           ffmpeg -version | head -1
-      - name: Download the three takes
+      - name: Source run id (race-only re-film)
+        id: src
+        env:
+          MSG: ${{ github.event.head_commit.message }}
+        run: |
+          set -euo pipefail
+          RUN=$(printf '%s' "$MSG" | grep -oE '\[reel-race [0-9]+\]' | head -1 | tr -dc '0-9' || true)
+          echo "run_id=$RUN" >> "$GITHUB_OUTPUT"
+          if [ -n "$RUN" ]; then echo "::notice title=reel-race::reusing the hanami/momiji takes of run $RUN"; fi
+      - name: Download hanami from the source run (race-only re-film)
+        if: steps.src.outputs.run_id != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: reel-hanami
+          path: ${{ env.OUT }}/footage/reel-hanami
+          run-id: ${{ steps.src.outputs.run_id }}
+          github-token: ${{ github.token }}
+      - name: Download momiji from the source run (race-only re-film)
+        if: steps.src.outputs.run_id != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: reel-momiji
+          path: ${{ env.OUT }}/footage/reel-momiji
+          run-id: ${{ steps.src.outputs.run_id }}
+          github-token: ${{ github.token }}
+      - name: Download the race take (race-only re-film)
+        if: steps.src.outputs.run_id != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: reel-race
+          path: ${{ env.OUT }}/footage/reel-race
+      - name: Download the three takes (full run)
+        if: steps.src.outputs.run_id == ''
         uses: actions/download-artifact@v4
         with:
           pattern: reel-*
