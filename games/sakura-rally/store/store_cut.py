@@ -16,6 +16,7 @@ Text overlays are full-frame PNGs (<out_dir>/overlays, made by make_assets.py wi
 Writes hanami_drift_store_20s.mp4 (1920x1080, 30 fps, H.264 + AAC) and sheet.jpg.
 """
 import json
+import os
 import re
 import subprocess
 import sys
@@ -79,6 +80,31 @@ EDIT_NO_DRIFT = [
 ] + [e for e in EDIT if e[0].startswith("momiji") or e[0] == "flyover"][1:]
 TEXT_NO_DRIFT = [t for t in TEXT if t[0] not in ("cap_race.png", "cap_drift.png")]
 TEXT_NO_DRIFT.insert(2, ("cap_race.png", 11.2, 22.4, True, True))
+
+# Hand-picked from the footage index of run 47473810531 (footage seconds; FOOTAGE_RUN picks it):
+# the race only through GO (the rivals flip once fast-forwarded), then one place and one camera
+# per shot, drones, and the slow-motion gravel drift.
+EDIT_BY_RUN = {"47473810531": [
+	("@2.0", 0.0, 4),  # logo over the side tracking shot through the blossoms
+	("@13.4", 0.0, 3),  # drone swoop over the grid of seven
+	("@16.9", 0.0, 5),  # countdown 2, 1, GO with the field ahead, the launch
+	("@29.6", 0.0, 3),  # alongside, past the workshop
+	("@38.0", 0.0, 3),  # drone swoop over the Momiji gate
+	("@84.0", 0.0, 4),  # low tracking under the maples
+	("@89.0", 0.0, 3),  # from above, dust trail on the gravel road
+	("@99.2", 0.0, 5),  # slow motion: the gravel drift towards the camera
+	("@102.6", 0.0, 3),  # the valley in autumn, wide
+	("flyover", 0.0, TAIL),  # back into the opening shot: the loop point
+]}
+TEXT_BY_RUN = {"47473810531": [
+	("logo.png", 0.0, 3.5, False, True),
+	("tagline.png", 0.0, 0.6, False, True),
+	("cap_race.png", 4.3, 9.4, True, True),
+	("cap_seasons.png", 15.3, 21.7, True, True),
+	("cap_drift.png", 22.3, 28.7, True, True),
+	("logo.png", 33.0, 36.0, True, False),
+	("tagline.png", 33.4, 36.0, True, False),
+]}
 
 
 def run(cmd: list[str]) -> subprocess.CompletedProcess:
@@ -161,7 +187,11 @@ def main() -> None:  # noqa: C901
 	for c in json.loads(cues_path.read_text()):
 		cues.setdefault(c["name"], c["t"])
 	global EDIT, TEXT
-	if not any(c in cues for c in DRIFT.split("|")):
+	run_id = os.environ.get("FOOTAGE_RUN", "")
+	if run_id in EDIT_BY_RUN:
+		print(f"hand-picked edit for the footage of run {run_id}")
+		EDIT, TEXT = EDIT_BY_RUN[run_id], TEXT_BY_RUN[run_id]
+	elif not any(c in cues for c in DRIFT.split("|")):
 		print("no drift shot in this take (the Hanami time trial was skipped): the race gets its beats")
 		EDIT, TEXT = EDIT_NO_DRIFT, TEXT_NO_DRIFT
 	shots = plan(cues)
