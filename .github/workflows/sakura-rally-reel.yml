@@ -136,17 +136,23 @@ jobs:
             ffmpeg -v error -y -i "${TAKE}.mkv" -vf "fps=2,scale=160:284,tile=8x6" -q:v 5 "index/footage_%02d.jpg" || true
             du -sh "index" || true
           fi
+      - name: Stage the take (single root — the artifact keeps paths relative to it)
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUT/pkg/index"
+          if [ -f "$OUT/${TAKE}.mkv" ]; then cp "$OUT/${TAKE}.mkv" "$OUT/pkg/"; fi
+          if [ -f "$OUT/cues.json" ]; then cp "$OUT/cues.json" "$OUT/pkg/"; fi
+          if [ -d "$OUT/index" ]; then cp -r "$OUT/index/." "$OUT/pkg/index/"; fi
+          if [ -f "$GITHUB_WORKSPACE/reel_${TAKE}.log" ]; then cp "$GITHUB_WORKSPACE/reel_${TAKE}.log" "$OUT/pkg/"; fi
+          ls -laR "$OUT/pkg"
       - name: Upload the raw take (artifact, 14 days)
         if: always()
         continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: reel-${{ env.TAKE }}
-          path: |
-            ${{ env.OUT }}/${{ env.TAKE }}.mkv
-            ${{ env.OUT }}/cues.json
-            ${{ env.OUT }}/index/
-            ${{ github.workspace }}/reel_${{ env.TAKE }}.log
+          path: ${{ env.OUT }}/pkg/
           retention-days: 14
           compression-level: 0
           if-no-files-found: ignore
@@ -243,17 +249,23 @@ jobs:
           if [ -f "${TAKE}.mkv" ]; then
             ffmpeg -v error -y -i "${TAKE}.mkv" -vf "fps=2,scale=160:284,tile=8x6" -q:v 5 "index/footage_%02d.jpg" || true
           fi
+      - name: Stage the take (single root — the artifact keeps paths relative to it)
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUT/pkg/index"
+          if [ -f "$OUT/${TAKE}.mkv" ]; then cp "$OUT/${TAKE}.mkv" "$OUT/pkg/"; fi
+          if [ -f "$OUT/cues.json" ]; then cp "$OUT/cues.json" "$OUT/pkg/"; fi
+          if [ -d "$OUT/index" ]; then cp -r "$OUT/index/." "$OUT/pkg/index/"; fi
+          if [ -f "$GITHUB_WORKSPACE/reel_${TAKE}.log" ]; then cp "$GITHUB_WORKSPACE/reel_${TAKE}.log" "$OUT/pkg/"; fi
+          ls -laR "$OUT/pkg"
       - name: Upload the raw take (artifact, 14 days)
         if: always()
         continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: reel-${{ env.TAKE }}
-          path: |
-            ${{ env.OUT }}/${{ env.TAKE }}.mkv
-            ${{ env.OUT }}/cues.json
-            ${{ env.OUT }}/index/
-            ${{ github.workspace }}/reel_${{ env.TAKE }}.log
+          path: ${{ env.OUT }}/pkg/
           retention-days: 14
           compression-level: 0
           if-no-files-found: ignore
@@ -348,17 +360,23 @@ jobs:
           if [ -f "${TAKE}.mkv" ]; then
             ffmpeg -v error -y -i "${TAKE}.mkv" -vf "fps=2,scale=160:284,tile=8x6" -q:v 5 "index/footage_%02d.jpg" || true
           fi
+      - name: Stage the take (single root — the artifact keeps paths relative to it)
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUT/pkg/index"
+          if [ -f "$OUT/${TAKE}.mkv" ]; then cp "$OUT/${TAKE}.mkv" "$OUT/pkg/"; fi
+          if [ -f "$OUT/cues.json" ]; then cp "$OUT/cues.json" "$OUT/pkg/"; fi
+          if [ -d "$OUT/index" ]; then cp -r "$OUT/index/." "$OUT/pkg/index/"; fi
+          if [ -f "$GITHUB_WORKSPACE/reel_${TAKE}.log" ]; then cp "$GITHUB_WORKSPACE/reel_${TAKE}.log" "$OUT/pkg/"; fi
+          ls -laR "$OUT/pkg"
       - name: Upload the raw take (artifact, 14 days)
         if: always()
         continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: reel-${{ env.TAKE }}
-          path: |
-            ${{ env.OUT }}/${{ env.TAKE }}.mkv
-            ${{ env.OUT }}/cues.json
-            ${{ env.OUT }}/index/
-            ${{ github.workspace }}/reel_${{ env.TAKE }}.log
+          path: ${{ env.OUT }}/pkg/
           retention-days: 14
           compression-level: 0
           if-no-files-found: ignore
@@ -436,6 +454,11 @@ jobs:
             mkdir -p "$take"
             mv "$d"/* "$take"/ 2>/dev/null || true
             rmdir "$d" 2>/dev/null || true
+            # normalize the nested layout of pre-fix artifacts (out/<files> inside) into the take root
+            while [ -d "$take/out" ]; do
+              mv "$take"/out/* "$take"/ 2>/dev/null || true
+              rmdir "$take"/out 2>/dev/null || true
+            done
           done
           for t in hanami momiji race; do
             echo "== $t =="; ls -la "$t" 2>/dev/null || echo "MISSING $t"

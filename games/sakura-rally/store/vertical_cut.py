@@ -90,12 +90,13 @@ def run(cmd: list[str]) -> subprocess.CompletedProcess:
 
 def load_take(footage_dir: Path, take: str) -> tuple[Path, dict[str, float]]:
 	d = footage_dir / take
-	mkv = next((p for p in d.glob("*.mkv")), None)
+	mkv = next((p for p in d.rglob("*.mkv")), None)
 	if mkv is None:
 		sys.exit(f"no .mkv in {d}")
 	cues: dict[str, float] = {}
 	cues_file = d / "cues.json"
 	if not cues_file.exists():
+		cues_file = next((p for p in d.rglob("cues.json")), None) or cues_file
 		sys.exit(f"no cues.json in {d}")
 	for c in json.loads(cues_file.read_text()):
 		cues.setdefault(c["name"], c["t"])

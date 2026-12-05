@@ -78,6 +78,11 @@ jobs:
             mkdir -p "$take"
             mv "$d"/* "$take"/ 2>/dev/null || true
             rmdir "$d" 2>/dev/null || true
+            # normalize the nested layout of pre-fix artifacts (out/<files> inside) into the take root
+            while [ -d "$take/out" ]; do
+              mv "$take"/out/* "$take"/ 2>/dev/null || true
+              rmdir "$take"/out 2>/dev/null || true
+            done
           done
           for t in hanami momiji race; do
             echo "== $t =="; ls -la "$t" || echo "MISSING $t"
