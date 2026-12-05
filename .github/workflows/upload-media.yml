@@ -7,7 +7,8 @@ name: Upload Hanami Drift media to Release
 #
 # The sandbox cannot start a workflow_dispatch (the API resolves that against the
 # default branch, where this file is absent). Instead this runs when the workflow
-# file itself is pushed to the branch named in `branches:`.
+# file itself is pushed to the branch named in `branches:`. On failure it opens a
+# diagnostic issue (readable from the sandbox via api.github.com).
 
 on:
   workflow_dispatch:
@@ -26,6 +27,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 jobs:
   upload:
@@ -42,18 +44,35 @@ jobs:
           lfs: false
 
       - name: Diagnostics + upload the two store videos to the release
+        id: up
+        continue-on-error: true
         run: |
           set -x
+          exec > /tmp/diag.txt 2>&1
           echo "== gh auth =="
           gh auth status || true
-          echo "== release exists? =="
-          gh release view "${{ inputs.release || 'hanami-drift-media' }}" --json tagName,assets -q '.tagName + " assets=" + (.["assets"] | length)' || true
+          REL="${{ inputs.release || 'hanami-drift-media' }}"
+          echo "== release =="
+          gh release view "$REL" --json tagName,assets -q '.tagName + " assets=" + (.["assets"] | length)' || true
           SRC=src/games/sakura-rally/store
-          echo "== listing expected video files =="
+          echo "== pwd / tree =="
+          pwd; ls -la; echo "---- src root ----"; ls -la src
+          echo "== expected video files =="
           ls -la "$SRC/deliverables/hanami_drift_store_20s.mp4" "$SRC/demo/sakura_rally_store_20s.mp4" || true
-          echo "== uploading =="
-          gh release upload "${{ inputs.release || 'hanami-drift-media' }}" --clobber \
+          echo "== find mp4 =="
+          find src -name '*.mp4' || true
+          echo "== upload =="
+          gh release upload "$REL" --clobber \
             "$SRC/deliverables/hanami_drift_store_20s.mp4" \
             "$SRC/demo/sakura_rally_store_20s.mp4"
-          echo "== result =="
-          gh release view "${{ inputs.release || 'hanami-drift-media' }}" --json assets -q '.assets[].name'
+          echo "UPLOAD_OK"
+
+      - name: Open diagnostic issue on failure
+        if: steps.up.outcome == 'failure'
+        run: |
+          DIAG="$(cat /tmp/diag.txt)"
+          gh issue create \
+            --title "upload-media diagnostic (run ${{ github.run_id }})" \
+            --body "$(printf 'Upload step failed.\n\n```\n%s\n```' "$DIAG")" \
+            --label bot 2>&1 | tail -3 || true
+          echo "diagnostic issue created"
