@@ -65,6 +65,20 @@ TEXT = [
 	("tagline.png", 33.4, 36.0, True, False),
 ]
 FADE = 0.28
+# A take that ran out of its time budget before the Hanami time trial has no drift shot: its three
+# beats go to the race (the launch, the side shot and the slow-motion overtake one beat longer
+# each), so Momiji still starts on beat 25 (14.4 s), and the drift caption gives way to the race one.
+DRIFT = "hanami_smash|hanami_00_pass"
+EDIT_NO_DRIFT = [
+	("flyover", LOOP, 4),
+	("race_intro", 1.0, 3),
+	("racing_1", -2.0, 5),
+	("race_chase_clean", 0.0, 4),
+	("race_00_tracking", 0.0, 4),
+	("race_01_front", 0.3, 5),
+] + [e for e in EDIT if e[0].startswith("momiji") or e[0] == "flyover"][1:]
+TEXT_NO_DRIFT = [t for t in TEXT if t[0] not in ("cap_race.png", "cap_drift.png")]
+TEXT_NO_DRIFT.insert(2, ("cap_race.png", 11.2, 22.4, True, True))
 
 
 def run(cmd: list[str]) -> subprocess.CompletedProcess:
@@ -143,6 +157,10 @@ def main() -> None:  # noqa: C901
 	cues: dict[str, float] = {}
 	for c in json.loads(cues_path.read_text()):
 		cues.setdefault(c["name"], c["t"])
+	global EDIT, TEXT
+	if not any(c in cues for c in DRIFT.split("|")):
+		print("no drift shot in this take (the Hanami time trial was skipped): the race gets its beats")
+		EDIT, TEXT = EDIT_NO_DRIFT, TEXT_NO_DRIFT
 	shots = plan(cues)
 	total_frames = shots[-1]["edit0"] + shots[-1]["frames"]
 	total = total_frames * SAMPLES_PER_FRAME

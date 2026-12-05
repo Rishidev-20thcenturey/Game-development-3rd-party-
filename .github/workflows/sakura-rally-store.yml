@@ -223,7 +223,7 @@ jobs:
           cp "$OUT/cues.json" "$D/${R}cues.json" 2>/dev/null || true
           grep -E "CUE|REEL|TIMEOUT|ERROR|WINDOW|WARNING" reel.log > "$D/${R}reel.log" 2>/dev/null || true
           cp cut.log "$D/${R}cut.log" 2>/dev/null || true
-          ls -la "$D" "$D/screenshots" "$STORE/stills"
+          ls -la "$D" "$D/screenshots" "$STORE/stills" || true
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A "$D" "$STORE/stills"
