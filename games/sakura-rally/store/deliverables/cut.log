@@ -1,12 +1,12 @@
-no drift shot in this take (the Hanami time trial was skipped): the race gets its beats
-/home/runner/work/Game-development-3rd-party-/Game-development-3rd-party-/out/hanami_drift_store_20s.mp4: 20.77 s, 10 shots, mix gain +3.6 dB, 54.3 MB
-    0.00s  beat   0.0  flyover              src    2.77s
-    2.30s  beat   4.0  race_intro           src   13.17s
-    4.03s  beat   7.0  racing_1             src   17.43s
-    6.93s  beat  12.0  race_chase_clean     src   27.10s
-    9.23s  beat  16.0  race_00_tracking     src   29.50s
-   11.53s  beat  20.0  race_01_front        src   32.10s
-   14.43s  beat  25.0  momiji_intro         src   37.60s
-   16.17s  beat  28.0  momiji_00_drone      src   52.83s
-   17.30s  beat  30.0  momiji_02_pass       src  100.47s
-   19.03s  beat  33.0  flyover              src    1.03s
+hand-picked edit for the footage of run 47473810531
+/home/runner/work/Game-development-3rd-party-/Game-development-3rd-party-/out/hanami_drift_store_20s.mp4: 20.77 s, 10 shots, mix gain +3.8 dB, 54.3 MB
+    0.00s  beat   0.0  @2.0                 src    2.00s
+    2.30s  beat   4.0  @13.4                src   13.40s
+    4.03s  beat   7.0  @16.9                src   16.90s
+    6.93s  beat  12.0  @29.6                src   29.60s
+    8.67s  beat  15.0  @38.0                src   38.00s
+   10.40s  beat  18.0  @84.0                src   84.00s
+   12.70s  beat  22.0  @89.0                src   89.00s
+   14.43s  beat  25.0  @99.2                src   99.20s
+   17.30s  beat  30.0  @102.6               src  102.60s
+   19.03s  beat  33.0  flyover              src    0.27s
