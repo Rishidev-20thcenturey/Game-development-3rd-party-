@@ -1,12 +1,10 @@
 hand-picked edit for the footage of run 47473810531
-/home/runner/work/Game-development-3rd-party-/Game-development-3rd-party-/out/hanami_drift_store_20s.mp4: 20.77 s, 10 shots, mix gain +3.8 dB, 54.3 MB
+/home/runner/work/Game-development-3rd-party-/Game-development-3rd-party-/out/hanami_drift_store_20s.mp4: 20.77 s, 8 shots, mix gain +4.1 dB, 54.1 MB
     0.00s  beat   0.0  @2.0                 src    2.00s
     2.30s  beat   4.0  @13.4                src   13.40s
-    4.03s  beat   7.0  @16.9                src   16.90s
-    6.93s  beat  12.0  @29.6                src   29.60s
-    8.67s  beat  15.0  @38.0                src   38.00s
-   10.40s  beat  18.0  @84.0                src   84.00s
-   12.70s  beat  22.0  @89.0                src   89.00s
-   14.43s  beat  25.0  @99.2                src   99.20s
-   17.30s  beat  30.0  @102.6               src  102.60s
+    4.03s  beat   7.0  @29.6                src   29.60s
+    6.33s  beat  11.0  @38.0                src   38.00s
+    8.07s  beat  14.0  @52.6                src   52.60s
+    9.80s  beat  17.0  @96.6                src   96.60s
+   15.00s  beat  26.0  @102.6               src  102.60s
    19.03s  beat  33.0  flyover              src    0.27s
