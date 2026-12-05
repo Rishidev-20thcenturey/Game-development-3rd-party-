@@ -174,6 +174,9 @@ jobs:
             python3 "$STORE/store_cut.py" "$OUT/raw.mkv" "$OUT/cues.json" "$OUT" "$PROJ" 2>&1 | tee cut.log
           fi
           head -1 cut.log | sed 's/^/::notice title=video::/'
+          # the footage index: a frame every 0.5 s, 8 x 6 to a sheet (sheet k, cell i = (48k + i) / 2 s)
+          mkdir -p "$OUT/index"
+          ffmpeg -v error -y -i "$OUT/raw.mkv" -vf "fps=2,scale=320:180,tile=8x6" -q:v 4 "$OUT/index/footage_%02d.jpg" || true
 
       - name: Keep the footage for re-edits (artifact "footage", 14 days)
         if: always() && env.TAKE == 'full'
@@ -223,6 +226,7 @@ jobs:
           cp "$OUT/cues.json" "$D/${R}cues.json" 2>/dev/null || true
           grep -E "CUE|REEL|TIMEOUT|ERROR|WINDOW|WARNING" reel.log > "$D/${R}reel.log" 2>/dev/null || true
           cp cut.log "$D/${R}cut.log" 2>/dev/null || true
+          if ls "$OUT"/index/*.jpg > /dev/null 2>&1; then rm -rf "$D/footage_index"; cp -r "$OUT/index" "$D/footage_index"; fi
           ls -la "$D" "$D/screenshots" "$STORE/stills" || true
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

@@ -93,6 +93,9 @@ def plan(cues: dict[str, float]) -> list[dict]:
 	shots = []
 	beat = 0.0
 	for names, offset, length in EDIT:
+		# "@52.3" is a moment of the footage itself (seconds), picked from the footage index sheets
+		if names.startswith("@"):
+			cues = {**cues, names: float(names[1:])}
 		cue = next((c for c in names.split("|") if c in cues), None)
 		if cue is None:
 			sys.exit(f"cue {names!r} missing from cues.json (have: {', '.join(sorted(cues))})")
