@@ -29,10 +29,6 @@ const BUDGET_MIN := 200.0
 ## Directed cuts: [lap progress (m), shot, side (+1 right), anchor lap progress or NAN, slow
 ## motion through the anchor]. From demo.gd's CUTS (measured corners; the roadside camera sits
 ## on the inside of a bend).
-const RACE_CUTS := [
-	[150.0, "tracking", 1.0, NAN, false],
-	[330.0, "wheel", -1.0, NAN, false],
-]
 const MOMIJI_CUTS := [
 	[120.0, "drone", 1.0, NAN, false],
 	[840.0, "tracking", 1.0, NAN, false], # onto gravel
@@ -122,6 +118,11 @@ func _run() -> void:
 	if absf(measured - fps) > 0.5:
 		print("REEL footage runs at %.0f fps (setting said %.0f)" % [measured, fps])
 		fps = measured
+	# a race-only take (only=race), spliced into the finished video by store_splice.py
+	if str(opts.get("only", "")) == "race":
+		await _hanami_race()
+		_finish()
+		return
 	# --- the title flyover with no UI: the logo goes over it in the edit (and the loop point)
 	main.ui.set_ui_visible(false)
 	await _seconds(1.0)
@@ -145,6 +146,10 @@ func _run() -> void:
 		await drive.call()
 		print("REEL %s done at %.1f s of footage, %.1f min" % [drive.get_method(), _now(), Time.get_ticks_msec() / 60000.0])
 
+	_finish()
+
+
+func _finish() -> void:
 	_ff(false)
 	_cue("end")
 	print("REEL done: %.1f s of footage, %d cues" % [_now(), cues.size()])
@@ -154,21 +159,71 @@ func _run() -> void:
 # ---------------------------------------------------------------- the three drives
 # Only the windows the edit and the screenshots use are rendered; the rest is fast-forwarded.
 
-## Hanami race: the grid swoop, GO, the pack from the chase camera (HUD + touch controls), then
-## cinematic shots of the AI driver racing through the rivals.
+## Hanami race: the grid swoop, a real launch through GO (HUD + touch controls), then, once our
+## car has caught a rival, the chase behind them, a tracking shot alongside and a slow-motion
+## overtake from the front. Our car is driven the way a player would: throttle through GO, and
+## the AI driver (a plain RaceBot, as race_check.gd uses) takes the wheel once it is rolling. With
+## the driver attached on the grid, the first take reversed at GO and lost the start.
 func _hanami_race() -> void:
 	_mark()
 	game.request_start("hanami", game.MODE_RACE)
 	await _until(func() -> bool: return int(game.state) == int(game.State.INTRO) and main.race != null, 60.0)
 	_cue("race_intro")
 	game.set(&"ai_drove", true)
-	await _seconds(0.1)
+	await _still("race_intro", 1.5)
+	await _seconds(1.0)
+	_ff(true)
+	await _until_state(&"COUNTDOWN", 60.0)
+	_ff(false)
 	var car: Car = game.player_car
-	var rivals: Array = main.rivals
+	Input.action_press(&"throttle", 0.8)
+	await _until_state(&"RACING", 30.0)
+	Input.action_press(&"throttle", 1.0)
+	want_touch = true
+	_cue("race_go", car)
+	await _still("race_go", 1.2)
+	Input.action_release(&"throttle")
+	_take_wheel(car)
+	await _seconds(0.8)
+	# fast-forward to the moment our car has caught a rival: close behind one, at speed
+	_ff(true)
+	await _until(func() -> bool:
+		return float(main.race.elapsed) > 8.0 and car.speed_kmh > 70.0 and _rival_ahead(car, 13.0) != null, 150.0)
+	_ff(false)
+	_cue("race_chase", car)
+	await _still("race_pack", 0.8)
+	main.ui.set_ui_visible(false)
+	want_touch = false
+	_cue("race_chase_clean", car)
+	await _seconds(2.4)
+	var track: Track = main.map.track
+	var rival := _rival_ahead(car, 30.0)
+	var side := 1.0
+	if rival != null:
+		# the tracking camera on the side away from the rival, so it never blocks the shot
+		var right := car.linear_velocity.normalized().cross(Vector3.UP)
+		side = -1.0 if (rival.global_position - car.global_position).dot(right) > 0.0 else 1.0
+	main.cine.cut_to(car, track, "tracking", side, NAN)
+	_cue("race_00_tracking", car)
+	await _still("race_tracking", 1.4)
+	await _seconds(1.0)
+	main.cine.cut_to(car, track, "front", -side, NAN)
+	_slowmo(0.35, 0.3)
+	_cue("race_01_front", car)
+	await _still("race_front", 1.6)
+	await _seconds(1.2)
+	_slowmo(1.0, 0.5)
+	await _seconds(0.8)
+	_cue("race_end", car)
+
+
+## Hands our car to a plain RaceBot (the rivals defend against it as against a player).
+func _take_wheel(car: Car) -> void:
 	var driver := RaceBot.new()
 	driver.name = "RaceBot"
 	driver.track = main.map.track
 	driver.pace = RACE_PACE
+	var rivals: Array = main.rivals
 	if not rivals.is_empty():
 		var rb: Node = (rivals[0] as Node).get_node_or_null(^"RaceBot")
 		if rb != null:
@@ -176,29 +231,22 @@ func _hanami_race() -> void:
 	driver.phase = DriveHands.DECISION_TICKS - 1
 	car.controlled_by_player = false
 	car.add_child(driver)
-	await _still("race_intro", 1.5)
-	await _seconds(1.0)
-	_ff(true)
-	await _until_state(&"COUNTDOWN", 60.0)
-	_ff(false)
-	await _until_state(&"RACING", 30.0)
-	want_touch = true
-	_cue("race_go", car)
-	await _still("race_go", 1.2)
-	await _still("race_pack", 2.0)
-	await _still("race_pack_b", 2.5)
-	_ff(true)
-	await _until_progress(car, RACE_CUTS[0][0] - 20.0)
-	_ff(false)
-	await _cut(car, RACE_CUTS[0], "race_00", true)
-	want_touch = false
-	await _still("race_tracking", 2.0)
-	_ff(true)
-	await _until_progress(car, RACE_CUTS[1][0] - 20.0)
-	_ff(false)
-	await _cut(car, RACE_CUTS[1], "race_01", false)
-	await _seconds(2.0)
-	_cue("race_end", car)
+
+
+## The nearest rival within `dist` metres in front of the car (along its direction of travel).
+func _rival_ahead(car: Car, dist: float) -> Car:
+	var best: Car = null
+	var best_d := dist
+	var fwd := car.linear_velocity
+	for r: Variant in main.rivals:
+		if not is_instance_valid(r):
+			continue
+		var to: Vector3 = (r as Car).global_position - car.global_position
+		var d := to.length()
+		if d < best_d and to.dot(fwd) > 0.0:
+			best = r
+			best_d = d
+	return best
 
 
 ## Momiji at golden hour: the intro swoop, then the showoff autopilot under directed cuts.

@@ -5,6 +5,10 @@ name: Sakura Rally — Play Store assets
 # games/sakura-rally/store/: store_reel.gd films, make_assets.py captions, store_cut.py edits.
 # Results are committed to games/sakura-rally/store/deliverables (and the raw stills to
 # store/stills, so captions can be re-made without filming again).
+#
+# Two takes: "race" (default) films only the Hanami race (about 30-50 min) and store_splice.py
+# swaps its shots into the committed video, keeping every other shot and the screenshots;
+# "full" (a push whose message has [store-full], or a manual run) films and cuts everything (~4 h).
 
 on:
   push:
@@ -14,6 +18,12 @@ on:
       - games/sakura-rally/store/*.py
       - .github/workflows/sakura-rally-store.yml
   workflow_dispatch:
+    inputs:
+      take:
+        description: "race = re-film the race and splice it in; full = film and cut everything"
+        default: race
+        type: choice
+        options: [race, full]
 
 permissions:
   contents: write
@@ -30,6 +40,7 @@ jobs:
       PROJ: ${{ github.workspace }}/build/sakura-rally
       OUT: ${{ github.workspace }}/out
       STORE: games/sakura-rally/store
+      TAKE: ${{ inputs.take || (contains(github.event.head_commit.message, '[store-full]') && 'full' || 'race') }}
     steps:
       - uses: actions/checkout@v4
 
@@ -108,14 +119,17 @@ jobs:
           START=$(date +%s)
           timeout 17400 xvfb-run -a -s "-screen 0 1920x1080x24" godot --rendering-method mobile \
             --fixed-fps 30 --audio-driver Dummy --disable-crash-handler --path "$PROJ" --write-movie "$OUT/raw.avi" \
-            -s res://store/store_reel.gd -- --touch "footage=$OUT" "stills=$OUT/stills" \
+            -s res://store/store_reel.gd -- --touch "footage=$OUT" "stills=$OUT/stills" "only=${TAKE/full/}" \
             2>&1 | tee reel.log | grep -E "CUE|REEL|TIMEOUT|ERROR|WINDOW"
           echo "::notice title=filming::$(( ($(date +%s) - START) / 60 )) min, $(grep -c '^CUE' reel.log) cues, $(ls "$OUT/stills" | wc -l) stills, raw $(du -h "$OUT/raw.avi" | cut -f1)"
           grep -E "^REEL|TIMEOUT" reel.log | sed 's/^/::notice title=reel::/' || true
 
       - name: Screenshots + video overlays
         continue-on-error: true
-        run: python3 "$STORE/make_assets.py" "$PROJ" "$OUT/stills" "$OUT"
+        run: |
+          # a race take keeps the committed screenshots: its overlays come from the committed stills
+          if [ "$TAKE" = race ]; then python3 "$STORE/make_assets.py" "$PROJ" "$STORE/stills" "$OUT/assets"; mv "$OUT/assets/overlays" "$OUT/"
+          else python3 "$STORE/make_assets.py" "$PROJ" "$OUT/stills" "$OUT"; fi
 
       - name: Cut the 20 s preview video
         continue-on-error: true
@@ -123,7 +137,12 @@ jobs:
           set -o pipefail
           # stream-copy remux: Matroska indexes the MJPEG take, so each shot seeks at once
           ffmpeg -v error -y -i "$OUT/raw.avi" -c copy "$OUT/raw.mkv" && rm "$OUT/raw.avi"
-          python3 "$STORE/store_cut.py" "$OUT/raw.mkv" "$OUT/cues.json" "$OUT" "$PROJ" 2>&1 | tee cut.log
+          if [ "$TAKE" = race ]; then
+            cp "$STORE/deliverables/sakura_rally_store_20s.mp4" "$OUT/base.mp4"
+            python3 "$STORE/store_splice.py" "$OUT/base.mp4" "$OUT/raw.mkv" "$OUT/cues.json" "$OUT" "$PROJ" 2>&1 | tee cut.log
+          else
+            python3 "$STORE/store_cut.py" "$OUT/raw.mkv" "$OUT/cues.json" "$OUT" "$PROJ" 2>&1 | tee cut.log
+          fi
           head -1 cut.log | sed 's/^/::notice title=video::/'
 
       - name: Commit the assets
@@ -131,14 +150,21 @@ jobs:
         run: |
           set -euo pipefail
           D="$STORE/deliverables"
-          rm -rf "$D" "$STORE/stills"
-          mkdir -p "$D/screenshots" "$STORE/stills"
-          cp "$OUT"/screenshots/*.png "$D/screenshots/" 2>/dev/null || true
+          if [ "$TAKE" = race ]; then
+            # keep the screenshots and the full take's logs (race_*.log beside them); the new race
+            # stills replace the old. A failed splice leaves the committed video as it was.
+            R=race_
+          else
+            rm -rf "$D" "$STORE/stills"; R=""
+            mkdir -p "$D/screenshots"
+            cp "$OUT"/screenshots/*.png "$D/screenshots/" 2>/dev/null || true
+          fi
+          mkdir -p "$D" "$STORE/stills"
           cp "$OUT/sakura_rally_store_20s.mp4" "$OUT/sheet.jpg" "$D/" 2>/dev/null || true
-          cp "$OUT/cues.json" "$D/" 2>/dev/null || true
+          cp "$OUT/cues.json" "$D/${R}cues.json" 2>/dev/null || true
           for f in "$OUT"/stills/*.jpg; do [ -f "$f" ] && cp "$f" "$STORE/stills/"; done
-          grep -E "CUE|REEL|TIMEOUT|ERROR|WINDOW|WARNING" reel.log > "$D/reel.log" 2>/dev/null || true
-          cp cut.log "$D/cut.log" 2>/dev/null || true
+          grep -E "CUE|REEL|TIMEOUT|ERROR|WINDOW|WARNING" reel.log > "$D/${R}reel.log" 2>/dev/null || true
+          cp cut.log "$D/${R}cut.log" 2>/dev/null || true
           ls -la "$D" "$D/screenshots" "$STORE/stills"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

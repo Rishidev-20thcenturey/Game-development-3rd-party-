@@ -42,12 +42,12 @@ LOOP, TAIL = 6.0, 3
 EDIT = [
 	("flyover", LOOP, 4),  # logo over the blossom flyover
 	("race_intro", 1.0, 3),  # the grid of seven from the intro swoop
-	("racing_1", -2.0, 4),  # countdown, GO on the beat, the pack from the chase camera
-	("race_00_tracking", 0.5, 3),  # tracking along the pack
-	("race_01_wheel", 0.5, 2),  # the wheel working
+	("racing_1", -2.0, 4),  # countdown, GO on the beat, the launch with HUD + touch controls
+	("race_chase_clean", 0.0, 3),  # right behind a rival
+	("race_00_tracking", 0.5, 2),  # alongside, going for the pass
 	("hanami_smash|hanami_00_pass", -2.0, 3),  # wide through the hay bales
 	("hanami_01_drone", 0.5, 2),  # the valley from above
-	("hanami_02_pass", -4.0, 4),  # slow motion through the gravel esses
+	("race_01_front", 0.3, 4),  # the overtake in slow motion, from the front
 	("momiji_intro", 0.5, 3),  # Momiji at golden hour
 	("momiji_00_drone", 1.0, 2),  # the road through the maples
 	("momiji_02_pass", -3.0, 3),  # slow motion through the gravel hairpin
