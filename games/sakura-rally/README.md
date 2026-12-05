@@ -12,7 +12,7 @@ Upstream: [SummerEngine/sakura-rally](https://github.com/SummerEngine/sakura-ral
 
 ## ⬇️ Download
 
-**[SakuraRally-v1.0.0.apk](https://github.com/Rishidev-20thcenturey/Game-development-3rd-party-/releases/download/sakura-rally-v1.0.0/SakuraRally-v1.0.0.apk)** is on the [Sakura Rally release page](https://github.com/Rishidev-20thcenturey/Game-development-3rd-party-/releases/tag/sakura-rally-v1.0.0).
+**[HanamiDrift-v1.0.0.apk](https://github.com/Rishidev-20thcenturey/Game-development-3rd-party-/releases/download/hanami-drift-v1.0.0/HanamiDrift-v1.0.0.apk)** (package `com.rishidev.hanamidrift`) is on the [Hanami Drift release page](https://github.com/Rishidev-20thcenturey/Game-development-3rd-party-/releases/tag/hanami-drift-v1.0.0). The earlier demo under the old name, [SakuraRally-v1.0.0.apk](https://github.com/Rishidev-20thcenturey/Game-development-3rd-party-/releases/download/sakura-rally-v1.0.0/SakuraRally-v1.0.0.apk), stays on its [release page](https://github.com/Rishidev-20thcenturey/Game-development-3rd-party-/releases/tag/sakura-rally-v1.0.0); it is a separate app, so both can be installed side by side.
 GitHub Actions builds it from source on every change; the build details are in [`docs/ci/build-info.txt`](docs/ci/build-info.txt).
 
 | | |
