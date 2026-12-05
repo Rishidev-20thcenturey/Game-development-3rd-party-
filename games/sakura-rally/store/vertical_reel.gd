@@ -33,10 +33,12 @@ const FF_SCALE := 8.0
 const SLOWMO := 0.3
 const CINE_FOV := 72.0 ## 9:16 is narrow horizontally: widen the lens past the 55-60 the shots pick
 const MAP_DRONE_S := 10.0 ## the whole-map shot (the cut uses ~5 s of it)
-const MAP_DRONE_ALT := 300.0
+## high enough to clear the valley-edge ridges (terrain aabbs reach ~283 m)
+const MAP_DRONE_ALT_MIN := 380.0
+const MAP_DRONE_ALT_MAX := 520.0
 const MAP_DRONE_FAR := 6000.0
 const MAP_DRONE_FOV := 74.0
-const MAP_DRONE_VIS := 1100.0 ## trees/buildings stop culling this far out for the drone
+const MAP_DRONE_VIS := 1200.0 ## trees/buildings stop culling this far out for the drone
 const RACE_HOLD_S := 5.0 ## our car waits on the grid this long after GO
 const RACE_WINDOWS := 3
 const RACE_WINDOW_GAP_S := 20.0
@@ -438,8 +440,8 @@ func _map_drone() -> void:
 			aabb = aabb.expand(p)
 	var center := aabb.get_center()
 	var span := maxf(aabb.size.x, aabb.size.z)
-	var radius := clampf(span * 0.45, 400.0, 800.0)
-	var alt := clampf(span * 0.19, 220.0, MAP_DRONE_ALT)
+	var radius := clampf(span * 0.5, 350.0, 700.0)
+	var alt := clampf(span * 0.62, MAP_DRONE_ALT_MIN, MAP_DRONE_ALT_MAX)
 	_lift_visibility(main, MAP_DRONE_VIS)
 	var cam := Camera3D.new()
 	cam.name = "MapDrone"
