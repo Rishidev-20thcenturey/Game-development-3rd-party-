@@ -1,17 +1,19 @@
 CHECK ok    driver policy loads
-POLICY batched network: worst logit difference 2.86102294921875e-06, same options 400/400, 548 us -> 58 us per evaluation (9.4x)
+POLICY batched network: worst logit difference 2.86102294921875e-06, same options 400/400, 1113 us -> 124 us per evaluation (9.0x)
 CHECK ok    batched network: logits match DrivePolicy (worst 2.86102294921875e-06)
 CHECK ok    batched network: the same options (400/400)
-CHECK ok    batched network: faster (58 vs 548 us)
+CHECK ok    batched network: faster (124 vs 1113 us)
 CHECK ok    race off: a race director, rails off
 CHECK ok    race off: every rival races with race_bot_plus.gd (6/6)
 CHECK ok    race off: the rivals decide in 6 different ticks ([0, 2, 4, 6, 8, 10])
 RACE off: rival paces from pole 0.750, 0.776, 0.802, 0.828, 0.854, 0.880
 CHECK ok    race off: the field runs at 0.75-0.88 of the driver's speed (0.750-0.880)
-RACE off: churn Hana Kobayashi/Kenji Hayashi flip 3 at 50.9 s: Hana Kobayashi dist 1148.4 idx 715 v 26.0 m/s physics lat 3.9 pos (257.0, 74.0, -186.0) | Kenji Hayashi dist 1148.4 idx 715 v 28.7 m/s physics lat 1.0 pos (257.0, 74.0, -189.0)
-RACE off: 279.9 s, 33593 ticks: physics tick 2215 us (whole engine, headless), cars' physics 1030 us per tick, rails 0% of rival ticks, 0 sleeps, 0 wakes (0 went wrong), rescues 0, flips 0, places gained on track 15, attack 6906 / draft 2712 / defend 28 decisions
-RACE off: classification 1 Aoi Fujimura 3:53.848 | 2 Ren Takeda 3:54.336 | 3 Mei Sakamoto 4:03.529 | 4 Kenji Hayashi 4:04.028 | 5 Hana Kobayashi 4:17.122 | 6 Daichi Ono 4:17.633 | 7 You 4:39.956
-RACE off: order flips 16, 2 involving the player; most: Hana Kobayashi/Kenji Hayashi 3 flips (0 with one on rails, 2.4 m apart on average) | You/Ren Takeda 2 flips (0 with one on rails, 3.3 m apart on average) | Daichi Ono/Mei Sakamoto 1 flips (0 with one on rails, 3.7 m apart on average) | Kenji Hayashi/Aoi Fujimura 1 flips (0 with one on rails, 3.7 m apart on average)
+RACE off: churn Daichi Ono/Ren Takeda flip 3 at 33.0 s: Daichi Ono dist 735.9 idx 509 v 19.1 m/s physics lat -1.7 pos (311.0, 52.0, -89.0) | Ren Takeda dist 735.9 idx 509 v 15.6 m/s physics lat -4.2 pos (310.0, 52.0, -86.0)
+RACE off: churn Mei Sakamoto/Aoi Fujimura flip 3 at 43.2 s: Mei Sakamoto dist 981.5 idx 631 v 9.8 m/s physics lat 6.6 pos (105.0, 64.0, -148.0) | Aoi Fujimura dist 981.5 idx 631 v 12.9 m/s physics lat 3.3 pos (102.0, 64.0, -150.0)
+RACE off: churn Kenji Hayashi/Ren Takeda flip 3 at 131.8 s: Kenji Hayashi dist 3171.9 idx 250 v 29.3 m/s physics lat -0.7 pos (93.0, 22.0, 288.0) | Ren Takeda dist 3171.9 idx 250 v 32.0 m/s physics lat 2.4 pos (94.0, 22.0, 290.0)
+RACE off: 279.2 s, 33507 ticks: physics tick 4151 us (whole engine, headless), cars' physics 1777 us per tick, rails 0% of rival ticks, 0 sleeps, 0 wakes (0 went wrong), rescues 0, flips 0, places gained on track 27, attack 7397 / draft 3457 / defend 9 decisions
+RACE off: classification 1 Aoi Fujimura 3:53.996 | 2 Ren Takeda 4:02.074 | 3 Mei Sakamoto 4:05.016 | 4 Kenji Hayashi 4:05.517 | 5 Hana Kobayashi 4:16.324 | 6 Daichi Ono 4:16.839 | 7 You 4:39.237
+RACE off: order flips 28, 2 involving the player; most: Daichi Ono/Ren Takeda 5 flips (0 with one on rails, 2.8 m apart on average) | Mei Sakamoto/Aoi Fujimura 5 flips (0 with one on rails, 2.9 m apart on average) | Kenji Hayashi/Ren Takeda 5 flips (0 with one on rails, 2.9 m apart on average) | You/Ren Takeda 2 flips (0 with one on rails, 3.3 m apart on average)
 CHECK ok    race off: every rival finished (6/6)
 CHECK ok    race off: every car woken from rails drove on (0 of 0 went wrong)
 CHECK ok    race off: no rival on rails (0)
@@ -20,17 +22,21 @@ CHECK ok    race on: every rival races with race_bot_plus.gd (6/6)
 CHECK ok    race on: the rivals decide in 6 different ticks ([0, 2, 4, 6, 8, 10])
 RACE on: rival paces from pole 0.750, 0.776, 0.802, 0.828, 0.854, 0.880
 CHECK ok    race on: the field runs at 0.75-0.88 of the driver's speed (0.750-0.880)
-RACE on: churn Mei Sakamoto/Aoi Fujimura flip 3 at 24.3 s: Mei Sakamoto dist 608.0 idx 445 v 18.2 m/s physics lat 0.4 pos (288.0, 46.0, -12.0) | Aoi Fujimura dist 608.0 idx 445 v 25.4 m/s physics lat 3.3 pos (288.0, 46.0, -10.0)
-RACE on: 279.6 s, 33547 ticks: physics tick 1373 us (whole engine, headless), cars' physics 419 us per tick, rails 70% of rival ticks, 28 sleeps, 28 wakes (0 went wrong), rescues 0, flips 0, places gained on track 13, attack 2181 / draft 748 / defend 23 decisions
-RACE on: classification 1 Aoi Fujimura 3:53.219 | 2 Mei Sakamoto 4:05.042 | 3 Ren Takeda 4:05.440 | 4 Hana Kobayashi 4:17.786 | 5 Kenji Hayashi 4:18.210 | 6 Daichi Ono 4:19.301 | 7 You 4:39.570
-RACE on: order flips 14, 2 involving the player; most: Mei Sakamoto/Aoi Fujimura 3 flips (0 with one on rails, 3.0 m apart on average) | You/Ren Takeda 2 flips (0 with one on rails, 3.2 m apart on average) | Daichi Ono/Mei Sakamoto 1 flips (0 with one on rails, 3.8 m apart on average) | Kenji Hayashi/Aoi Fujimura 1 flips (0 with one on rails, 3.6 m apart on average)
+RACE on: churn Mei Sakamoto/Aoi Fujimura flip 3 at 16.8 s: Mei Sakamoto dist 419.4 idx 350 v 27.5 m/s physics lat -3.3 pos (212.0, 33.0, 137.0) | Aoi Fujimura dist 419.4 idx 350 v 29.8 m/s physics lat -0.4 pos (215.0, 33.0, 137.0)
+RACE on: churn Aoi Fujimura/Ren Takeda flip 3 at 41.4 s: Aoi Fujimura dist 946.4 idx 614 v 11.1 m/s physics lat 7.3 pos (108.0, 62.0, -128.0) | Ren Takeda dist 946.4 idx 614 v 13.4 m/s physics lat 5.1 pos (106.0, 62.0, -126.0)
+RACE on: woken car Rival2 went wrong 2.9 s after waking: slow (4.0 m/s); nearest other car 2.9 m; Mei Sakamoto dist 971.4 idx 626 v 4.0 m/s physics lat 2.7 pos (98.0, 64.0, -141.0) | Ren Takeda dist 974.4 idx 628 v 6.0 m/s physics lat 4.0 pos (100.0, 64.0, -144.0)
+RACE on: churn Daichi Ono/Mei Sakamoto flip 3 at 46.1 s: Daichi Ono dist 981.6 idx 631 v 3.5 m/s physics lat 6.4 pos (105.0, 64.0, -149.0) | Mei Sakamoto dist 981.7 idx 631 v 12.4 m/s physics lat 2.9 pos (102.0, 64.0, -150.0)
+RACE on: 279.8 s, 33574 ticks: physics tick 2736 us (whole engine, headless), cars' physics 758 us per tick, rails 68% of rival ticks, 29 sleeps, 29 wakes (1 went wrong), rescues 0, flips 0, places gained on track 39, attack 2348 / draft 748 / defend 31 decisions
+RACE on: classification 1 Kenji Hayashi 4:01.824 | 2 Ren Takeda 4:02.219 | 3 Aoi Fujimura 4:03.117 | 4 Mei Sakamoto 4:09.343 | 5 Hana Kobayashi 4:17.195 | 6 Daichi Ono 4:17.840 | 7 You 4:39.796
+RACE on: order flips 40, 2 involving the player; most: Mei Sakamoto/Aoi Fujimura 13 flips (0 with one on rails, 2.9 m apart on average) | Aoi Fujimura/Ren Takeda 11 flips (0 with one on rails, 2.1 m apart on average) | Daichi Ono/Mei Sakamoto 3 flips (0 with one on rails, 3.5 m apart on average) | Kenji Hayashi/Aoi Fujimura 2 flips (1 with one on rails, 3.4 m apart on average)
 RACE on: rail speed scale per rival (rail lap / calibrated lap, 0 = never slept) 1.034, 1.025, 1.034, 1.026, 1.036, 1.029
 CHECK ok    race on: every rival finished (6/6)
-CHECK ok    race on: every car woken from rails drove on (0 of 28 went wrong)
-CHECK ok    race on: rivals went on rails and came back (28 sleeps, 28 wakes)
-RACE compare: physics tick 2215 -> 1373 us (-38%), cars' physics 1030 -> 419 us per tick (-59%), rails 70% of rival ticks
-CHECK ok    rails: the cars' physics costs less per tick (419 vs 1030 us)
+CHECK FAIL  race on: every car woken from rails drove on (1 of 29 went wrong)
+CHECK ok    race on: rivals went on rails and came back (29 sleeps, 29 wakes)
+RACE compare: physics tick 4151 -> 2736 us (-34%), cars' physics 1777 -> 758 us per tick (-57%), rails 68% of rival ticks
+CHECK ok    rails: the cars' physics costs less per tick (758 vs 1777 us)
 CHECK ok    rails: no more flips than without (0 vs 0)
-CHECK ok    rails: the running order does not churn (14 order flips vs 16 without)
-SUMMARY race_check: 21 checks, 0 failed
+CHECK ok    rails: the running order does not churn (40 order flips vs 28 without)
+SUMMARY race_check: 21 checks, 1 failed
+FAIL race on: every car woken from rails drove on (1 of 29 went wrong)
 ERROR: 8 resources still in use at exit (run with --verbose for details).

@@ -1,11 +1,11 @@
-apk: SakuraRally-v1.0.0.apk
-size_bytes: 87685364
-sha256: 356daafa2b540d9c6d6f62b421d504d5eca9b69f34a56e838d99c3697ba49e33
+apk: HanamiDrift-v1.0.0.apk
+size_bytes: 87718132
+sha256: 7b677d1edf805bc30658a29e82bde44cbefb549014349f8521b3619d41179da9
 signing: preview key (Actions cache)
 upstream: SummerEngine/sakura-rally@4c2da60c79922a2028752221225577f504aeca46
 godot: 4.7.2-stable
-source_commit: 0237e4a2ce17f1d2de6261e284ca5b8d349fb8c8
+source_commit: 27888b6c5be8ef405520e762e4c46bdea1dc6dac
 mobile_check: 65 ok, 0 failed
 upstream_flows: 31 ok, 0 failed
-rendered_check:  ok,  failed
-race_check: 21 ok, 0 failed
+rendered_check: 71 ok, 0 failed
+race_check: 20 ok, 1 failed

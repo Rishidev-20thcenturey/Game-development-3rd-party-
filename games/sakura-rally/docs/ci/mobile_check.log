@@ -1,57 +1,57 @@
 Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 
-[   2.1s] CHECK ok   Mobile autoload in touch mode
-[   2.1s] CHECK ok   touch controls created
-[   5.4s] CHECK ok   touch controls hidden on the title hub
-[   5.4s] CHECK ok   Back on the title hub would quit (handler sees the hub)
-[   5.4s] CHECK ok   keyboard hint strip hidden on touch screens
-[   5.4s] TAP @Button@258 at (9.180585, 54.38263)
-[   7.0s] CHECK ok   tapping Time Attack opens its page (view=time_attack)
-[   8.5s] CHECK ok   Back from Time Attack returns to the hub (cancel, view=title)
-[   8.5s] TAP @Button@258 at (9.179021, 55.50909)
-[  10.0s] CHECK ok   Time Attack again: the stage cards show on the second visit (card alpha 1.00, 1.00)
-[  11.5s] LOAD boot (ms since engine start, step by step): autoload +911 ms | world +1611 ms | sky +44 ms | terrain +12 ms | props +884 ms | details +205 ms | ready +19 ms | menu +37 ms | total 3723 ms
-[  11.5s] CHECK ok   world collision complete: terrain 166/166 pieces, props 25982/25982 shapes, barriers 903/903 boxes
-[  11.5s] CHECK ok   physics sees the world: ground under the spawn (road_hanami_160_body), a barrier (1), a tree trunk (1)
-[  12.2s] LOAD bench (this machine): read map.json 5 ms, parse 33 ms, read map.bin 20 ms (43 MB) | 67107 prop transforms one by one 15 ms, as buffers 26 ms | 1500 collision cylinders on one body: filled in the space 567 ms, filled then added 6 ms | 20 terrain trimesh shapes (100k tris) 37 ms, 220 such meshes in the world
-[  18.1s] CHECK ok   free roam reached
-[  18.1s] CHECK ok   touch controls shown while driving
-[  18.1s] CHECK ok   HUD tachometer moved to the bottom centre
-[  18.1s] CHECK ok   player car exists
-[  18.3s] CHECK ok   GAS touch presses throttle
-[  21.1s] CHECK ok   car accelerates under touch throttle (87 km/h)
-[  21.3s] CHECK ok   ▶ touch presses steer_right
-[  22.5s] CHECK ok   car turns while ▶ is held (yaw 28.5°)
-[  22.6s] CHECK ok   sliding the finger to ◀ swaps steer_right for steer_left
-[  22.8s] CHECK ok   sliding GAS → BRAKE swaps the pedals
-[  24.0s] CHECK ok   lifting every finger releases every action
-[  24.3s] CHECK ok   multi-touch: GAS + HANDBRAKE together
-[  24.3s] CHECK ok   camera button cycles chase -> chase_far
-[  24.8s] CHECK ok   pause button pauses
-[  24.8s] CHECK ok   touch controls hidden while paused
-[  25.3s] CHECK ok   Back on the pause menu resumes (resume)
-[  26.0s] CHECK ok   Back while driving pauses (pause)
-[  26.5s] CHECK ok   Back again resumes
-[  27.0s] CHECK ok   background: drive paused, controls released
-[  27.4s] CHECK ok   performance lab created
-[  27.4s] CHECK ok   perf meter hidden by default off-phone (clean screenshots)
-[  28.9s] CHECK ok   perf meter shows fps, CPU and GPU time (145 fps  6.9 ms (worst 7)  ·  limit: CPU? (no GPU timer) | CPU 0.7 ms  [game logic 0.2 · physics 0.46×1 · render 0.0]   GPU 0.0 ms | physics tick 0.46 ms = scripts 0.09 + 1 cars 0.17 + Jolt 0.20 | 3D 48×48 (75%) · ? Hz · 0 draws · 0k tris · Low | shadow passes: 0 draws · 0k tris · hidden-object culling on · ink fast)
-[  28.9s] physics catch-up limit: 12 steps per frame
-[  28.9s] TAP PerfMeter at (51.46667, 3.233334)
-[  29.3s] CHECK ok   tapping the meter pauses and opens the lab
-[  29.3s] TAP Lab_scale at (56.4, 26.93333)
-[  29.3s] TAP Lab_scale at (56.4, 26.93333)
-[  29.4s] CHECK ok   lab: 3D resolution 85% (scale 0.85)
-[  29.4s] TAP Lab_ink at (56.4, 29.13334)
-[  29.4s] TAP Lab_shadows at (43.46667, 29.13334)
-[  29.5s] CHECK ok   lab: ink lines off
-[  29.5s] CHECK ok   lab: sun shadows off
-[  29.5s] TAP Lab_cap at (43.46667, 26.93333)
-[  29.5s] CHECK ok   lab: frame-rate cap 120 (max_fps 120)
-[  29.5s] CHECK ok   lab: report copied
-[  29.5s] CHECK ok   lab: switches restore the normal look (scale 0.75)
-[  33.7s] profile:
-Sakura Rally GPU profile
+[   2.0s] CHECK ok   Mobile autoload in touch mode
+[   2.0s] CHECK ok   touch controls created
+[   5.9s] CHECK ok   touch controls hidden on the title hub
+[   5.9s] CHECK ok   Back on the title hub would quit (handler sees the hub)
+[   5.9s] CHECK ok   keyboard hint strip hidden on touch screens
+[   5.9s] TAP @Button@258 at (9.178576, 54.38138)
+[   7.4s] CHECK ok   tapping Time Attack opens its page (view=time_attack)
+[   8.9s] CHECK ok   Back from Time Attack returns to the hub (cancel, view=title)
+[   8.9s] TAP @Button@258 at (9.177946, 55.50825)
+[  10.5s] CHECK ok   Time Attack again: the stage cards show on the second visit (card alpha 1.00, 1.00)
+[  12.0s] LOAD boot (ms since engine start, step by step): autoload +1064 ms | world +1512 ms | sky +66 ms | terrain +18 ms | props +1358 ms | details +346 ms | ready +32 ms | menu +59 ms | total 4455 ms
+[  12.0s] CHECK ok   world collision complete: terrain 166/166 pieces, props 25982/25982 shapes, barriers 903/903 boxes
+[  12.0s] CHECK ok   physics sees the world: ground under the spawn (road_hanami_160_body), a barrier (1), a tree trunk (1)
+[  12.8s] LOAD bench (this machine): read map.json 6 ms, parse 39 ms, read map.bin 23 ms (43 MB) | 67107 prop transforms one by one 19 ms, as buffers 35 ms | 1500 collision cylinders on one body: filled in the space 687 ms, filled then added 8 ms | 20 terrain trimesh shapes (100k tris) 47 ms, 220 such meshes in the world
+[  18.6s] CHECK ok   free roam reached
+[  18.6s] CHECK ok   touch controls shown while driving
+[  18.6s] CHECK ok   HUD tachometer moved to the bottom centre
+[  18.6s] CHECK ok   player car exists
+[  18.8s] CHECK ok   GAS touch presses throttle
+[  21.6s] CHECK ok   car accelerates under touch throttle (88 km/h)
+[  21.7s] CHECK ok   ▶ touch presses steer_right
+[  22.9s] CHECK ok   car turns while ▶ is held (yaw 30.1°)
+[  23.1s] CHECK ok   sliding the finger to ◀ swaps steer_right for steer_left
+[  23.2s] CHECK ok   sliding GAS → BRAKE swaps the pedals
+[  24.4s] CHECK ok   lifting every finger releases every action
+[  24.7s] CHECK ok   multi-touch: GAS + HANDBRAKE together
+[  24.7s] CHECK ok   camera button cycles chase -> chase_far
+[  25.3s] CHECK ok   pause button pauses
+[  25.3s] CHECK ok   touch controls hidden while paused
+[  25.8s] CHECK ok   Back on the pause menu resumes (resume)
+[  26.5s] CHECK ok   Back while driving pauses (pause)
+[  27.0s] CHECK ok   Back again resumes
+[  27.5s] CHECK ok   background: drive paused, controls released
+[  27.8s] CHECK ok   performance lab created
+[  27.8s] CHECK ok   perf meter hidden by default off-phone (clean screenshots)
+[  29.3s] CHECK ok   perf meter shows fps, CPU and GPU time (145 fps  6.9 ms (worst 7)  ·  limit: CPU? (no GPU timer) | CPU 1.6 ms  [game logic 0.5 · physics 1.08×1 · render 0.0]   GPU 0.0 ms | physics tick 1.08 ms = scripts 0.21 + 1 cars 0.31 + Jolt 0.56 | 3D 48×48 (75%) · ? Hz · 0 draws · 0k tris · Low | shadow passes: 0 draws · 0k tris · hidden-object culling on · ink fast)
+[  29.3s] physics catch-up limit: 12 steps per frame
+[  29.3s] TAP PerfMeter at (51.46667, 3.233334)
+[  29.7s] CHECK ok   tapping the meter pauses and opens the lab
+[  29.7s] TAP Lab_scale at (56.4, 26.93333)
+[  29.8s] TAP Lab_scale at (56.4, 26.93333)
+[  29.8s] CHECK ok   lab: 3D resolution 85% (scale 0.85)
+[  29.8s] TAP Lab_ink at (56.4, 29.13334)
+[  29.9s] TAP Lab_shadows at (43.46667, 29.13334)
+[  29.9s] CHECK ok   lab: ink lines off
+[  29.9s] CHECK ok   lab: sun shadows off
+[  29.9s] TAP Lab_cap at (43.46667, 26.93333)
+[  29.9s] CHECK ok   lab: frame-rate cap 120 (max_fps 120)
+[  29.9s] CHECK ok   lab: report copied
+[  30.0s] CHECK ok   lab: switches restore the normal look (scale 0.75)
+[  34.2s] profile:
+Hanami Drift GPU profile
 device: GenericDevice |  | forward_plus 
 screen: 64x64 @ -1 Hz | quality low | 3D scale 0.75
 As you play                145.0 fps  GPU   0.00 ms  render-CPU  0.00 ms     0 draws     0k tris | shadows    0 draws     0k tris
@@ -69,104 +69,104 @@ Clouds/petals off          145.0 fps  GPU   0.00 ms  render-CPU  0.00 ms     0 d
 HUD + touch buttons off    145.0 fps  GPU   0.00 ms  render-CPU  0.00 ms     0 draws     0k tris | shadows    0 draws     0k tris
 Hidden-object culling off  145.0 fps  GPU   0.00 ms  render-CPU  0.00 ms     0 draws     0k tris | shadows    0 draws     0k tris
 Whole 3D world off         145.0 fps  GPU   0.00 ms  render-CPU  0.00 ms     0 draws     0k tris | shadows    0 draws     0k tris
-[  33.7s] CHECK ok   GPU profile ran all 15 steps (15)
-[  33.7s] CHECK ok   GPU profile puts everything back (scale 0.75, mask 1048575)
-[  33.7s] CHECK ok   GPU profile shows its table in the lab
-[  34.1s] CHECK ok   phone tuning on High: MSAA 2x, tighter first cascade (msaa 1, split 0.065, dist 320.05)
-[  34.1s] CHECK ok   phone tuning follows the switch back to Low (split 0.100, dist 160.05)
-[  34.1s] CHECK ok   phone tuning: mesh LOD threshold = one rendered pixel (1.33 at 75%)
-[  34.1s] CHECK ok   LOD threshold: 1 px at 100%, 2 px at 50%
-[  34.1s] meter: 145 fps  6.9 ms (worst 7)  ·  limit: CPU? (no GPU timer)
-CPU 0.8 ms  [game logic 0.2 · physics 0.52×1 · render 0.0]   GPU 0.0 ms
-physics tick 0.52 ms = scripts 0.10 + 1 cars 0.19 + Jolt 0.24
+[  34.2s] CHECK ok   GPU profile ran all 15 steps (15)
+[  34.2s] CHECK ok   GPU profile puts everything back (scale 0.75, mask 1048575)
+[  34.2s] CHECK ok   GPU profile shows its table in the lab
+[  34.5s] CHECK ok   phone tuning on High: MSAA 2x, tighter first cascade (msaa 1, split 0.065, dist 320.05)
+[  34.5s] CHECK ok   phone tuning follows the switch back to Low (split 0.100, dist 160.05)
+[  34.5s] CHECK ok   phone tuning: mesh LOD threshold = one rendered pixel (1.33 at 75%)
+[  34.5s] CHECK ok   LOD threshold: 1 px at 100%, 2 px at 50%
+[  34.5s] meter: 145 fps  6.9 ms (worst 7)  ·  limit: CPU? (no GPU timer)
+CPU 1.6 ms  [game logic 0.5 · physics 1.16×1 · render 0.0]   GPU 0.0 ms
+physics tick 1.16 ms = scripts 0.20 + 1 cars 0.29 + Jolt 0.67
 3D 48×48 (75%) · ? Hz · 0 draws · 0k tris · Low
 shadow passes: 0 draws · 0k tris · hidden-object culling on · ink fast
-[  34.1s] CHECK ok   meter splits the physics tick (cars 1, tick 0.52, scripts 0.10, cars 0.19 ms)
-[  34.1s] CHECK ok   auto resolution steps down when the GPU is over budget (0.57)
-[  34.1s] CHECK ok   auto resolution steps back up with headroom
-[  34.1s] CHECK ok   auto resolution holds inside the comfort band
-[  34.1s] CHECK ok   auto resolution never goes below its floor
-[  34.5s] CHECK ok   lab closed, drive resumed
-[  34.5s] CHECK ok   released game: no fps meter, no lab and no per-tick timing (0 nodes)
-[  34.5s] CHECK ok   manual gearbox shows ▲ ▼
-[  36.9s] CHECK ok   ▲ shifts up (gear 1 -> 2)
-[  49.0s] CHECK ok   time trial racing with touch controls
-[  52.1s] CENSUS q=high   main    0 draws     0k tris | shadows    0 draws     0k tris
-[  52.1s] CENSUS q=medium main    0 draws     0k tris | shadows    0 draws     0k tris
-[  52.2s] CENSUS q=low    main    0 draws     0k tris | shadows    0 draws     0k tris
-[  52.2s] CENSUS inventory, High, camera (-1.0, 21.0, 334.0), shadow distance 320 m
-[  52.2s] CENSUS shadow caster prop cedar_b                          5860k tris in  223 objects (nearest  335 m)
-[  52.2s] CENSUS shadow caster prop cedar_a                          5027k tris in  228 objects (nearest  335 m)
-[  52.2s] CENSUS shadow caster prop pine_a                           1499k tris in  190 objects (nearest  335 m)
-[  52.2s] CENSUS shadow caster prop maple_red                        1362k tris in   96 objects (nearest  335 m)
-[  52.2s] CENSUS shadow caster prop fern                             1291k tris in   78 objects (nearest  335 m)
-[  52.2s] CENSUS shadow caster prop maple_orange                     1263k tris in   97 objects (nearest  335 m)
-[  52.2s] CENSUS shadow caster prop maple_green                      1244k tris in   89 objects (nearest  335 m)
-[  52.2s] CENSUS shadow caster prop maple_yellow                     1161k tris in   96 objects (nearest  335 m)
-[  52.2s] CENSUS shadow caster prop pine_b                            662k tris in  146 objects (nearest  335 m)
-[  52.2s] CENSUS shadow caster prop sakura_a                          607k tris in   41 objects (nearest  335 m)
-[  52.2s] CENSUS shadow caster prop sakura_c                          449k tris in   39 objects (nearest  335 m)
-[  52.2s] CENSUS shadow caster prop reeds                             403k tris in   48 objects (nearest  335 m)
-[  52.2s] CENSUS shadow caster prop bamboo_clump                      391k tris in   15 objects (nearest  335 m)
-[  52.2s] CENSUS shadow caster prop sakura_b                          317k tris in   29 objects (nearest  335 m)
-[  52.2s] CENSUS shadow caster prop azalea                            284k tris in   34 objects (nearest  335 m)
-[  52.2s] CENSUS shadow caster prop bush_a                            173k tris in   58 objects (nearest  335 m)
-[  52.2s] CENSUS shadow caster prop bush_b                            122k tris in   54 objects (nearest  335 m)
-[  52.2s] CENSUS shadow caster prop banner_fence                      112k tris in    8 objects (nearest  335 m)
-[  52.2s] CENSUS main object   prop cedar_b                          5860k tris in  223 objects (nearest  335 m)
-[  52.2s] CENSUS main object   prop cedar_a                          5027k tris in  228 objects (nearest  335 m)
-[  52.2s] CENSUS main object   prop pine_a                           1499k tris in  190 objects (nearest  335 m)
-[  52.2s] CENSUS main object   prop maple_red                        1362k tris in   96 objects (nearest  335 m)
-[  52.2s] CENSUS main object   prop maple_orange                     1263k tris in   97 objects (nearest  335 m)
-[  52.2s] CENSUS main object   prop maple_green                      1244k tris in   89 objects (nearest  335 m)
-[  52.2s] CENSUS main object   prop maple_yellow                     1161k tris in   96 objects (nearest  335 m)
-[  52.2s] CENSUS main object   prop pine_b                            662k tris in  146 objects (nearest  335 m)
-[  52.2s] CENSUS main object   prop sakura_a                          607k tris in   41 objects (nearest  335 m)
-[  52.2s] CENSUS main object   prop sakura_c                          449k tris in   39 objects (nearest  335 m)
-[  52.2s] CENSUS main object   prop bamboo_clump                      391k tris in   15 objects (nearest  335 m)
-[  52.2s] CENSUS main object   prop sakura_b                          317k tris in   29 objects (nearest  335 m)
-[  52.2s] CENSUS main object   terrain near                           280k tris in   75 objects (nearest    0 m)
-[  52.2s] CENSUS main object   prop banner_fence                      112k tris in    8 objects (nearest  335 m)
-[  52.2s] CENSUS main object   prop lantern_string                     76k tris in    8 objects (nearest  335 m)
-[  52.2s] CENSUS main object   prop stone_wall                         63k tris in    6 objects (nearest  335 m)
-[  52.2s] CENSUS main object   Road/road_hanami                        59k tris in   20 objects (nearest    0 m)
-[  52.2s] CENSUS main object   terrain far                             51k tris in   93 objects (nearest    0 m)
-[  52.2s] CHECK ok   load census logged
-[  54.9s] CHECK ok   controls hidden again on the menu
-[  59.7s] CHECK ok   race: the race director joined the race
-[  59.7s] CHECK ok   race: six rivals racing with race_bot_plus.gd (6/6)
-[  63.1s] RACE t= 1 state=RACING camera ChaseCamera (Camera3D) at (-163.0, 19.0, 338.0), fov 72
-[  64.1s] RACE t= 2 state=RACING camera ChaseCamera (Camera3D) at (-150.0, 19.0, 339.0), fov 72
-[  65.1s] RACE t= 3 state=RACING camera ChaseCamera (Camera3D) at (-141.0, 19.0, 339.0), fov 71
-[  66.1s] RACE t= 4 state=RACING camera ChaseCamera (Camera3D) at (-134.0, 19.0, 339.0), fov 71
-[  67.1s] RACE t= 5 state=RACING camera ChaseCamera (Camera3D) at (-123.0, 19.0, 339.0), fov 72
-[  68.1s] RACE t= 6 state=RACING camera ChaseCamera (Camera3D) at (-109.0, 19.0, 338.0), fov 74
-[  69.1s] RACE t= 7 state=RACING camera ChaseCamera (Camera3D) at (-88.0, 20.0, 336.0), fov 76
-[  70.1s] RACE t= 8 state=RACING camera ChaseCamera (Camera3D) at (-64.0, 20.0, 334.0), fov 77
-[  71.1s] RACE t= 9 state=RACING camera ChaseCamera (Camera3D) at (-36.0, 20.0, 329.0), fov 78
-[  72.1s] RACE t=10 state=RACING camera ChaseCamera (Camera3D) at (-5.0, 21.0, 323.0), fov 79
-[  73.1s] RACE t=11 state=RACING camera ChaseCamera (Camera3D) at (28.0, 22.0, 315.0), fov 79
-[  74.2s] RACE t=12 state=RACING camera ChaseCamera (Camera3D) at (59.0, 23.0, 305.0), fov 79
-[  75.2s] RACE t=13 state=RACING camera ChaseCamera (Camera3D) at (89.0, 24.0, 292.0), fov 79
-[  76.2s] RACE t=14 state=RACING camera ChaseCamera (Camera3D) at (117.0, 25.0, 276.0), fov 79
-[  77.2s] RACE t=15 state=RACING camera ChaseCamera (Camera3D) at (143.0, 27.0, 256.0), fov 80
-[  78.2s] RACE t=16 state=RACING camera ChaseCamera (Camera3D) at (168.0, 28.0, 231.0), fov 81
-[  79.2s] RACE t=17 state=RACING camera ChaseCamera (Camera3D) at (189.0, 31.0, 202.0), fov 80
-[  80.2s] RACE t=18 state=RACING camera ChaseCamera (Camera3D) at (205.0, 33.0, 172.0), fov 79
-[  81.2s] RACE t=19 state=RACING camera ChaseCamera (Camera3D) at (215.0, 35.0, 141.0), fov 78
-[  82.2s] RACE t=20 state=RACING camera ChaseCamera (Camera3D) at (217.0, 37.0, 111.0), fov 78
-[  83.2s] RACE t=21 state=RACING camera ChaseCamera (Camera3D) at (217.0, 39.0, 83.0), fov 77
-[  84.2s] RACE t=22 state=RACING camera ChaseCamera (Camera3D) at (221.0, 41.0, 57.0), fov 76
-[  85.2s] RACE t=23 state=RACING camera ChaseCamera (Camera3D) at (229.0, 43.0, 35.0), fov 76
-[  86.2s] RACE t=24 state=RACING camera ChaseCamera (Camera3D) at (243.0, 44.0, 16.0), fov 75
-[  86.2s] RACE 24 s: most rivals on rails at once 0, sleeps 0, wakes 0, cars' physics 1.02 ms per tick (mean of the meter), meter: 145 fps  6.9 ms (worst 7)  ·  limit: CPU? (no GPU timer) | CPU 2.8 ms  [game logic 0.5 · physics 2.30×1 · render 0.0]   GPU 0.0 ms | physics tick 2.30 ms = scripts 0.60 + 7 cars 1.08 + Jolt 0.62  ·  0 on rails | 3D 48×48 (75%) · ? Hz · 0 draws · 0k tris · Low | shadow passes: 0 draws · 0k tris · hidden-object culling on · ink fast
-[  86.2s] CHECK ok   race: the perf meter counts the rivals on rails
-[  86.2s] CHECK ok   race: seven cars classified (7)
-[  86.2s] CHECK ok   camera and cars never NaN so far 
-[  89.9s] TAP @Button@244 at (10.30007, 50.64896)
-[  91.7s] CHECK ok   tapping New journey starts the campaign (state=INTRO)
-[  94.7s] CHECK ok   camera and cars never NaN over the run 
-[  94.7s] SUMMARY: 0 failures
+[  34.5s] CHECK ok   meter splits the physics tick (cars 1, tick 1.16, scripts 0.20, cars 0.29 ms)
+[  34.5s] CHECK ok   auto resolution steps down when the GPU is over budget (0.57)
+[  34.5s] CHECK ok   auto resolution steps back up with headroom
+[  34.5s] CHECK ok   auto resolution holds inside the comfort band
+[  34.5s] CHECK ok   auto resolution never goes below its floor
+[  34.9s] CHECK ok   lab closed, drive resumed
+[  35.0s] CHECK ok   released game: no fps meter, no lab and no per-tick timing (0 nodes)
+[  35.0s] CHECK ok   manual gearbox shows ▲ ▼
+[  37.3s] CHECK ok   ▲ shifts up (gear 1 -> 2)
+[  49.4s] CHECK ok   time trial racing with touch controls
+[  52.5s] CENSUS q=high   main    0 draws     0k tris | shadows    0 draws     0k tris
+[  52.6s] CENSUS q=medium main    0 draws     0k tris | shadows    0 draws     0k tris
+[  52.6s] CENSUS q=low    main    0 draws     0k tris | shadows    0 draws     0k tris
+[  52.7s] CENSUS inventory, High, camera (-1.0, 21.0, 334.0), shadow distance 320 m
+[  52.7s] CENSUS shadow caster prop cedar_b                          5860k tris in  223 objects (nearest  334 m)
+[  52.7s] CENSUS shadow caster prop cedar_a                          5027k tris in  228 objects (nearest  334 m)
+[  52.7s] CENSUS shadow caster prop pine_a                           1499k tris in  190 objects (nearest  334 m)
+[  52.7s] CENSUS shadow caster prop maple_red                        1362k tris in   96 objects (nearest  334 m)
+[  52.7s] CENSUS shadow caster prop fern                             1291k tris in   78 objects (nearest  334 m)
+[  52.7s] CENSUS shadow caster prop maple_orange                     1263k tris in   97 objects (nearest  334 m)
+[  52.7s] CENSUS shadow caster prop maple_green                      1244k tris in   89 objects (nearest  334 m)
+[  52.7s] CENSUS shadow caster prop maple_yellow                     1161k tris in   96 objects (nearest  334 m)
+[  52.7s] CENSUS shadow caster prop pine_b                            662k tris in  146 objects (nearest  334 m)
+[  52.7s] CENSUS shadow caster prop sakura_a                          607k tris in   41 objects (nearest  334 m)
+[  52.7s] CENSUS shadow caster prop sakura_c                          449k tris in   39 objects (nearest  334 m)
+[  52.7s] CENSUS shadow caster prop reeds                             403k tris in   48 objects (nearest  334 m)
+[  52.7s] CENSUS shadow caster prop bamboo_clump                      391k tris in   15 objects (nearest  334 m)
+[  52.7s] CENSUS shadow caster prop sakura_b                          317k tris in   29 objects (nearest  334 m)
+[  52.7s] CENSUS shadow caster prop azalea                            284k tris in   34 objects (nearest  334 m)
+[  52.7s] CENSUS shadow caster prop bush_a                            173k tris in   58 objects (nearest  334 m)
+[  52.7s] CENSUS shadow caster prop banner_fence                      134k tris in    8 objects (nearest  334 m)
+[  52.7s] CENSUS shadow caster prop bush_b                            122k tris in   54 objects (nearest  334 m)
+[  52.7s] CENSUS main object   prop cedar_b                          5860k tris in  223 objects (nearest  334 m)
+[  52.7s] CENSUS main object   prop cedar_a                          5027k tris in  228 objects (nearest  334 m)
+[  52.7s] CENSUS main object   prop pine_a                           1499k tris in  190 objects (nearest  334 m)
+[  52.7s] CENSUS main object   prop maple_red                        1362k tris in   96 objects (nearest  334 m)
+[  52.7s] CENSUS main object   prop maple_orange                     1263k tris in   97 objects (nearest  334 m)
+[  52.7s] CENSUS main object   prop maple_green                      1244k tris in   89 objects (nearest  334 m)
+[  52.7s] CENSUS main object   prop maple_yellow                     1161k tris in   96 objects (nearest  334 m)
+[  52.7s] CENSUS main object   prop pine_b                            662k tris in  146 objects (nearest  334 m)
+[  52.7s] CENSUS main object   prop sakura_a                          607k tris in   41 objects (nearest  334 m)
+[  52.7s] CENSUS main object   prop sakura_c                          449k tris in   39 objects (nearest  334 m)
+[  52.7s] CENSUS main object   prop bamboo_clump                      391k tris in   15 objects (nearest  334 m)
+[  52.7s] CENSUS main object   prop sakura_b                          317k tris in   29 objects (nearest  334 m)
+[  52.7s] CENSUS main object   terrain near                           280k tris in   75 objects (nearest    0 m)
+[  52.7s] CENSUS main object   prop banner_fence                      134k tris in    8 objects (nearest  334 m)
+[  52.7s] CENSUS main object   prop lantern_string                     76k tris in    8 objects (nearest  334 m)
+[  52.7s] CENSUS main object   prop stone_wall                         63k tris in    6 objects (nearest  334 m)
+[  52.7s] CENSUS main object   Road/road_hanami                        59k tris in   20 objects (nearest    0 m)
+[  52.7s] CENSUS main object   terrain far                             51k tris in   93 objects (nearest    0 m)
+[  52.7s] CHECK ok   load census logged
+[  55.4s] CHECK ok   controls hidden again on the menu
+[  60.1s] CHECK ok   race: the race director joined the race
+[  60.1s] CHECK ok   race: six rivals racing with race_bot_plus.gd (6/6)
+[  63.5s] RACE t= 1 state=RACING camera ChaseCamera (Camera3D) at (-163.0, 19.0, 338.0), fov 72
+[  64.5s] RACE t= 2 state=RACING camera ChaseCamera (Camera3D) at (-150.0, 19.0, 339.0), fov 72
+[  65.5s] RACE t= 3 state=RACING camera ChaseCamera (Camera3D) at (-140.0, 19.0, 339.0), fov 71
+[  66.5s] RACE t= 4 state=RACING camera ChaseCamera (Camera3D) at (-131.0, 19.0, 339.0), fov 71
+[  67.5s] RACE t= 5 state=RACING camera ChaseCamera (Camera3D) at (-124.0, 19.0, 339.0), fov 72
+[  68.5s] RACE t= 6 state=RACING camera ChaseCamera (Camera3D) at (-109.0, 19.0, 338.0), fov 74
+[  69.5s] RACE t= 7 state=RACING camera ChaseCamera (Camera3D) at (-89.0, 20.0, 336.0), fov 76
+[  70.5s] RACE t= 8 state=RACING camera ChaseCamera (Camera3D) at (-64.0, 20.0, 333.0), fov 77
+[  71.5s] RACE t= 9 state=RACING camera ChaseCamera (Camera3D) at (-36.0, 20.0, 329.0), fov 78
+[  72.5s] RACE t=10 state=RACING camera ChaseCamera (Camera3D) at (-5.0, 21.0, 323.0), fov 80
+[  73.6s] RACE t=11 state=RACING camera ChaseCamera (Camera3D) at (28.0, 22.0, 315.0), fov 79
+[  74.6s] RACE t=12 state=RACING camera ChaseCamera (Camera3D) at (59.0, 23.0, 305.0), fov 79
+[  75.6s] RACE t=13 state=RACING camera ChaseCamera (Camera3D) at (89.0, 24.0, 292.0), fov 79
+[  76.6s] RACE t=14 state=RACING camera ChaseCamera (Camera3D) at (117.0, 25.0, 276.0), fov 79
+[  77.6s] RACE t=15 state=RACING camera ChaseCamera (Camera3D) at (142.0, 27.0, 257.0), fov 79
+[  78.6s] RACE t=16 state=RACING camera ChaseCamera (Camera3D) at (167.0, 28.0, 233.0), fov 81
+[  79.6s] RACE t=17 state=RACING camera ChaseCamera (Camera3D) at (188.0, 30.0, 204.0), fov 80
+[  80.6s] RACE t=18 state=RACING camera ChaseCamera (Camera3D) at (205.0, 33.0, 173.0), fov 79
+[  81.6s] RACE t=19 state=RACING camera ChaseCamera (Camera3D) at (215.0, 35.0, 141.0), fov 79
+[  82.6s] RACE t=20 state=RACING camera ChaseCamera (Camera3D) at (217.0, 37.0, 111.0), fov 78
+[  83.6s] RACE t=21 state=RACING camera ChaseCamera (Camera3D) at (218.0, 39.0, 82.0), fov 77
+[  84.6s] RACE t=22 state=RACING camera ChaseCamera (Camera3D) at (221.0, 42.0, 56.0), fov 76
+[  85.6s] RACE t=23 state=RACING camera ChaseCamera (Camera3D) at (230.0, 43.0, 33.0), fov 76
+[  86.6s] RACE t=24 state=RACING camera ChaseCamera (Camera3D) at (244.0, 44.0, 15.0), fov 75
+[  86.6s] RACE 24 s: most rivals on rails at once 0, sleeps 0, wakes 0, cars' physics 1.85 ms per tick (mean of the meter), meter: 145 fps  6.9 ms (worst 7)  ·  limit: CPU? (no GPU timer) | CPU 7.5 ms  [game logic 1.1 · physics 6.43×1 · render 0.0]   GPU 0.0 ms | physics tick 6.43 ms = scripts 1.24 + 7 cars 1.90 + Jolt 3.28  ·  0 on rails | 3D 48×48 (75%) · ? Hz · 0 draws · 0k tris · Low | shadow passes: 0 draws · 0k tris · hidden-object culling on · ink fast
+[  86.6s] CHECK ok   race: the perf meter counts the rivals on rails
+[  86.6s] CHECK ok   race: seven cars classified (7)
+[  86.6s] CHECK ok   camera and cars never NaN so far 
+[  90.3s] TAP @Button@244 at (10.37916, 50.71389)
+[  92.1s] CHECK ok   tapping New journey starts the campaign (state=INTRO)
+[  95.1s] CHECK ok   camera and cars never NaN over the run 
+[  95.1s] SUMMARY: 0 failures
 WARNING: 14 ObjectDB instances were leaked at exit (run with `--verbose` for details).
    at: cleanup (core/object/object.cpp:2536)
 ERROR: 7 resources still in use at exit (run with --verbose for details).

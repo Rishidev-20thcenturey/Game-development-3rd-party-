@@ -112,7 +112,7 @@ ADDING: kotlin/reflect/reflect.kotlin_builtins
 [  97% ] [90m[1mexport[22m | Aligning APK...[39m[0m
 [  98% ] [90m[1mexport[22m | Signing release APK...[39m[0m
 Signing binary using: 
-/usr/local/lib/android/sdk/build-tools/36.0.0/apksigner sign --verbose --ks <REDACTED> --ks-pass pass:<REDACTED> --ks-key-alias <REDACTED> /home/runner/work/Game-development-3rd-party-/Game-development-3rd-party-/out/SakuraRally-v1.0.0.apk
+/usr/local/lib/android/sdk/build-tools/36.0.0/apksigner sign --verbose --ks <REDACTED> --ks-pass pass:<REDACTED> --ks-key-alias <REDACTED> /home/runner/work/Game-development-3rd-party-/Game-development-3rd-party-/out/HanamiDrift-v1.0.0.apk
 Signed
 
 [  99% ] [90m[1mexport[22m | Verifying APK...[39m[0m
