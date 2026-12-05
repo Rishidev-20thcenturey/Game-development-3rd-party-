@@ -1,4 +1,4 @@
-name: Sakura Rally — Android APK
+name: Hanami Drift (Sakura Rally) — Android APK
 
 # Builds the Android APK of Sakura Rally (MIT, SummerEngine/sakura-rally) from the pinned
 # upstream commit plus this repo's mobile layer (games/sakura-rally), tests it, and publishes it
@@ -240,7 +240,7 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p "$OUT"
-          APK="$OUT/SakuraRally-v${VERSION_NAME}.apk"
+          APK="$OUT/HanamiDrift-v${VERSION_NAME}.apk"
           timeout 2400 godot --headless --path "$PROJ" --export-release "Android" "$APK" 2>&1 | tee export.log | tail -40
           test -s "$APK" || { echo "::error::export produced no APK"; exit 1; }
           echo "APK=$APK" >> "$GITHUB_ENV"
@@ -262,14 +262,14 @@ jobs:
         run: |
           mkdir -p "$OUT/emu"
           timeout 1200 godot --headless --path "$PROJ" --export-release "Android x86_64 (emulator test)" \
-            "$OUT/emu/SakuraRally-x86_64-test.apk" 2>&1 | tail -n 15
+            "$OUT/emu/HanamiDrift-x86_64-test.apk" 2>&1 | tail -n 15
           ls -la "$OUT/emu"
 
       - name: Upload emulator test APK
         uses: actions/upload-artifact@v4
         with:
           name: sakura-rally-emulator-apk
-          path: out/emu/SakuraRally-x86_64-test.apk
+          path: out/emu/HanamiDrift-x86_64-test.apk
           if-no-files-found: warn
           retention-days: 3
 
@@ -283,7 +283,7 @@ jobs:
           unzip -l "$APK" | tail -1
           ( cd "$OUT" && sha256sum "$(basename "$APK")" > "$(basename "$APK").sha256" && cat ./*.sha256 )
           {
-            echo "### Sakura Rally APK"
+            echo "### Hanami Drift APK"
             echo ""
             echo "- File: \`$(basename "$APK")\` — $(du -h "$APK" | cut -f1)"
             echo "- SHA-256: \`$(cut -d' ' -f1 "$APK.sha256")\`"
@@ -307,21 +307,21 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          TAG="sakura-rally-v${VERSION_NAME}"
+          TAG="hanami-drift-v${VERSION_NAME}"
           NOTES="$(mktemp)"
           {
-            echo "**Sakura Rally ${VERSION_NAME}** for Android (arm64, Android 7.0+), built from"
+            echo "**Hanami Drift ${VERSION_NAME}** for Android (arm64, Android 7.0+), built from"
             echo "[${UPSTREAM_REPO}@${UPSTREAM_SHA:0:7}](https://github.com/${UPSTREAM_REPO}/tree/${UPSTREAM_SHA}) (MIT, © 2026 Summer Engine)"
             echo "with Godot ${GODOT_VERSION} and this repo's touch-control layer."
             echo ""
-            echo "Download **SakuraRally-v${VERSION_NAME}.apk** below, open it on your phone and allow *Install unknown apps*."
+            echo "Download **HanamiDrift-v${VERSION_NAME}.apk** below, open it on your phone and allow *Install unknown apps*."
             echo ""
             echo "SHA-256: \`$(cut -d' ' -f1 "$APK.sha256")\` · Signed with: ${SIGNING} · Build: ${GITHUB_SHA:0:7}"
           } > "$NOTES"
           if gh release view "$TAG" > /dev/null 2>&1; then
             gh release edit "$TAG" --notes-file "$NOTES"
           else
-            gh release create "$TAG" --target "$GITHUB_SHA" --title "Sakura Rally ${VERSION_NAME} (Android)" --notes-file "$NOTES"
+            gh release create "$TAG" --target "$GITHUB_SHA" --title "Hanami Drift ${VERSION_NAME} (Android)" --notes-file "$NOTES"
           fi
           gh release upload "$TAG" "$APK" "$APK.sha256" --clobber
           echo "https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/$(basename "$APK")" | tee -a "$GITHUB_STEP_SUMMARY"
@@ -342,7 +342,7 @@ jobs:
               print("preview", f.name)
           PY
           {
-            echo "apk: SakuraRally-v${VERSION_NAME}.apk"
+            echo "apk: HanamiDrift-v${VERSION_NAME}.apk"
             echo "size_bytes: $(stat -c %s "${APK:-none}" 2>/dev/null || echo none)"
             echo "sha256: $(cut -d' ' -f1 "${APK:-none}.sha256" 2>/dev/null || echo none)"
             echo "signing: ${SIGNING}"
@@ -403,7 +403,7 @@ jobs:
           disk-size: 6000M
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none
           disable-animations: true
-          script: bash games/sakura-rally/ci/emulator_test.sh emu/SakuraRally-x86_64-test.apk emu-out
+          script: bash games/sakura-rally/ci/emulator_test.sh emu/HanamiDrift-x86_64-test.apk emu-out
 
       - name: Report
         if: always()

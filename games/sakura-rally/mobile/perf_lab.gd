@@ -743,7 +743,7 @@ func _meter_text() -> String:
 ## Puts a plain-text report on the clipboard (and in user://perf_report.txt).
 func copy_report() -> String:
 	var lines := PackedStringArray()
-	lines.append("Sakura Rally perf report")
+	lines.append("Hanami Drift perf report")
 	lines.append("device: %s | %s | %d cores" % [OS.get_model_name(), OS.get_processor_name(), OS.get_processor_count()])
 	lines.append("gpu: %s | %s | %s" % [RenderingServer.get_video_adapter_name(),
 			RenderingServer.get_video_adapter_api_version(), RenderingServer.get_current_rendering_method()])
@@ -942,7 +942,7 @@ func _profile_table() -> String:
 func profile_text() -> String:
 	var win := get_window()
 	var game := _game()
-	var head := "Sakura Rally GPU profile\ndevice: %s | %s | %s %s\nscreen: %dx%d @ %s Hz | quality %s | 3D scale %.2f\n" % [
+	var head := "Hanami Drift GPU profile\ndevice: %s | %s | %s %s\nscreen: %dx%d @ %s Hz | quality %s | 3D scale %.2f\n" % [
 			OS.get_model_name(), RenderingServer.get_video_adapter_name(),
 			RenderingServer.get_current_rendering_method(), RenderingServer.get_video_adapter_api_version(),
 			win.size.x, win.size.y, str(roundi(DisplayServer.screen_get_refresh_rate())),

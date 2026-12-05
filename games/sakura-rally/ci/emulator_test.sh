@@ -6,7 +6,7 @@
 set -u
 APK="$1"
 OUT="$2"
-PKG=com.rishidev.sakurarally
+PKG=com.rishidev.hanamidrift
 mkdir -p "$OUT"
 LOG="$OUT/steps.txt"
 : > "$LOG"

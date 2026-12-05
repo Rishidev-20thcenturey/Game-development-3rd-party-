@@ -22,6 +22,8 @@ HERE = Path(__file__).resolve().parent
 # (section, key, value). Values are written verbatim in Godot's project.godot syntax.
 SETTINGS = [
     ("autoload", "Mobile", '"*res://mobile/mobile.gd"'),
+    # The app's name (window title; the Android label is package/name in export_presets.cfg).
+    ("application", "config/name", '"Hanami Drift"'),
     # Back is handled by mobile.gd (pause / back out / quit from the title hub).
     ("application", "config/quit_on_go_back", "false"),
     ("display", "window/handheld/orientation", "4"),  # sensor landscape
@@ -38,8 +40,23 @@ SETTINGS = [
     ("rendering", "textures/default_filters/anisotropic_filtering_level.mobile", "2"),
 ]
 
+# The game's own name on screen. Upstream is "Sakura Rally" (桜ラリー); this build is published as
+# HANAMI DRIFT (花見). Internal identifiers (the save file, the default car "Sakura", the 桜 brush
+# logo, folder names) stay as they are.
+NAME_PATCHES = [
+    # title screen: the wordmark and the Japanese name beside it
+    ("scripts/ui/screens/title_screen.gd", '\t_wordmark.text = "SAKURA RALLY"\n', '\t_wordmark.text = "HANAMI DRIFT"\n'),
+    ("scripts/ui/screens/title_screen.gd", 'UITheme.make_label("桜ラリー", UITheme.FONT_BRUSH',
+     'UITheme.make_label("花見", UITheme.FONT_BRUSH'),
+    # loading screen label (first load, and every map load after it)
+    ("scripts/main.gd", 'set_loading_label("桜", "Sakura Rally")', 'set_loading_label("桜", "Hanami Drift")'),
+    ("scripts/ui/ui_root.gd", 'set_loading_label("桜", "Sakura Rally")', 'set_loading_label("桜", "Hanami Drift")'),
+    # the campaign's closing title card
+    ("scripts/ui/screens/campaign_finale.gd", '\t_end_title.text = "SAKURA RALLY"\n', '\t_end_title.text = "HANAMI DRIFT"\n'),
+]
+
 # (file, exact upstream text, replacement). Each must match exactly once, or the build stops.
-PATCHES = [
+PATCHES = NAME_PATCHES + [
     # Race mode: the rivals race with race_bot_plus.gd (a RaceBot subclass: attack, slipstream,
     # defence, the player-relative pace, the batched network). See docs/RACE.md.
     ("scripts/main.gd",
