@@ -47,16 +47,16 @@ jobs:
         id: up
         continue-on-error: true
         run: |
-          set -x
+          set -e
           exec > /tmp/diag.txt 2>&1
+          REL="${{ inputs.release || 'hanami-drift-media' }}"
           echo "== gh auth =="
           gh auth status || true
-          REL="${{ inputs.release || 'hanami-drift-media' }}"
           echo "== release =="
           gh release view "$REL" --json tagName,assets -q '.tagName + " assets=" + (.["assets"] | length)' || true
           SRC=src/games/sakura-rally/store
           echo "== pwd / tree =="
-          pwd; ls -la; echo "---- src root ----"; ls -la src
+          pwd; echo "---- src root ----"; ls -la src
           echo "== expected video files =="
           ls -la "$SRC/deliverables/hanami_drift_store_20s.mp4" "$SRC/demo/sakura_rally_store_20s.mp4" || true
           echo "== find mp4 =="
