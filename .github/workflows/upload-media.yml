@@ -44,16 +44,17 @@ jobs:
           lfs: false
 
       - name: Upload the two store videos to the release
+        env:
+          GH_REPO: ${{ github.repository }}
         run: |
           set +e
+          cd src
           REL="${{ inputs.release || 'hanami-drift-media' }}"
-          SRC=src/games/sakura-rally/store
+          SRC=games/sakura-rally/store
           {
             echo "== gh auth =="; gh auth status || true
             echo "== release =="; gh release view "$REL" --json tagName,assets -q '.tagName + " assets=" + (.["assets"] | length)' || true
-            echo "== pwd =="; pwd
-            echo "== src root =="; ls -la src
-            echo "== find mp4 =="; find src -name '*.mp4'
+            echo "== find mp4 =="; find . -name '*.mp4'
             echo "== upload =="
             gh release upload "$REL" --clobber \
               "$SRC/deliverables/hanami_drift_store_20s.mp4" \
@@ -61,7 +62,7 @@ jobs:
           } > /tmp/diag.txt 2>&1
           RC=$?
           # Surface diagnostics as annotations (sent to the GitHub API, readable
-          # from the sandbox via `gh run view <id> --json annotations`).
+          # from the sandbox via `gh run view <id>` -> ANNOTATIONS).
           ( echo "upload-media run=${{ github.run_id }} RC=$RC"; cat /tmp/diag.txt ) \
             | while IFS= read -r line; do echo "::error::${line:0:1900}"; done
           exit $RC
