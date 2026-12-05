@@ -41,133 +41,166 @@
   },
   {
     "name": "intro_1",
-    "t": 12.6
+    "t": 12.567
   },
   {
     "name": "race_intro",
-    "t": 12.633
+    "t": 12.6
   },
   {
     "name": "still_race_intro",
-    "t": 14.1
+    "t": 14.067
   },
   {
     "name": "ff_on",
-    "t": 15.133
+    "t": 15.1
   },
   {
     "name": "countdown_1",
+    "t": 16.0
+  },
+  {
+    "name": "ff_off",
     "t": 16.033
   },
   {
-    "name": "ff_off",
-    "t": 16.067
-  },
-  {
     "name": "racing_1",
-    "t": 18.633
+    "t": 18.6
   },
   {
     "name": "race_go",
-    "progress": 2906.0,
-    "t": 18.667
+    "progress": 2905.2,
+    "t": 18.633
   },
   {
     "name": "still_race_go",
-    "t": 19.833
+    "t": 19.8
   },
   {
     "name": "ff_on",
-    "t": 20.667
+    "t": 20.633
   },
   {
     "name": "ff_off",
-    "t": 33.5
+    "t": 26.3
   },
   {
     "name": "race_chase",
-    "progress": 2881.7,
-    "t": 33.5
+    "progress": 2922.5,
+    "t": 26.3
   },
   {
     "name": "still_race_pack",
-    "t": 34.3
+    "t": 27.1
   },
   {
     "name": "race_chase_clean",
-    "progress": 2882.9,
-    "t": 34.3
+    "progress": 2923.3,
+    "t": 27.1
   },
   {
     "name": "race_00_tracking",
-    "progress": 2912.1,
-    "t": 36.7
+    "progress": 2932.5,
+    "t": 29.5
   },
   {
     "name": "still_race_tracking",
-    "t": 38.1
+    "t": 30.9
   },
   {
     "name": "race_01_front",
-    "progress": 29.1,
-    "t": 39.133
+    "progress": 25.3,
+    "t": 31.933
   },
   {
     "name": "still_race_front",
-    "t": 40.733
+    "t": 33.533
   },
   {
     "name": "race_end",
-    "progress": 86.5,
-    "t": 42.767
+    "progress": 66.1,
+    "t": 35.567
   },
   {
     "name": "loading_3",
-    "t": 43.7
+    "t": 36.5
   },
   {
     "name": "intro_2",
-    "t": 44.467
+    "t": 37.267
   },
   {
     "name": "momiji_intro",
-    "t": 44.5
+    "t": 37.3
   },
   {
     "name": "still_momiji_intro",
-    "t": 46.067
+    "t": 38.867
   },
   {
     "name": "ff_on",
-    "t": 46.9
+    "t": 39.7
   },
   {
     "name": "countdown_2",
-    "t": 47.9
+    "t": 40.7
   },
   {
     "name": "racing_2",
-    "t": 48.267
+    "t": 41.067
   },
   {
     "name": "ff_off",
-    "t": 55.167
+    "t": 47.2
   },
   {
     "name": "momiji_00_drone",
-    "progress": 120.1,
-    "t": 60.0
+    "progress": 2624.1,
+    "t": 52.267
   },
   {
     "name": "still_momiji_drone",
-    "t": 62.467
+    "t": 54.733
   },
   {
     "name": "ff_on",
-    "t": 62.467
+    "t": 54.733
   },
   {
     "name": "ff_off",
-    "t": 102.867
+    "t": 83.767
+  },
+  {
+    "name": "momiji_02_roadside",
+    "progress": 990.3,
+    "t": 86.8
+  },
+  {
+    "name": "momiji_02_slow",
+    "progress": 1066.9,
+    "t": 97.7
+  },
+  {
+    "name": "momiji_02_pass",
+    "progress": 1088.0,
+    "t": 102.2
+  },
+  {
+    "name": "still_momiji_02_pass",
+    "t": 102.2
+  },
+  {
+    "name": "momiji_02_fast",
+    "progress": 1105.1,
+    "t": 106.633
+  },
+  {
+    "name": "momiji_end",
+    "progress": 1108.3,
+    "t": 107.133
+  },
+  {
+    "name": "end",
+    "t": 107.133
   }
 ]
