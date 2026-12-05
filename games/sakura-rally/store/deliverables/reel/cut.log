@@ -1,9 +1,9 @@
 no clean race window in the takes — the race section is dropped and its beats go to the closing flyover
 overlay cap_race.png: anchor 'racemid_chase' not in the edit; skipped
 game SFX -26.1 LUFS -> -14.0 LUFS
-/home/runner/work/Game-development-3rd-party-/Game-development-3rd-party-/out/hanami_drift_reel.mp4: 130.2 MB
-/home/runner/work/Game-development-3rd-party-/Game-development-3rd-party-/out/hanami_drift_reel_nomusic.mp4: 129.9 MB
-hanami_drift_reel.mp4: 53.67 s, 12 shots, music gain +5.1 dB, 130.2 MB / no-music 129.9 MB
+/home/runner/work/Game-development-3rd-party-/Game-development-3rd-party-/out/hanami_drift_reel.mp4: 130.6 MB
+/home/runner/work/Game-development-3rd-party-/Game-development-3rd-party-/out/hanami_drift_reel_nomusic.mp4: 130.0 MB
+hanami_drift_reel.mp4: 53.67 s, 12 shots, music gain +5.1 dB, 130.6 MB / no-music 130.0 MB
     0.00s  beat   0.0  hanami flyover                src    1.60s
     3.47s  beat   6.0  hanami hanami_shrine          src   35.50s
     5.77s  beat  10.0  hanami hanami_torii           src   45.27s
