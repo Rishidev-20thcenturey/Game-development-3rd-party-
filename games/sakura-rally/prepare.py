@@ -12,6 +12,8 @@ It changes a few lines of upstream scripts (PATCHES below: the race bot, a menu 
 """
 from __future__ import annotations
 
+import hashlib
+import json
 import re
 import shutil
 import sys
@@ -106,6 +108,20 @@ def apply_patches(proj: Path) -> None:
         print(f"patched {rel}: {old.strip()!r} -> {new.strip()!r}")
 
 
+def apply_models(proj: Path) -> None:
+    """The models with the name as geometry (fences, start arch, workshop, car), re-lettered by
+    rename/rename_models.py; each replaces its upstream file only if that is the one it was made from."""
+    src = HERE / "rename" / "models"
+    for rel, info in json.loads((src / "manifest.json").read_text()).items():
+        dst = proj / rel
+        got = hashlib.sha256(dst.read_bytes()).hexdigest()
+        if got != info["upstream_sha256"]:
+            raise SystemExit(f"error: {rel} is not the upstream model rename_models.py re-lettered "
+                             f"({got[:12]}); run rename/rename_models.py again")
+        shutil.copyfile(src / rel, dst)
+        print(f"re-lettered {rel}")
+
+
 def read_env() -> dict[str, str]:
     env = {}
     for line in (HERE / "build.env").read_text().splitlines():
@@ -159,6 +175,7 @@ def main() -> int:
     print(f"copied mobile layer -> {dst}")
 
     apply_patches(proj)
+    apply_models(proj)
 
     text = pg.read_text()
     for section, key, value in SETTINGS:
