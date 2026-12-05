@@ -91,8 +91,12 @@ def stamp(size: int, kanji: str) -> Image.Image:
 
 # ---------------------------------------------------------------- the logo
 
+# The published name (prepare.py renames it in the game the same way); 桜 stays the brush mark.
+NAME = "HANAMI DRIFT"
+NAME_JP = "花見"
+
 def logo(scale: float = 1.0) -> Image.Image:
-	"""桜 + SAKURA RALLY + seal, the title screen's lock-up, on a transparent layer."""
+	"""桜 + NAME + seal, the title screen's lock-up, on a transparent layer."""
 	s = scale
 	im = Image.new("RGBA", (int(2300 * s), int(520 * s)), (0, 0, 0, 0))
 	d = ImageDraw.Draw(im)
@@ -102,11 +106,11 @@ def logo(scale: float = 1.0) -> Image.Image:
 	d.text((kx, 410 * s), "桜", font=kanji_f, fill=INK + (255,), anchor="ls")
 	kw = d.textlength("桜", font=kanji_f)
 	wx = kx + kw + 18 * s
-	draw_spaced(d, (wx, 305 * s), "SAKURA RALLY", word_f, INK + (255,), spacing=10 * s)
-	ww = text_w(d, "SAKURA RALLY", word_f, 10 * s)
+	draw_spaced(d, (wx, 305 * s), NAME, word_f, INK + (255,), spacing=10 * s)
+	ww = text_w(d, NAME, word_f, 10 * s)
 	sub_f = BOLD(int(40 * s))
-	d.text((wx + 4 * s, 380 * s), "桜ラリー", font=sub_f, fill=PINK + (255,), anchor="ls")
-	sw = d.textlength("桜ラリー", font=sub_f)
+	d.text((wx + 4 * s, 380 * s), NAME_JP, font=sub_f, fill=PINK + (255,), anchor="ls")
+	sw = d.textlength(NAME_JP, font=sub_f)
 	d.line((wx + sw + 26 * s, 367 * s, wx + sw + 96 * s, 367 * s), fill=INK + (150,), width=max(2, int(3 * s)))
 	d.text((wx + sw + 116 * s, 378 * s), "A rally through Japan's mountain roads", font=BODY(int(34 * s)),
 			fill=INK + (255,), anchor="ls")
@@ -264,7 +268,7 @@ def key_art(still: Image.Image) -> Image.Image:
 
 
 SCREENS = [
-	("01_sakura_rally", None, ["flyover_a", "flyover_b", "flyover_c"]),
+	("01_hanami_drift", None, ["flyover_a", "flyover_b", "flyover_c"]),
 	("02_race_six_rivals", "framed", ["race_pack", "race_pack_b", "race_go"]),
 	("03_drift_every_corner", "bleed", ["hanami_smash", "hanami_00_pass", "hanami_02_pass", "race_tracking"]),
 	("04_spring_to_autumn", "bleed", ["momiji_drone", "momiji_intro", "momiji_02_pass"]),

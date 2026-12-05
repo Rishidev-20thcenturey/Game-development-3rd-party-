@@ -1,4 +1,4 @@
-name: Sakura Rally — Play Store assets
+name: Hanami Drift (Sakura Rally) — Play Store assets
 
 # Films the real game with Godot's Movie Maker (software Vulkan, Mobile renderer, the phone UI)
 # and makes the Play Store screenshots and the 20-second looping preview video from it.
@@ -138,7 +138,7 @@ jobs:
           # stream-copy remux: Matroska indexes the MJPEG take, so each shot seeks at once
           ffmpeg -v error -y -i "$OUT/raw.avi" -c copy "$OUT/raw.mkv" && rm "$OUT/raw.avi"
           if [ "$TAKE" = race ]; then
-            cp "$STORE/deliverables/sakura_rally_store_20s.mp4" "$OUT/base.mp4"
+            cp "$STORE"/deliverables/*_store_20s.mp4 "$OUT/base.mp4"
             python3 "$STORE/store_splice.py" "$OUT/base.mp4" "$OUT/raw.mkv" "$OUT/cues.json" "$OUT" "$PROJ" 2>&1 | tee cut.log
           else
             python3 "$STORE/store_cut.py" "$OUT/raw.mkv" "$OUT/cues.json" "$OUT" "$PROJ" 2>&1 | tee cut.log
@@ -160,7 +160,7 @@ jobs:
             cp "$OUT"/screenshots/*.png "$D/screenshots/" 2>/dev/null || true
           fi
           mkdir -p "$D" "$STORE/stills"
-          cp "$OUT/sakura_rally_store_20s.mp4" "$OUT/sheet.jpg" "$D/" 2>/dev/null || true
+          cp "$OUT/hanami_drift_store_20s.mp4" "$OUT/sheet.jpg" "$D/" 2>/dev/null || true
           cp "$OUT/cues.json" "$D/${R}cues.json" 2>/dev/null || true
           for f in "$OUT"/stills/*.jpg; do [ -f "$f" ] && cp "$f" "$STORE/stills/"; done
           grep -E "CUE|REEL|TIMEOUT|ERROR|WINDOW|WARNING" reel.log > "$D/${R}reel.log" 2>/dev/null || true
@@ -170,5 +170,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A "$D" "$STORE/stills"
           git diff --cached --quiet && exit 0
-          git commit -m "Sakura Rally: Play Store screenshots + preview video [skip ci]"
+          git commit -m "Hanami Drift: Play Store screenshots + preview video [skip ci]"
           for i in 1 2 3; do git pull --rebase -q && git push && break; sleep 5; done

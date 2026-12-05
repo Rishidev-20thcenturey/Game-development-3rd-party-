@@ -296,12 +296,9 @@ func _hanami_trial() -> void:
 	_watch_pass(car, "hanami_00", HANAMI_CUTS[0][3], HANAMI_CUTS[0][4])
 	await _cut(car, HANAMI_CUTS[1], "hanami_01", false)
 	await _still("hanami_drone", 2.0)
-	_ff(true)
-	await _until_progress(car, HANAMI_CUTS[2][0] - 20.0)
-	_ff(false)
-	await _cut(car, HANAMI_CUTS[2], "hanami_02", false)
-	await _watch_pass(car, "hanami_02", HANAMI_CUTS[2][3], HANAMI_CUTS[2][4])
-	await _seconds(0.5)
+	# the edit uses nothing after the drone shot; the third cut (HANAMI_CUTS[2]) once cost two hours
+	# with the car stuck at the gravel stretch (progress 249) and rolled in its shot
+	await _seconds(1.0)
 	_cue("hanami_end", car)
 
 

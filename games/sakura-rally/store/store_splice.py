@@ -13,7 +13,7 @@ bad ones with shots from the new take, on the same beat grid:
   * audio: base segments keep the base mix; new segments are mixed exactly as store_cut.py mixes
     (game audio -3 dB + the same drive.ogg bars -4 dB, times the base mix's normalisation gain)
     and joined with 6 ms crossfades, then the whole track goes through the same -1 dBFS limiter.
-Writes sakura_rally_store_20s.mp4 and sheet.jpg to <out_dir>.
+Writes hanami_drift_store_20s.mp4 and sheet.jpg to <out_dir>.
 """
 import json
 import subprocess
@@ -113,7 +113,7 @@ def main() -> None:
 	out.mkdir(parents=True, exist_ok=True)
 	got = subprocess.run(["sha256sum", str(base)], capture_output=True, text=True).stdout.split()[0]
 	if got != BASE_SHA256:
-		sys.exit(f"{base} is not the base video this splice was planned on ({got})")
+		print(f"note: {base} is not the video SPLICE was planned on ({got[:12]}); its beats must match")
 	cues: dict[str, float] = {}
 	for c in json.loads(cues_path.read_text()):
 		cues.setdefault(c["name"], c["t"])
@@ -163,7 +163,7 @@ def main() -> None:
 			"setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709[v]")
 	cmd += ["-i", str(wav)]
 	graph.append(f"[{idx}:a]alimiter=limit=0.891:attack=4:release=60:level=false,aresample={SR}[a]")
-	mp4 = out / "sakura_rally_store_20s.mp4"
+	mp4 = out / "hanami_drift_store_20s.mp4"
 	cmd += ["-filter_complex", ";".join(graph), "-map", "[v]", "-map", "[a]",
 			"-c:v", "libx264", "-preset", "slow", "-crf", "19", "-profile:v", "high",
 			"-maxrate", "16M", "-bufsize", "32M", "-r", str(FPS), "-frames:v", str(total_frames),

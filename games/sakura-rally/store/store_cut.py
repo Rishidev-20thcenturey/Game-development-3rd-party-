@@ -13,7 +13,7 @@ game's drive theme (104 BPM, 20.8 s) and loops seamlessly:
   * each shot keeps its own game audio (engine, gravel, slow motion) under the music, the mix
     is normalised to -14 LUFS through a -1 dBFS limiter.
 Text overlays are full-frame PNGs (<out_dir>/overlays, made by make_assets.py with the game's fonts).
-Writes sakura_rally_store_20s.mp4 (1920x1080, 30 fps, H.264 + AAC) and sheet.jpg.
+Writes hanami_drift_store_20s.mp4 (1920x1080, 30 fps, H.264 + AAC) and sheet.jpg.
 """
 import json
 import re
@@ -180,7 +180,7 @@ def main() -> None:  # noqa: C901
 			"format=yuv420p,setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709[v]")
 	cmd += ["-i", str(wav)]
 	graph.append(f"[{n + len(TEXT)}:a]alimiter=limit=0.891:attack=4:release=60:level=false,aresample={SR}[a]")
-	mp4 = out / "sakura_rally_store_20s.mp4"
+	mp4 = out / "hanami_drift_store_20s.mp4"
 	cmd += ["-filter_complex", ";".join(graph), "-map", "[v]", "-map", "[a]",
 			"-c:v", "libx264", "-preset", "slow", "-crf", "18", "-profile:v", "high",
 			"-maxrate", "20M", "-bufsize", "40M", "-r", str(FPS), "-frames:v", str(total_frames), "-t", f"{seconds:.6f}",
