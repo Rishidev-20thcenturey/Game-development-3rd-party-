@@ -86,22 +86,27 @@ TEXT_NO_DRIFT.insert(2, ("cap_race.png", 11.2, 22.4, True, True))
 # marker): the race in four shots with no start scrum, then one place and one camera per shot.
 EDIT_BY_RUN = {"47473810531": [
 	("@2.0", 0.0, 4),  # logo over the side tracking shot through the blossoms
-	("racemid0_chase", 0.3, 4),  # behind our car, a rival just ahead
-	("racemid0_tracking", 0.2, 3),  # alongside, going for the pass
-	("racemid0_front", 0.3, 4),  # the pass in slow motion, from the front
-	("racemid1_drone|racemid0_drone", 0.3, 3),  # the drone above the two cars
-	("@29.6", 0.0, 3),  # alone, past the workshop
+	("@13.4", 0.0, 3),  # drone over the grid of seven, before the start (no scrum yet)
+	("@29.6", 0.0, 4),  # alone, past the workshop
 	("@38.0", 0.0, 3),  # drone swoop over the Momiji gate
-	("@99.2", 0.0, 5),  # slow motion: the gravel drift towards the camera
-	("@102.6", 0.0, 4),  # the valley in autumn, wide
+	("@52.6", 0.0, 3),  # the drone rising over the start
+	("@96.6", 0.0, 9),  # slow motion: the gravel drift towards the camera
+	("@102.6", 0.0, 7),  # the valley in autumn, wide
 	("flyover", 0.0, TAIL),  # back into the opening shot: the loop point
 ]}
+# the mid-race shots of a [store-race] take, once one is clean (racemid<k>_chase/_tracking/_front/_drone)
+EDIT_RACEMID = [
+	("racemid0_chase", 0.3, 4),
+	("racemid0_tracking", 0.2, 3),
+	("racemid0_front", 0.3, 4),
+	("racemid1_drone|racemid0_drone", 0.3, 3),
+]
 TEXT_BY_RUN = {"47473810531": [
 	("logo.png", 0.0, 3.5, False, True),
 	("tagline.png", 0.0, 0.6, False, True),
-	("cap_race.png", 4.4, 12.0, True, True),
-	("cap_seasons.png", 18.3, 23.7, True, True),
-	("cap_drift.png", 24.3, 28.8, True, True),
+	("cap_race.png", 4.3, 10.6, True, True),
+	("cap_seasons.png", 11.3, 16.7, True, True),
+	("cap_drift.png", 17.3, 24.7, True, True),
 	("logo.png", 33.0, 36.0, True, False),
 	("tagline.png", 33.4, 36.0, True, False),
 ]}

@@ -192,11 +192,11 @@ jobs:
           [ -f "$OUT/raw.avi" ] && ffmpeg -v error -y -i "$OUT/raw.avi" -c copy "$OUT/raw.mkv" && rm "$OUT/raw.avi"
           # a cut re-edits the downloaded H.264 copy of the take
           [ -f "$OUT/raw.mkv" ] || mv "$OUT/footage.mkv" "$OUT/raw.mkv"
-          python3 "$STORE/store_cut.py" "$OUT/raw.mkv" "$OUT/cues.json" "$OUT" "$PROJ" 2>&1 | tee cut.log
-          head -1 cut.log | sed 's/^/::notice title=video::/'
-          # the footage index: a frame every 0.5 s, 8 x 6 to a sheet (sheet k, cell i = (48k + i) / 2 s)
+          # the footage index first (a failed cut still leaves it): a frame every 0.5 s, 8 x 6 to a sheet (sheet k, cell i = (48k + i) / 2 s)
           mkdir -p "$OUT/index"
           ffmpeg -v error -y -i "$OUT/raw.mkv" -vf "fps=2,scale=320:180,tile=8x6" -q:v 4 "$OUT/index/footage_%02d.jpg" || true
+          python3 "$STORE/store_cut.py" "$OUT/raw.mkv" "$OUT/cues.json" "$OUT" "$PROJ" 2>&1 | tee cut.log
+          head -1 cut.log | sed 's/^/::notice title=video::/'
 
       - name: Keep the footage for re-edits (artifact "footage", 14 days)
         if: always() && (env.TAKE == 'full' || env.TAKE == 'race')
