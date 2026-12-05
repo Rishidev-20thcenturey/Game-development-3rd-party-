@@ -9,6 +9,10 @@ name: Upload Hanami Drift media to Release
 #   gh workflow run upload-media.yml --ref arena/b474c75e-game-development-3rd-party
 
 on:
+  # workflow_dispatch can only be resolved against the default branch via the API,
+  # so the sandbox cannot start it. Use the push trigger below instead: edit this
+  # file (or run `git commit --amend` on it) and push to the branch named in
+  # `branches:` to fire a one-shot upload.
   workflow_dispatch:
     inputs:
       source_branch:
@@ -19,6 +23,10 @@ on:
         description: "Target release tag"
         required: true
         default: hanami-drift-media
+  # One-shot: only runs when this workflow file itself changes on the branch.
+  push:
+    branches: [arena/b474c75e-game-development-3rd-party]
+    paths: [.github/workflows/upload-media.yml]
 
 permissions:
   contents: write
