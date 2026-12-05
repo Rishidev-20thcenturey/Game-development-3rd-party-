@@ -8,7 +8,8 @@ name: Hanami Drift (Sakura Rally) — Play Store assets
 #
 # Two takes: "race" (default) films only the Hanami race (about 30-50 min) and store_splice.py
 # swaps its shots into the committed video, keeping every other shot and the screenshots;
-# "full" (a push whose message has [store-full], or a manual run) films and cuts everything (~4 h).
+# "full" (a push whose message has [store-full] anywhere, body included, or a manual run) films and
+# cuts everything (~2.5 h). store/demo/ keeps the first (Sakura Rally) take; runs never touch it.
 
 on:
   push:
@@ -154,15 +155,21 @@ jobs:
             # keep the screenshots and the full take's logs (race_*.log beside them); the new race
             # stills replace the old. A failed splice leaves the committed video as it was.
             R=race_
-          else
+          elif [ -s "$OUT/hanami_drift_store_20s.mp4" ] && ls "$OUT"/screenshots/*.png > /dev/null 2>&1; then
             rm -rf "$D" "$STORE/stills"; R=""
             mkdir -p "$D/screenshots"
-            cp "$OUT"/screenshots/*.png "$D/screenshots/" 2>/dev/null || true
+            cp "$OUT"/screenshots/*.png "$D/screenshots/"
+          else
+            # a cancelled or failed full take: never wipe the committed assets; keep its logs only
+            echo "no new video + screenshots: keeping the committed deliverables and stills"
+            R=failed_
           fi
           mkdir -p "$D" "$STORE/stills"
-          cp "$OUT/hanami_drift_store_20s.mp4" "$OUT/sheet.jpg" "$D/" 2>/dev/null || true
+          if [ "$R" != failed_ ]; then
+            cp "$OUT/hanami_drift_store_20s.mp4" "$OUT/sheet.jpg" "$D/" 2>/dev/null || true
+            for f in "$OUT"/stills/*.jpg; do [ -f "$f" ] && cp "$f" "$STORE/stills/"; done
+          fi
           cp "$OUT/cues.json" "$D/${R}cues.json" 2>/dev/null || true
-          for f in "$OUT"/stills/*.jpg; do [ -f "$f" ] && cp "$f" "$STORE/stills/"; done
           grep -E "CUE|REEL|TIMEOUT|ERROR|WINDOW|WARNING" reel.log > "$D/${R}reel.log" 2>/dev/null || true
           cp cut.log "$D/${R}cut.log" 2>/dev/null || true
           ls -la "$D" "$D/screenshots" "$STORE/stills"
