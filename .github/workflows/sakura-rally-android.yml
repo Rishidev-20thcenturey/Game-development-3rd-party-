@@ -1,4 +1,4 @@
-name: Sakura Rally — Android APK
+name: Hanami Drift (Sakura Rally) — Android APK
 
 # Builds the Android APK of Sakura Rally (MIT, SummerEngine/sakura-rally) from the pinned
 # upstream commit plus this repo's mobile layer (games/sakura-rally), tests it, and publishes it
@@ -11,6 +11,7 @@ on:
       - games/sakura-rally/**
       - "!games/sakura-rally/docs/**"
       - "!games/sakura-rally/**.md"
+      - "!games/sakura-rally/store/**"
       - .github/workflows/sakura-rally-android.yml
   workflow_dispatch:
 
@@ -24,9 +25,12 @@ concurrency:
 jobs:
   apk:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 150
     env:
       PROJ: ${{ github.workspace }}/build/sakura-rally
+      # "[quick]" in the commit message: checks and APK build only (no race battles, no rendered
+      # run, nothing published)
+      QUICK: ${{ contains(github.event.head_commit.message, '[quick]') && '1' || '0' }}
       OUT: ${{ github.workspace }}/out
     steps:
       - uses: actions/checkout@v4
@@ -107,6 +111,17 @@ jobs:
             echo "::error::script errors during import"; exit 1
           fi
 
+      - name: Compile check (mobile layer scripts)
+        continue-on-error: true
+        run: |
+          timeout 150 godot --headless --disable-crash-handler --audio-driver Dummy --path "$PROJ" \
+            -s res://mobile/ci/compile_check.gd > compile.log 2>&1; code=$?
+          grep -E "COMPILE|SUMMARY|Parse Error|Compile Error" compile.log || true
+          if [ $code -ne 0 ] || grep -qE "COMPILE FAIL|Parse Error|Compile Error" compile.log; then
+            echo "::error title=compile check (exit $code)::$(grep -vE '^\s*$' compile.log | tail -12 | tr '\n' '|' | cut -c1-1500)"
+            exit 1
+          fi
+
       - name: Touch layer check (headless)
         continue-on-error: true
         run: |
@@ -121,13 +136,37 @@ jobs:
           timeout 1200 godot --headless --disable-crash-handler --path "$PROJ" \
             -s res://tools/game/flows.gd -- --touch map=hanami speed=3 2>&1 | tee flows.log | grep -E "CHECK|SUMMARY|FAIL|TIMEOUT" | tail -80
 
+      - name: Race mode checks (headless)
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          timeout 1500 godot --headless --disable-crash-handler --fixed-fps 60 --audio-driver Dummy --path "$PROJ" \
+            -s res://mobile/ci/race_check.gd -- map=hanami 2>&1 | tee race_check.log | grep -E "CHECK|SUMMARY|RACE|POLICY|FAIL|TIMEOUT" || true
+          if [ "$QUICK" = "1" ]; then echo "quick build: race battles skipped"; exit 0; fi
+          for b in upstream plus; do
+            timeout 900 godot --headless --disable-crash-handler --fixed-fps 120 --audio-driver Dummy --path "$PROJ" \
+              -s res://mobile/ci/race_battle.gd -- route=hanami runs=1 bot=$b 2>&1 | tee "race_battle_$b.log" \
+              | grep -E "^(RACE|SUMMARY|COST)" || true
+          done
+          # the game's field (0.75-0.88 of the driver's speed, pole slowest): stability at race pace,
+          # upstream's bot at the same paces for comparison
+          timeout 900 godot --headless --disable-crash-handler --fixed-fps 120 --audio-driver Dummy --path "$PROJ" \
+            -s res://mobile/ci/race_battle.gd -- route=hanami runs=2 bot=upstream pace=0.75,0.776,0.802,0.828,0.854,0.88 player=0.97 \
+            2>&1 | tee race_battle_upstream80.log | grep -E "^(RACE|SUMMARY|COST)" || true
+          timeout 900 godot --headless --disable-crash-handler --fixed-fps 120 --audio-driver Dummy --path "$PROJ" \
+            -s res://mobile/ci/race_battle.gd -- route=hanami runs=2 bot=plus pace=0.75,0.776,0.802,0.828,0.854,0.88 player=0.97 \
+            2>&1 | tee race_battle_plus80.log | grep -E "^(RACE|SUMMARY|COST)" || true
+          grep -E '^(RACE|POLICY|SUMMARY)' race_check.log | grep -E 'flips|compare|: [0-9.]+ s,|POLICY|SUMMARY' | cut -c1-900 \
+            | sed 's/^/::notice title=race_check (early)::/' || true
+
       - name: Rendered previews (Mobile renderer, software Vulkan)
+        if: env.QUICK != '1'
         continue-on-error: true
         run: |
           set -o pipefail
           sudo apt-get update -qq && sudo apt-get install -y -qq mesa-vulkan-drivers xvfb > /dev/null
           mkdir -p "$OUT/shots"
-          timeout 2400 xvfb-run -a -s "-screen 0 1600x720x24" godot --rendering-method mobile --fixed-fps 30 \
+          timeout 3300 xvfb-run -a -s "-screen 0 1600x720x24" godot --rendering-method mobile --fixed-fps 30 \
             --disable-crash-handler --path "$PROJ" -s res://mobile/ci/mobile_check.gd -- --touch "out=$OUT/shots" \
             2>&1 | tee render.log | grep -E "CHECK|SUMMARY|SHOT|FAIL|ERROR|TIMEOUT"
           ls -la "$OUT/shots"
@@ -135,13 +174,24 @@ jobs:
       - name: Report test results as annotations
         if: always()
         run: |
-          for f in mobile_check flows render; do
+          for f in mobile_check flows race_check render; do
             [ -f "$f.log" ] || { echo "::warning title=$f::no log"; continue; }
             ok=$(grep -cE 'CHECK (ok|PASS)' "$f.log" || true); bad=$(grep -c 'CHECK FAIL' "$f.log" || true)
             echo "::notice title=$f::${ok} checks ok, ${bad} failed$(grep -m1 -o 'SUMMARY.*' "$f.log" | sed 's/^/ — /')"
+            [ "$ok" -gt 0 ] || echo "::error title=$f::no checks ran (script did not load?)"
             grep 'CHECK FAIL' "$f.log" | head -n 15 | sed "s/^.*CHECK FAIL/::warning title=$f FAIL::/" || true
-            grep -E 'SCRIPT ERROR|Parse Error|TIMEOUT' "$f.log" | sort | uniq -c | sort -rn | head -n 5 | sed "s/^/::warning title=$f error::/" || true
+            grep -E 'SCRIPT ERROR|Parse Error|TIMEOUT|NAN first' "$f.log" | sort | uniq -c | sort -rn | head -n 5 | sed "s/^/::warning title=$f error::/" || true
           done
+          # race mode numbers, readable from the run page without the logs
+          for f in race_check.log race_battle_upstream.log race_battle_plus.log race_battle_upstream80.log race_battle_plus80.log render.log flows.log; do
+            [ -f "$f" ] || continue
+            grep -E '^(RACE|POLICY|COST|SUMMARY)|RACE ' "$f" | grep -vE 'SUMMARY (mobile|flows)' | head -n 12 \
+              | cut -c1-900 | sed "s/^/::notice title=${f%.log}::/" || true
+          done
+          for f in mobile_check.log render.log; do
+            [ -f "$f" ] && { grep -E 'LOAD ' "$f" | head -n 4 | cut -c1-900 | sed "s/^.*LOAD /::notice title=load ${f%.log}::LOAD /" || true; }
+          done
+          [ -f compile.log ] && { grep -E 'SUMMARY|COMPILE FAIL|Error' compile.log | head -n 6 | sed 's/^/::notice title=compile::/' || true; }
           if [ -f import.log ]; then
             echo "::notice title=import::$(grep -c -E '^ERROR|SCRIPT ERROR' import.log || true) error lines"
             grep -E '^ERROR|SCRIPT ERROR' import.log | sort | uniq -c | sort -rn | head -n 5 | sed 's/^/::warning title=import error::/' || true
@@ -190,10 +240,38 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p "$OUT"
-          APK="$OUT/SakuraRally-v${VERSION_NAME}.apk"
+          APK="$OUT/HanamiDrift-v${VERSION_NAME}.apk"
           timeout 2400 godot --headless --path "$PROJ" --export-release "Android" "$APK" 2>&1 | tee export.log | tail -40
           test -s "$APK" || { echo "::error::export produced no APK"; exit 1; }
           echo "APK=$APK" >> "$GITHUB_ENV"
+
+      - name: Check the APK carries the raw data files the game reads at runtime
+        run: |
+          # Godot only packs non-resource files (map.bin) when include_filter names them.
+          # The desktop tests read them straight from the project folder, so check the APK.
+          LIST=$(unzip -l "$APK")
+          for f in assets/maps/world/map.bin assets/maps/world/map.json assets/models/props/manifest.json assets/ai/driver.json; do
+            if grep -q "/$f\$\| $f\$" <<< "$LIST"; then echo "packed: $f"
+            elif unzip -p "$APK" assets/data.pck > /tmp/data.pck 2>/dev/null && grep -aq "$f" /tmp/data.pck; then echo "packed (pck): $f"
+            else echo "::error::$f is missing from the APK"; exit 1; fi
+          done
+          grep -E "map\.bin|\.pck" <<< "$LIST" || true
+
+      - name: Export x86_64 test APK (emulator only, not published)
+        continue-on-error: true
+        run: |
+          mkdir -p "$OUT/emu"
+          timeout 1200 godot --headless --path "$PROJ" --export-release "Android x86_64 (emulator test)" \
+            "$OUT/emu/HanamiDrift-x86_64-test.apk" 2>&1 | tail -n 15
+          ls -la "$OUT/emu"
+
+      - name: Upload emulator test APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: sakura-rally-emulator-apk
+          path: out/emu/HanamiDrift-x86_64-test.apk
+          if-no-files-found: warn
+          retention-days: 3
 
       - name: Verify APK
         run: |
@@ -205,7 +283,7 @@ jobs:
           unzip -l "$APK" | tail -1
           ( cd "$OUT" && sha256sum "$(basename "$APK")" > "$(basename "$APK").sha256" && cat ./*.sha256 )
           {
-            echo "### Sakura Rally APK"
+            echo "### Hanami Drift APK"
             echo ""
             echo "- File: \`$(basename "$APK")\` — $(du -h "$APK" | cut -f1)"
             echo "- SHA-256: \`$(cut -d' ' -f1 "$APK.sha256")\`"
@@ -224,25 +302,26 @@ jobs:
           if-no-files-found: warn
 
       - name: Publish GitHub Release
+        if: env.QUICK != '1'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          TAG="sakura-rally-v${VERSION_NAME}"
+          TAG="hanami-drift-v${VERSION_NAME}"
           NOTES="$(mktemp)"
           {
-            echo "**Sakura Rally ${VERSION_NAME}** for Android (arm64, Android 7.0+), built from"
+            echo "**Hanami Drift ${VERSION_NAME}** for Android (arm64, Android 7.0+), built from"
             echo "[${UPSTREAM_REPO}@${UPSTREAM_SHA:0:7}](https://github.com/${UPSTREAM_REPO}/tree/${UPSTREAM_SHA}) (MIT, © 2026 Summer Engine)"
             echo "with Godot ${GODOT_VERSION} and this repo's touch-control layer."
             echo ""
-            echo "Download **SakuraRally-v${VERSION_NAME}.apk** below, open it on your phone and allow *Install unknown apps*."
+            echo "Download **HanamiDrift-v${VERSION_NAME}.apk** below, open it on your phone and allow *Install unknown apps*."
             echo ""
             echo "SHA-256: \`$(cut -d' ' -f1 "$APK.sha256")\` · Signed with: ${SIGNING} · Build: ${GITHUB_SHA:0:7}"
           } > "$NOTES"
           if gh release view "$TAG" > /dev/null 2>&1; then
             gh release edit "$TAG" --notes-file "$NOTES"
           else
-            gh release create "$TAG" --target "$GITHUB_SHA" --title "Sakura Rally ${VERSION_NAME} (Android)" --notes-file "$NOTES"
+            gh release create "$TAG" --target "$GITHUB_SHA" --title "Hanami Drift ${VERSION_NAME} (Android)" --notes-file "$NOTES"
           fi
           gh release upload "$TAG" "$APK" "$APK.sha256" --clobber
           echo "https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/$(basename "$APK")" | tee -a "$GITHUB_STEP_SUMMARY"
@@ -263,7 +342,7 @@ jobs:
               print("preview", f.name)
           PY
           {
-            echo "apk: SakuraRally-v${VERSION_NAME}.apk"
+            echo "apk: HanamiDrift-v${VERSION_NAME}.apk"
             echo "size_bytes: $(stat -c %s "${APK:-none}" 2>/dev/null || echo none)"
             echo "sha256: $(cut -d' ' -f1 "${APK:-none}.sha256" 2>/dev/null || echo none)"
             echo "signing: ${SIGNING}"
@@ -273,14 +352,89 @@ jobs:
             echo "mobile_check: $(grep -cE 'CHECK (ok|PASS)' mobile_check.log || true) ok, $(grep -c 'CHECK FAIL' mobile_check.log || true) failed"
             echo "upstream_flows: $(grep -cE 'CHECK (ok|PASS)' flows.log || true) ok, $(grep -c 'CHECK FAIL' flows.log || true) failed"
             echo "rendered_check: $(grep -cE 'CHECK (ok|PASS)' render.log || true) ok, $(grep -c 'CHECK FAIL' render.log || true) failed"
+            echo "race_check: $(grep -cE 'CHECK (ok|PASS)' race_check.log || true) ok, $(grep -c 'CHECK FAIL' race_check.log || true) failed"
           } > "$D/build-info.txt"
           cp mobile_check.log "$D/mobile_check.log" 2>/dev/null || true
           for f in import export; do if [ -f $f.log ]; then tail -n 200 $f.log > "$D/${f}_tail.log"; fi; done
-          grep -E "CHECK|SUMMARY|TIMEOUT" flows.log > "$D/flows_summary.log" || true
-          grep -E "CHECK|SUMMARY|SHOT|TIMEOUT" render.log > "$D/render_summary.log" || true
+          grep -E "CHECK|SUMMARY|TIMEOUT|race" flows.log > "$D/flows_summary.log" || true
+          grep -E "CHECK|SUMMARY|RACE|POLICY|FAIL|TIMEOUT|ERROR" race_check.log > "$D/race_check.log" || true
+          for b in upstream plus upstream80 plus80; do
+            [ -f "race_battle_$b.log" ] || continue
+            grep -E "^(RACE|SUMMARY|COST|BOT)|ERROR" "race_battle_$b.log" > "$D/race_battle_$b.log" || true
+          done
+          [ ! -f render.log ] || grep -E "CHECK|SUMMARY|SHOT|TIMEOUT|CENSUS|PARITY| fps  GPU|NAN|RACE|LOAD" render.log > "$D/render_summary.log" || true
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add "$D"
           git diff --cached --quiet && exit 0
-          git commit -m "Sakura Rally: CI previews + build info [skip ci]"
+          git commit -m "Sakura Rally: CI $([ "$QUICK" = 1 ] && echo "quick-check logs" || echo "previews") + build info [skip ci]"
           for i in 1 2 3; do git pull --rebase -q && git push && break; sleep 5; done
+
+  emulator:
+    name: Play-test in the Android emulator
+    needs: apk
+    # Manual only for now: the first runs stopped right after reading the device info and did not
+    # reach the game, so a green tick here did not mean anything yet.
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: sakura-rally-emulator-apk
+          path: emu
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run the APK and tap through the title hub
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 4096M
+          disk-size: 6000M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none
+          disable-animations: true
+          script: bash games/sakura-rally/ci/emulator_test.sh emu/HanamiDrift-x86_64-test.apk emu-out
+
+      - name: Report
+        if: always()
+        run: |
+          [ -f emu-out/steps.txt ] && sed 's/^/::notice title=emulator::/' emu-out/steps.txt | head -n 40 || echo "::warning title=emulator::no steps.txt"
+
+      - name: Commit emulator results
+        if: always() && github.event_name == 'push'
+        run: |
+          set -eu
+          D=games/sakura-rally/docs/ci/emulator
+          rm -rf "$D" && mkdir -p "$D"
+          python3 -m pip install -q --user pillow || true
+          python3 - emu-out "$D" <<'PY'
+          import sys, pathlib
+          from PIL import Image
+          src, dst = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+          for f in sorted(src.glob("*.png")):
+              try:
+                  im = Image.open(f).convert("RGB")
+                  im.thumbnail((1600, 1600))
+                  im.save(dst / (f.stem + ".jpg"), quality=80)
+              except Exception as e:
+                  print("skip", f, e)
+          PY
+          cp emu-out/steps.txt "$D/" 2>/dev/null || true
+          cp emu-out/logcat_filtered.txt "$D/" 2>/dev/null || true
+          head -c 400000 emu-out/logcat_full.txt > "$D/logcat_head.txt" 2>/dev/null || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$D"
+          git diff --cached --quiet && exit 0
+          git commit -m "Sakura Rally: emulator play-test results [skip ci]"
+          for i in 1 2 3 4; do git pull --rebase -q && git push && break; sleep 7; done
