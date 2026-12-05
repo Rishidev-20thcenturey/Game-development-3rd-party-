@@ -6,8 +6,8 @@ name: Hanami Drift (Sakura Rally) — Play Store assets
 # Results are committed to games/sakura-rally/store/deliverables (and the raw stills to
 # store/stills, so captions can be re-made without filming again).
 #
-# Two takes: "race" (default) films only the Hanami race (about 30-50 min) and store_splice.py
-# swaps its shots into the committed video, keeping every other shot and the screenshots;
+# Takes: "race" ([store-race <run id>]) films only the middle of the Hanami race (about 1 h) and
+# joins it onto that full take's footage, then cuts and keeps the joined footage like a full take;
 # "full" (a push whose message has [store-full] anywhere, body included, or a manual run) films and
 # cuts everything (~2.5 h). store/demo/ keeps the first (Sakura Rally) take; runs never touch it.
 # A full take uploads its footage (H.264 CRF 12, cues and stills) as the artifact "footage" (14 days);
@@ -24,10 +24,10 @@ on:
   workflow_dispatch:
     inputs:
       take:
-        description: "race = re-film the race and splice it in; full = film and cut everything"
-        default: race
+        description: "full = film and cut everything (race and cut takes come from commit messages)"
+        default: full
         type: choice
-        options: [race, full]
+        options: [full]
 
 permissions:
   contents: write
@@ -39,6 +39,8 @@ concurrency:
 
 jobs:
   store:
+    # only a push whose message asks for a take ([store-full], [store-race N], [store-cut N])
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[store-')
     runs-on: ubuntu-latest
     timeout-minutes: 340
     env:
@@ -106,21 +108,22 @@ jobs:
           python3 -m pip install -q --user pillow numpy scipy soundfile
           ffmpeg -version | head -1
 
-      - name: Footage of an earlier take (cut)
-        if: env.TAKE == 'cut'
+      - name: Footage of an earlier take (cut, race)
+        if: env.TAKE == 'cut' || env.TAKE == 'race'
         env:
           MSG: ${{ github.event.head_commit.message }}
         run: |
-          RUN=$(printf '%s' "$MSG" | grep -o '\[store-cut [0-9]*\]' | head -1 | tr -dc '0-9')
+          RUN=$(printf '%s' "$MSG" | grep -oE '\[store-(cut|race) [0-9]+\]' | head -1 | tr -dc '0-9')
+          test -n "$RUN" || { echo "::error::no run id in [store-cut N] / [store-race N]"; exit 1; }
           echo "FOOTAGE_RUN=$RUN" >> "$GITHUB_ENV"
-          echo "::notice title=cut::re-editing the footage of run $RUN"
+          echo "::notice title=$TAKE::using the footage of run $RUN"
 
       - name: Download that footage
-        if: env.TAKE == 'cut'
+        if: env.TAKE == 'cut' || env.TAKE == 'race'
         uses: actions/download-artifact@v4
         with:
           name: footage
-          path: out
+          path: ${{ env.TAKE == 'race' && 'out/base' || 'out' }}
           run-id: ${{ env.FOOTAGE_RUN }}
           github-token: ${{ github.token }}
 
@@ -152,12 +155,34 @@ jobs:
           echo "::notice title=filming::$(( ($(date +%s) - START) / 60 )) min, $(grep -c '^CUE' reel.log) cues, $(ls "$OUT/stills" | wc -l) stills, raw $(du -h "$OUT/raw.avi" | cut -f1)"
           grep -E "^REEL|TIMEOUT" reel.log | sed 's/^/::notice title=reel::/' || true
 
-      - name: Screenshots + video overlays
+      - name: Join the race to the earlier footage (race)
+        if: env.TAKE == 'race'
         continue-on-error: true
         run: |
-          # a race take keeps the committed screenshots: its overlays come from the committed stills
-          if [ "$TAKE" = race ]; then python3 "$STORE/make_assets.py" "$PROJ" "$STORE/stills" "$OUT/assets"; mv "$OUT/assets/overlays" "$OUT/"
-          else python3 "$STORE/make_assets.py" "$PROJ" "$OUT/stills" "$OUT"; fi
+          set -e
+          B="$OUT/base"
+          ffmpeg -v error -y -i "$OUT/raw.avi" -c:v libx264 -preset veryfast -crf 12 -pix_fmt yuvj420p -c:a pcm_s16le "$OUT/race.mkv"
+          rm "$OUT/raw.avi"
+          D=$(ffprobe -v error -select_streams v:0 -count_packets -show_entries stream=nb_read_packets -of csv=p=0 "$B/footage.mkv")
+          echo "base footage: $D frames"
+          ffmpeg -v error -y -i "$B/footage.mkv" -i "$OUT/race.mkv" \
+            -filter_complex "[0:v][0:a][1:v][1:a]concat=n=2:v=1:a=1[v][a]" -map "[v]" -map "[a]" \
+            -c:v libx264 -preset veryfast -crf 12 -pix_fmt yuvj420p -c:a pcm_s16le "$OUT/raw.mkv"
+          rm "$OUT/race.mkv"
+          python3 - "$B/cues.json" "$OUT/cues.json" "$D" "$FOOTAGE_RUN" <<'PY'
+          import json, sys
+          base, race, frames, run = json.load(open(sys.argv[1])), json.load(open(sys.argv[2])), int(sys.argv[3]), sys.argv[4]
+          off = frames / 30.0
+          cues = base + [{"name": f"base_{run}", "t": 0.0}] + [{**c, "t": round(c["t"] + off, 3)} for c in race]
+          json.dump(cues, open(sys.argv[2], "w"), indent=1)
+          print(f"joined: race cues from {off:.2f} s:", ", ".join(c["name"] for c in race if c["name"].startswith("racemid")))
+          PY
+          for f in "$B"/stills/*.jpg; do [ -e "$OUT/stills/$(basename "$f")" ] || cp "$f" "$OUT/stills/"; done
+          echo "::notice title=race::$(grep -o 'racemid[0-9]_[a-z]*' "$OUT/cues.json" | sort -u | tr '\n' ' ')"
+
+      - name: Screenshots + video overlays
+        continue-on-error: true
+        run: python3 "$STORE/make_assets.py" "$PROJ" "$OUT/stills" "$OUT"
 
       - name: Cut the 20 s preview video
         continue-on-error: true
@@ -167,30 +192,27 @@ jobs:
           [ -f "$OUT/raw.avi" ] && ffmpeg -v error -y -i "$OUT/raw.avi" -c copy "$OUT/raw.mkv" && rm "$OUT/raw.avi"
           # a cut re-edits the downloaded H.264 copy of the take
           [ -f "$OUT/raw.mkv" ] || mv "$OUT/footage.mkv" "$OUT/raw.mkv"
-          if [ "$TAKE" = race ]; then
-            cp "$STORE"/deliverables/*_store_20s.mp4 "$OUT/base.mp4"
-            python3 "$STORE/store_splice.py" "$OUT/base.mp4" "$OUT/raw.mkv" "$OUT/cues.json" "$OUT" "$PROJ" 2>&1 | tee cut.log
-          else
-            python3 "$STORE/store_cut.py" "$OUT/raw.mkv" "$OUT/cues.json" "$OUT" "$PROJ" 2>&1 | tee cut.log
-          fi
+          python3 "$STORE/store_cut.py" "$OUT/raw.mkv" "$OUT/cues.json" "$OUT" "$PROJ" 2>&1 | tee cut.log
           head -1 cut.log | sed 's/^/::notice title=video::/'
           # the footage index: a frame every 0.5 s, 8 x 6 to a sheet (sheet k, cell i = (48k + i) / 2 s)
           mkdir -p "$OUT/index"
           ffmpeg -v error -y -i "$OUT/raw.mkv" -vf "fps=2,scale=320:180,tile=8x6" -q:v 4 "$OUT/index/footage_%02d.jpg" || true
 
       - name: Keep the footage for re-edits (artifact "footage", 14 days)
-        if: always() && env.TAKE == 'full'
+        if: always() && (env.TAKE == 'full' || env.TAKE == 'race')
         continue-on-error: true
         run: |
           set -e
           mkdir -p keep
-          ffmpeg -v error -y -i "$OUT/raw.mkv" -c:v libx264 -preset veryfast -crf 12 -pix_fmt yuvj420p -c:a copy keep/footage.mkv
+          # a race take's joined footage is H.264 already
+          if [ "$TAKE" = race ]; then cp "$OUT/raw.mkv" keep/footage.mkv
+          else ffmpeg -v error -y -i "$OUT/raw.mkv" -c:v libx264 -preset veryfast -crf 12 -pix_fmt yuvj420p -c:a copy keep/footage.mkv; fi
           cp "$OUT/cues.json" keep/
           cp -r "$OUT/stills" keep/
           du -sh keep
 
       - name: Upload the footage
-        if: always() && env.TAKE == 'full'
+        if: always() && (env.TAKE == 'full' || env.TAKE == 'race')
         continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
@@ -205,11 +227,7 @@ jobs:
         run: |
           set -euo pipefail
           D="$STORE/deliverables"
-          if [ "$TAKE" = race ]; then
-            # keep the screenshots and the full take's logs (race_*.log beside them); the new race
-            # stills replace the old. A failed splice leaves the committed video as it was.
-            R=race_
-          elif [ -s "$OUT/hanami_drift_store_20s.mp4" ] && ls "$OUT"/screenshots/*.png > /dev/null 2>&1; then
+          if [ -s "$OUT/hanami_drift_store_20s.mp4" ] && ls "$OUT"/screenshots/*.png > /dev/null 2>&1; then
             rm -rf "$D" "$STORE/stills"; R=""
             mkdir -p "$D/screenshots"
             cp "$OUT"/screenshots/*.png "$D/screenshots/"

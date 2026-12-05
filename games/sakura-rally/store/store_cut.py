@@ -81,27 +81,27 @@ EDIT_NO_DRIFT = [
 TEXT_NO_DRIFT = [t for t in TEXT if t[0] not in ("cap_race.png", "cap_drift.png")]
 TEXT_NO_DRIFT.insert(2, ("cap_race.png", 11.2, 22.4, True, True))
 
-# Hand-picked from the footage index of run 47473810531 (footage seconds; FOOTAGE_RUN picks it):
-# the race only through GO (the rivals flip once fast-forwarded), then one place and one camera
-# per shot, drones, and the slow-motion gravel drift.
+# Hand-picked from the footage index of run 47473810531 (footage seconds), joined by a race take
+# filmed in the middle of the race ([store-race 47473810531]: its cues come after a "base_<run>"
+# marker): the race in four shots with no start scrum, then one place and one camera per shot.
 EDIT_BY_RUN = {"47473810531": [
 	("@2.0", 0.0, 4),  # logo over the side tracking shot through the blossoms
-	("@13.4", 0.0, 3),  # drone swoop over the grid of seven
-	("@16.9", 0.0, 5),  # countdown 2, 1, GO with the field ahead, the launch
-	("@29.6", 0.0, 3),  # alongside, past the workshop
+	("racemid0_chase", 0.3, 4),  # behind our car, a rival just ahead
+	("racemid0_tracking", 0.2, 3),  # alongside, going for the pass
+	("racemid0_front", 0.3, 4),  # the pass in slow motion, from the front
+	("racemid1_drone|racemid0_drone", 0.3, 3),  # the drone above the two cars
+	("@29.6", 0.0, 3),  # alone, past the workshop
 	("@38.0", 0.0, 3),  # drone swoop over the Momiji gate
-	("@84.0", 0.0, 4),  # low tracking under the maples
-	("@89.0", 0.0, 3),  # from above, dust trail on the gravel road
 	("@99.2", 0.0, 5),  # slow motion: the gravel drift towards the camera
-	("@102.6", 0.0, 3),  # the valley in autumn, wide
+	("@102.6", 0.0, 4),  # the valley in autumn, wide
 	("flyover", 0.0, TAIL),  # back into the opening shot: the loop point
 ]}
 TEXT_BY_RUN = {"47473810531": [
 	("logo.png", 0.0, 3.5, False, True),
 	("tagline.png", 0.0, 0.6, False, True),
-	("cap_race.png", 4.3, 9.4, True, True),
-	("cap_seasons.png", 15.3, 21.7, True, True),
-	("cap_drift.png", 22.3, 28.7, True, True),
+	("cap_race.png", 4.4, 12.0, True, True),
+	("cap_seasons.png", 18.3, 23.7, True, True),
+	("cap_drift.png", 24.3, 28.8, True, True),
 	("logo.png", 33.0, 36.0, True, False),
 	("tagline.png", 33.4, 36.0, True, False),
 ]}
@@ -188,6 +188,8 @@ def main() -> None:  # noqa: C901
 		cues.setdefault(c["name"], c["t"])
 	global EDIT, TEXT
 	run_id = os.environ.get("FOOTAGE_RUN", "")
+	if run_id not in EDIT_BY_RUN:
+		run_id = next((k for k in EDIT_BY_RUN if f"base_{k}" in cues), run_id)
 	if run_id in EDIT_BY_RUN:
 		print(f"hand-picked edit for the footage of run {run_id}")
 		EDIT, TEXT = EDIT_BY_RUN[run_id], TEXT_BY_RUN[run_id]

@@ -20,6 +20,9 @@ const FF_SCALE := 8.0
 const SLOWMO := 0.3
 ## The player's AI driver in the race: a little faster than the quickest rival (0.88).
 const RACE_PACE := 0.95
+const RACE_HOLD_S := 5.0 # our car waits on the grid this long after GO
+const RACE_WINDOWS := 3
+const RACE_WINDOW_GAP_S := 20.0
 ## Real-time limits: software rendering takes seconds per frame, so a wait counted only in
 ## footage time could stall the run for hours (a stuck car). No wait outlasts WAIT_WALL_MIN
 ## minutes, and a drive is skipped once the whole run passes BUDGET_MIN minutes.
@@ -161,11 +164,11 @@ func _finish() -> void:
 # ---------------------------------------------------------------- the three drives
 # Only the windows the edit and the screenshots use are rendered; the rest is fast-forwarded.
 
-## Hanami race: the grid swoop, a real launch through GO (HUD + touch controls), then, once our
-## car has caught a rival, the chase behind them, a tracking shot alongside and a slow-motion
-## overtake from the front. Our car is driven the way a player would: throttle through GO, and
-## the AI driver (a plain RaceBot, as race_check.gd uses) takes the wheel once it is rolling. With
-## the driver attached on the grid, the first take reversed at GO and lost the start.
+## Hanami race, filmed in the middle of the race: the start is a scrum (cars roll in it through
+## the first corners), so it is fast-forwarded with our car still on the grid. Once the field is
+## away our car gets the wheel (a plain RaceBot, faster than the field), and each time it has
+## caught a rival with every car around it upright, one window is filmed: the race's own chase
+## camera behind it, alongside, a slow-motion pass from the front and a drone above them.
 func _hanami_race() -> void:
 	_mark()
 	game.request_start("hanami", game.MODE_RACE)
@@ -175,48 +178,96 @@ func _hanami_race() -> void:
 	await _still("race_intro", 1.5)
 	await _seconds(1.0)
 	_ff(true)
-	await _until_state(&"COUNTDOWN", 60.0)
-	_ff(false)
+	await _until_state(&"RACING", 90.0)
 	var car: Car = game.player_car
-	Input.action_press(&"throttle", 0.8)
-	await _until_state(&"RACING", 30.0)
-	Input.action_press(&"throttle", 1.0)
-	want_touch = true
-	_cue("race_go", car)
-	await _still("race_go", 1.2)
-	Input.action_release(&"throttle")
+	car.controlled_by_player = false
+	await _until(func() -> bool: return float(main.race.elapsed) > RACE_HOLD_S, 60.0)
 	_take_wheel(car)
-	await _seconds(0.8)
-	# fast-forward to the moment our car has caught a rival: close behind one, at speed
-	_ff(true)
-	await _until(func() -> bool:
-		return float(main.race.elapsed) > 8.0 and car.speed_kmh > 70.0 and _rival_ahead(car, 13.0) != null, 150.0)
+	_cue("race_wheel", car)
+	for k in RACE_WINDOWS:
+		if _over_budget():
+			break
+		var t0 := float(main.race.elapsed) + (0.0 if k == 0 else RACE_WINDOW_GAP_S)
+		await _until(func() -> bool: return not _racing() or (float(main.race.elapsed) > t0 and _race_moment(car)), 400.0)
+		if not _racing():
+			print("REEL the race ended before window %d" % k)
+			break
+		if not _race_moment(car):
+			print("REEL no clean race moment for window %d" % k)
+			continue
+		await _race_window(car, "racemid%d" % k)
 	_ff(false)
-	_cue("race_chase", car)
-	await _still("race_pack", 0.8)
+	_cue("race_end", car)
+
+
+func _racing() -> bool:
+	return main.race != null and int(game.state) == int(game.State.RACING)
+
+
+## Our car at speed, a rival close ahead, and every car within sight upright.
+func _race_moment(car: Car) -> bool:
+	if not is_instance_valid(car) or main.race == null:
+		return false
+	if car.speed_kmh < 70.0 or _rival_ahead(car, 16.0) == null:
+		return false
+	return _all_upright(car, 90.0)
+
+
+func _all_upright(car: Car, dist: float) -> bool:
+	var cars: Array = [car]
+	cars.append_array(main.rivals)
+	for c: Variant in cars:
+		if not is_instance_valid(c):
+			continue
+		var n := c as Node3D
+		if n.global_position.distance_to(car.global_position) < dist and n.global_basis.y.dot(Vector3.UP) < 0.8:
+			return false
+	return true
+
+
+## One window of race shots (UI hidden); a "<tag>_flip" cue marks a car rolling inside it.
+func _race_window(car: Car, tag: String) -> void:
+	_ff(false)
 	main.ui.set_ui_visible(false)
 	want_touch = false
-	_cue("race_chase_clean", car)
-	await _seconds(2.4)
 	var track: Track = main.map.track
-	var rival := _rival_ahead(car, 30.0)
+	_watch_flips(car, tag, int(11.5 * fps))
+	_cue(tag + "_chase", car)
+	await _still(tag + "_chase", 1.0)
+	await _seconds(1.6)
 	var side := 1.0
+	var rival := _rival_ahead(car, 30.0)
 	if rival != null:
-		# the tracking camera on the side away from the rival, so it never blocks the shot
+		# alongside on the side away from the rival, so it never blocks the shot
 		var right := car.linear_velocity.normalized().cross(Vector3.UP)
 		side = -1.0 if (rival.global_position - car.global_position).dot(right) > 0.0 else 1.0
 	main.cine.cut_to(car, track, "tracking", side, NAN)
-	_cue("race_00_tracking", car)
-	await _still("race_tracking", 1.4)
-	await _seconds(1.0)
+	_cue(tag + "_tracking", car)
+	await _seconds(2.4)
 	main.cine.cut_to(car, track, "front", -side, NAN)
-	_slowmo(0.35, 0.3)
-	_cue("race_01_front", car)
-	await _still("race_front", 1.6)
-	await _seconds(1.2)
-	_slowmo(1.0, 0.5)
-	await _seconds(0.8)
-	_cue("race_end", car)
+	_slowmo(0.4, 0.3)
+	_cue(tag + "_front", car)
+	await _seconds(2.8)
+	_slowmo(1.0, 0.4)
+	await _seconds(0.4)
+	main.cine.cut_to(car, track, "drone", side, NAN)
+	_cue(tag + "_drone", car)
+	await _seconds(2.8)
+	_cue(tag + "_end", car)
+	main.cine.stop()
+	main.chase.make_current()
+	main.ui.set_ui_visible(true)
+	_ff(true)
+
+
+func _watch_flips(car: Car, tag: String, frames: int) -> void:
+	for i in frames:
+		if not is_instance_valid(car):
+			return
+		if not _all_upright(car, 80.0):
+			_cue(tag + "_flip", car)
+			return
+		await process_frame
 
 
 ## Hands our car to a plain RaceBot (the rivals defend against it as against a player).
