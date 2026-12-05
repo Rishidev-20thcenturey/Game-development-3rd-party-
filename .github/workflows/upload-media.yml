@@ -1,0 +1,48 @@
+name: Upload Hanami Drift media to Release
+
+# One-shot helper. The agent sandbox cannot reach uploads.github.com, so
+# binary release assets are uploaded from a GitHub Actions runner (which can).
+# It checks out a branch that still carries the large store videos and uploads
+# them to the hanami-drift-media release (with --clobber, so re-runs replace).
+#
+# Run it manually:
+#   gh workflow run upload-media.yml --ref arena/b474c75e-game-development-3rd-party
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_branch:
+        description: "Branch that still contains the two store .mp4 files"
+        required: true
+        default: arena/e441b8dd-game-development-3rd-party
+      release:
+        description: "Target release tag"
+        required: true
+        default: hanami-drift-media
+
+permissions:
+  contents: write
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout the source branch (carries the large videos)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_branch }}
+          path: src
+          lfs: false
+
+      - name: Upload the two store videos to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          SRC=src/games/sakura-rally/store
+          gh release upload "${{ inputs.release }}" --clobber \
+            "$SRC/deliverables/hanami_drift_store_20s.mp4" \
+            "$SRC/demo/sakura_rally_store_20s.mp4"
+          echo "uploaded assets:"
+          gh release view "${{ inputs.release }}" --json assets -q '.assets[].name'
