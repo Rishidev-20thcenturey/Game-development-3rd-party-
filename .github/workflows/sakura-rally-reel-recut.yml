@@ -1,10 +1,13 @@
 name: Hanami Drift — vertical reel re-cut (no re-filming)
 
 # Re-cuts the 9:16 reel from the raw takes a filming run already produced, without running Godot.
-# Triggered by a push that changes games/sakura-rally/store/reel_recut.json (the recipe below);
-# the recipe's "run_id" is the filming workflow run whose reel-hanami/reel-momiji/reel-race
-# artifacts to re-use. The full .mp4s are uploaded to the hanami-drift-reel Release as usual; only
-# the small artefacts are committed to games/sakura-rally/store/deliverables/reel/.
+# Triggered by a push that changes games/sakura-rally/store/reel_recut.json (the recipe below).
+# The recipe selects which filming run supplies the footage: "run_id" is the default source for
+# all three takes; an optional "takes" map overrides it per take, e.g.
+#   {"run_id": 123, "takes": {"race": 456}}
+# reuses the hanami/momiji footage of run 123 and only the race footage of run 456. The full
+# .mp4s are uploaded to the hanami-drift-reel Release as usual; only the small artefacts are
+# committed to games/sakura-rally/store/deliverables/reel/.
 #
 # Use this instead of editing and pushing vertical_cut.py / vertical_assets.py (a push to those
 # paths re-films all three takes).
@@ -43,8 +46,11 @@ jobs:
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import json
           r = json.load(open("games/sakura-rally/store/reel_recut.json"))
-          assert r.get("run_id"), "reel_recut.json needs a run_id"
-          print(f"run_id={r['run_id']}")
+          run_id = int(r["run_id"])
+          takes = r.get("takes", {})
+          print(f"run_id={run_id}")
+          for t in ("hanami", "momiji", "race"):
+              print(f"{t}_run={int(takes.get(t, run_id))}")
           print(f"note={r.get('note', '')}")
           PY
           echo "::notice title=recipe::run $(python3 -c 'import json;print(json.load(open("games/sakura-rally/store/reel_recut.json"))["run_id"])')"
@@ -61,14 +67,27 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg > /dev/null
           python3 -m pip install -q --user pillow numpy scipy soundfile
-      - name: Download the three takes from the filming run
+      - name: Download hanami (recipe's hanami_run, else run_id)
         uses: actions/download-artifact@v4
-        env:
-          RUN_ID: ${{ steps.recipe.outputs.run_id }}
-          GITHUB_TOKEN: ${{ github.token }}
         with:
-          pattern: reel-*
-          path: ${{ env.OUT }}/footage
+          name: reel-hanami
+          path: ${{ env.OUT }}/footage/reel-hanami
+          run-id: ${{ steps.recipe.outputs.hanami_run }}
+          github-token: ${{ github.token }}
+      - name: Download momiji (recipe's momiji_run, else run_id)
+        uses: actions/download-artifact@v4
+        with:
+          name: reel-momiji
+          path: ${{ env.OUT }}/footage/reel-momiji
+          run-id: ${{ steps.recipe.outputs.momiji_run }}
+          github-token: ${{ github.token }}
+      - name: Download race (recipe's race_run, else run_id)
+        uses: actions/download-artifact@v4
+        with:
+          name: reel-race
+          path: ${{ env.OUT }}/footage/reel-race
+          run-id: ${{ steps.recipe.outputs.race_run }}
+          github-token: ${{ github.token }}
       - name: Arrange the takes
         run: |
           set -euo pipefail
@@ -104,6 +123,7 @@ jobs:
       - name: Upload the reels to the Release (never git)
         env:
           GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           gh release upload hanami-drift-reel --clobber "$OUT/hanami_drift_reel.mp4" "$OUT/hanami_drift_reel_nomusic.mp4"
           echo "::notice title=release::hanami_drift_reel.mp4 + hanami_drift_reel_nomusic.mp4 re-uploaded to hanami-drift-reel"

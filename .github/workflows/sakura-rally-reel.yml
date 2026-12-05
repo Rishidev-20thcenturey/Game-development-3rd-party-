@@ -482,6 +482,7 @@ jobs:
         if: always()
         env:
           GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           if [ -s "$OUT/hanami_drift_reel.mp4" ] && [ -s "$OUT/hanami_drift_reel_nomusic.mp4" ]; then
             gh release upload hanami-drift-reel --clobber "$OUT/hanami_drift_reel.mp4" "$OUT/hanami_drift_reel_nomusic.mp4"
