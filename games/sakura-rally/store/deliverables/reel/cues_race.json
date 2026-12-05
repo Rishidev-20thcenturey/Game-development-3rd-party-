@@ -1,0 +1,90 @@
+[
+  {
+    "name": "loading_1",
+    "t": 0.0
+  },
+  {
+    "name": "menu_1",
+    "t": 0.067
+  },
+  {
+    "name": "loading_2",
+    "t": 0.567
+  },
+  {
+    "name": "intro_1",
+    "t": 1.267
+  },
+  {
+    "name": "race_intro",
+    "t": 1.3
+  },
+  {
+    "name": "ff_on",
+    "t": 3.267
+  },
+  {
+    "name": "countdown_1",
+    "t": 4.7
+  },
+  {
+    "name": "racing_1",
+    "t": 5.067
+  },
+  {
+    "name": "race_wheel",
+    "progress": 2910.0,
+    "t": 5.1
+  },
+  {
+    "name": "ff_off",
+    "t": 5.267
+  },
+  {
+    "name": "racemid0_flip",
+    "progress": 2910.5,
+    "t": 5.267
+  },
+  {
+    "name": "racemid0_chase",
+    "progress": 2910.5,
+    "t": 5.267
+  },
+  {
+    "name": "racemid0_tracking",
+    "progress": 2912.0,
+    "t": 6.833
+  },
+  {
+    "name": "racemid0_front",
+    "progress": 2944.4,
+    "t": 9.233
+  },
+  {
+    "name": "racemid0_drone",
+    "progress": 25.0,
+    "t": 12.467
+  },
+  {
+    "name": "racemid0_end",
+    "progress": 87.7,
+    "t": 15.267
+  },
+  {
+    "name": "ff_on",
+    "t": 15.267
+  },
+  {
+    "name": "ff_off",
+    "t": 255.333
+  },
+  {
+    "name": "race_end",
+    "progress": 454.2,
+    "t": 255.333
+  },
+  {
+    "name": "end",
+    "t": 255.333
+  }
+]

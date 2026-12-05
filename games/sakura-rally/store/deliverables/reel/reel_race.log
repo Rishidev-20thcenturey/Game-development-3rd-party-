@@ -1,17 +1,27 @@
 CUE    0.000 loading_1
 CUE    0.067 menu_1
 CUE    0.567 loading_2
-CUE    1.233 intro_1
-CUE    1.267 race_intro
-CUE    3.233 ff_on
-CUE    4.667 countdown_1
-CUE    5.033 racing_1
-CUE    5.667 race_wheel
-CUE  287.533 finished_1
-REEL the race ended before window 0
-CUE  287.533 ff_off
-CUE  287.533 race_end
-CUE  287.533 end
-REEL done: 287.5 s of footage, 13 cues
-WARNING: 94 ObjectDB instances were leaked at exit (run with `--verbose` for details).
-ERROR: 32 resources still in use at exit (run with --verbose for details).
+CUE    1.267 intro_1
+CUE    1.300 race_intro
+CUE    3.267 ff_on
+CUE    4.700 countdown_1
+CUE    5.067 racing_1
+CUE    5.100 race_wheel
+CUE    5.267 ff_off
+CUE    5.267 racemid0_flip
+CUE    5.267 racemid0_chase
+CUE    6.833 racemid0_tracking
+CUE    9.233 racemid0_front
+CUE   12.467 racemid0_drone
+CUE   15.267 racemid0_end
+CUE   15.267 ff_on
+TIMEOUT waiting for racemid1
+REEL no clean race moment for window 1
+TIMEOUT waiting for racemid2
+REEL no clean race moment for window 2
+CUE  255.333 ff_off
+CUE  255.333 race_end
+CUE  255.333 end
+REEL done: 255.3 s of footage, 20 cues
+WARNING: 74 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+ERROR: 22 resources still in use at exit (run with --verbose for details).

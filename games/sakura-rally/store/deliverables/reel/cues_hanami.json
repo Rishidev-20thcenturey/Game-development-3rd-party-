@@ -1,0 +1,151 @@
+[
+  {
+    "name": "loading_1",
+    "t": 0.0
+  },
+  {
+    "name": "menu_1",
+    "t": 0.067
+  },
+  {
+    "name": "flyover",
+    "t": 1.6
+  },
+  {
+    "name": "flyover_end",
+    "t": 15.633
+  },
+  {
+    "name": "mapdrone",
+    "t": 15.633
+  },
+  {
+    "name": "mapdrone_end",
+    "t": 25.667
+  },
+  {
+    "name": "ff_on",
+    "t": 25.667
+  },
+  {
+    "name": "loading_2",
+    "t": 26.6
+  },
+  {
+    "name": "intro_1",
+    "t": 27.367
+  },
+  {
+    "name": "hanami_intro",
+    "t": 27.4
+  },
+  {
+    "name": "ff_off",
+    "t": 27.4
+  },
+  {
+    "name": "ff_on",
+    "t": 28.567
+  },
+  {
+    "name": "countdown_1",
+    "t": 30.8
+  },
+  {
+    "name": "racing_1",
+    "t": 31.167
+  },
+  {
+    "name": "ff_off",
+    "t": 35.267
+  },
+  {
+    "name": "hanami_shrine",
+    "progress": 5.5,
+    "t": 35.267
+  },
+  {
+    "name": "ff_on",
+    "t": 42.267
+  },
+  {
+    "name": "ff_off",
+    "t": 45.267
+  },
+  {
+    "name": "hanami_torii",
+    "progress": 170.7,
+    "t": 45.267
+  },
+  {
+    "name": "ff_on",
+    "t": 51.767
+  },
+  {
+    "name": "ff_off",
+    "t": 59.667
+  },
+  {
+    "name": "hanami_haybale",
+    "progress": 659.2,
+    "t": 59.667
+  },
+  {
+    "name": "hanami_haybale_slow",
+    "progress": 661.0,
+    "t": 59.8
+  },
+  {
+    "name": "ff_on",
+    "t": 61.133
+  },
+  {
+    "name": "hanami_haybale_pass",
+    "progress": 681.4,
+    "t": 61.467
+  },
+  {
+    "name": "hanami_haybale_fast",
+    "progress": 702.8,
+    "t": 64.933
+  },
+  {
+    "name": "ff_off",
+    "t": 108.8
+  },
+  {
+    "name": "hanami_bridge",
+    "progress": 1655.6,
+    "t": 108.8
+  },
+  {
+    "name": "ff_on",
+    "t": 114.8
+  },
+  {
+    "name": "ff_off",
+    "t": 118.6
+  },
+  {
+    "name": "hanami_gravel",
+    "progress": 2236.5,
+    "t": 118.6
+  },
+  {
+    "name": "hanami_end",
+    "progress": 2252.3,
+    "t": 119.6
+  },
+  {
+    "name": "ff_on",
+    "t": 119.6
+  },
+  {
+    "name": "ff_off",
+    "t": 119.6
+  },
+  {
+    "name": "end",
+    "t": 119.6
+  }
+]

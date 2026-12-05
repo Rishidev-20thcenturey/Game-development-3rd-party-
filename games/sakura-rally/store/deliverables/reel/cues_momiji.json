@@ -1,0 +1,99 @@
+[
+  {
+    "name": "loading_1",
+    "t": 0.0
+  },
+  {
+    "name": "menu_1",
+    "t": 0.067
+  },
+  {
+    "name": "loading_2",
+    "t": 0.567
+  },
+  {
+    "name": "intro_1",
+    "t": 1.333
+  },
+  {
+    "name": "momiji_intro",
+    "t": 1.367
+  },
+  {
+    "name": "countdown_1",
+    "t": 4.767
+  },
+  {
+    "name": "racing_1",
+    "t": 7.833
+  },
+  {
+    "name": "ff_on",
+    "t": 7.867
+  },
+  {
+    "name": "ff_off",
+    "t": 8.9
+  },
+  {
+    "name": "momiji_village",
+    "progress": 41.2,
+    "t": 8.9
+  },
+  {
+    "name": "ff_on",
+    "t": 14.933
+  },
+  {
+    "name": "ff_off",
+    "t": 15.533
+  },
+  {
+    "name": "momiji_torii",
+    "progress": 304.2,
+    "t": 15.533
+  },
+  {
+    "name": "ff_on",
+    "t": 21.533
+  },
+  {
+    "name": "ff_off",
+    "t": 22.267
+  },
+  {
+    "name": "momiji_bridge",
+    "progress": 696.1,
+    "t": 22.267
+  },
+  {
+    "name": "ff_on",
+    "t": 28.767
+  },
+  {
+    "name": "ff_off",
+    "t": 38.767
+  },
+  {
+    "name": "momiji_gravel",
+    "progress": 1010.3,
+    "t": 38.767
+  },
+  {
+    "name": "momiji_end",
+    "progress": 1015.6,
+    "t": 39.767
+  },
+  {
+    "name": "ff_on",
+    "t": 39.767
+  },
+  {
+    "name": "ff_off",
+    "t": 39.767
+  },
+  {
+    "name": "end",
+    "t": 39.767
+  }
+]

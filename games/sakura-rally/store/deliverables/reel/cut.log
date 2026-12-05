@@ -1,0 +1,18 @@
+no clean race window in the takes — the race section is dropped and its beats go to the closing flyover
+overlay cap_race.png: anchor 'racemid_chase' not in the edit; skipped
+game SFX -26.1 LUFS -> -14.0 LUFS
+/home/runner/work/Game-development-3rd-party-/Game-development-3rd-party-/out/hanami_drift_reel.mp4: 130.2 MB
+/home/runner/work/Game-development-3rd-party-/Game-development-3rd-party-/out/hanami_drift_reel_nomusic.mp4: 129.9 MB
+hanami_drift_reel.mp4: 53.67 s, 12 shots, music gain +5.1 dB, 130.2 MB / no-music 129.9 MB
+    0.00s  beat   0.0  hanami flyover                src    1.60s
+    3.47s  beat   6.0  hanami hanami_shrine          src   35.50s
+    5.77s  beat  10.0  hanami hanami_torii           src   45.27s
+    8.67s  beat  15.0  hanami hanami_haybale         src   58.80s
+   12.70s  beat  22.0  hanami mapdrone               src   15.93s
+   17.30s  beat  30.0  hanami hanami_bridge          src  108.80s
+   20.20s  beat  35.0  momiji momiji_intro           src    1.53s
+   23.07s  beat  40.0  momiji momiji_village         src    8.90s
+   25.40s  beat  44.0  momiji momiji_torii           src   15.53s
+   27.70s  beat  48.0  momiji momiji_bridge          src   22.27s
+   30.57s  beat  53.0  momiji momiji_gravel          src   37.50s
+   35.77s  beat  62.0  hanami flyover                src    5.07s
