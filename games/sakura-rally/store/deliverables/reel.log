@@ -8,67 +8,36 @@ CUE    9.133 flyover_end
 CUE   10.933 time_attack
 CUE   10.933 still_time_attack
 CUE   11.900 loading_2
-CUE   12.567 intro_1
-CUE   12.600 race_intro
-CUE   14.200 still_race_intro
-CUE   15.233 ff_on
-CUE   16.000 countdown_1
-CUE   16.033 ff_off
-CUE   18.600 racing_1
-CUE   18.633 race_go
-CUE   19.800 still_race_go
-CUE   21.800 still_race_pack
-CUE   24.300 still_race_pack_b
-CUE   24.300 ff_on
-CUE   25.833 ff_off
-CUE   28.700 race_00_tracking
-CUE   30.667 still_race_tracking
-CUE   30.667 ff_on
-CUE   31.333 ff_off
-CUE   32.433 race_01_wheel
-CUE   34.400 race_end
-REEL _hanami_race done at 34.4 s of footage, 54.7 min
-CUE   35.333 loading_3
-CUE   36.100 intro_2
-CUE   36.133 momiji_intro
-CUE   37.700 still_momiji_intro
-CUE   38.533 ff_on
-CUE   39.533 countdown_2
-CUE   39.900 racing_2
-CUE   46.633 ff_off
-CUE   51.600 momiji_00_drone
-CUE   54.067 still_momiji_drone
-CUE   54.067 ff_on
-CUE   74.867 ff_off
-CUE   77.733 momiji_02_roadside
-CUE   82.167 momiji_02_slow
-CUE   86.367 momiji_02_pass
-CUE   86.367 still_momiji_02_pass
-CUE   92.333 momiji_02_fast
-CUE   92.833 momiji_end
-REEL _momiji_trial done at 92.8 s of footage, 121.6 min
-CUE   92.833 ff_on
-CUE   93.767 loading_4
-CUE   94.533 intro_3
-CUE   97.967 countdown_3
-CUE  101.033 racing_3
-TIMEOUT waiting for progress 638 (at 249)
-TIMEOUT waiting for progress 540 (at 249)
-CUE  109.800 ff_off
-CUE  119.000 hanami_00_roadside
-CUE  124.867 hanami_00_pass
-CUE  124.867 still_hanami_00_pass
-CUE  127.800 hanami_01_drone
-CUE  129.767 still_hanami_drone
-CUE  129.767 ff_on
-CUE  213.333 ff_off
-CUE  214.800 hanami_02_roadside
-CUE  227.967 hanami_02_slow
-CUE  237.400 hanami_02_pass
-CUE  237.400 still_hanami_02_pass
-TIMEOUT waiting for progress 2403 (at 2400)
-CUE  248.100 hanami_02_fast
-CUE  248.600 hanami_end
-REEL _hanami_trial done at 248.6 s of footage, 240.0 min
-CUE  248.600 end
-REEL done: 248.6 s of footage, 67 cues
+CUE   12.600 intro_1
+CUE   12.633 race_intro
+CUE   14.100 still_race_intro
+CUE   15.133 ff_on
+CUE   16.033 countdown_1
+CUE   16.067 ff_off
+CUE   18.633 racing_1
+CUE   18.667 race_go
+CUE   19.833 still_race_go
+CUE   20.667 ff_on
+TIMEOUT waiting for <anonymous lambda>(self lambda)
+CUE   33.500 ff_off
+CUE   33.500 race_chase
+CUE   34.300 still_race_pack
+CUE   34.300 race_chase_clean
+CUE   36.700 race_00_tracking
+CUE   38.100 still_race_tracking
+CUE   39.133 race_01_front
+CUE   40.733 still_race_front
+CUE   42.767 race_end
+REEL _hanami_race done at 42.8 s of footage, 59.8 min
+CUE   43.700 loading_3
+CUE   44.467 intro_2
+CUE   44.500 momiji_intro
+CUE   46.067 still_momiji_intro
+CUE   46.900 ff_on
+CUE   47.900 countdown_2
+CUE   48.267 racing_2
+CUE   55.167 ff_off
+CUE   60.000 momiji_00_drone
+CUE   62.467 still_momiji_drone
+CUE   62.467 ff_on
+CUE  102.867 ff_off

@@ -41,248 +41,133 @@
   },
   {
     "name": "intro_1",
-    "t": 12.567
-  },
-  {
-    "name": "race_intro",
     "t": 12.6
   },
   {
+    "name": "race_intro",
+    "t": 12.633
+  },
+  {
     "name": "still_race_intro",
-    "t": 14.2
+    "t": 14.1
   },
   {
     "name": "ff_on",
-    "t": 15.233
+    "t": 15.133
   },
   {
     "name": "countdown_1",
-    "t": 16.0
-  },
-  {
-    "name": "ff_off",
     "t": 16.033
   },
   {
-    "name": "racing_1",
-    "t": 18.6
+    "name": "ff_off",
+    "t": 16.067
   },
   {
-    "name": "race_go",
-    "progress": 2912.8,
+    "name": "racing_1",
     "t": 18.633
   },
   {
+    "name": "race_go",
+    "progress": 2906.0,
+    "t": 18.667
+  },
+  {
     "name": "still_race_go",
-    "t": 19.8
+    "t": 19.833
+  },
+  {
+    "name": "ff_on",
+    "t": 20.667
+  },
+  {
+    "name": "ff_off",
+    "t": 33.5
+  },
+  {
+    "name": "race_chase",
+    "progress": 2881.7,
+    "t": 33.5
   },
   {
     "name": "still_race_pack",
-    "t": 21.8
+    "t": 34.3
   },
   {
-    "name": "still_race_pack_b",
-    "t": 24.3
-  },
-  {
-    "name": "ff_on",
-    "t": 24.3
-  },
-  {
-    "name": "ff_off",
-    "t": 25.833
+    "name": "race_chase_clean",
+    "progress": 2882.9,
+    "t": 34.3
   },
   {
     "name": "race_00_tracking",
-    "progress": 150.1,
-    "t": 28.7
+    "progress": 2912.1,
+    "t": 36.7
   },
   {
     "name": "still_race_tracking",
-    "t": 30.667
+    "t": 38.1
   },
   {
-    "name": "ff_on",
-    "t": 30.667
+    "name": "race_01_front",
+    "progress": 29.1,
+    "t": 39.133
   },
   {
-    "name": "ff_off",
-    "t": 31.333
-  },
-  {
-    "name": "race_01_wheel",
-    "progress": 330.2,
-    "t": 32.433
+    "name": "still_race_front",
+    "t": 40.733
   },
   {
     "name": "race_end",
-    "progress": 352.1,
-    "t": 34.4
+    "progress": 86.5,
+    "t": 42.767
   },
   {
     "name": "loading_3",
-    "t": 35.333
+    "t": 43.7
   },
   {
     "name": "intro_2",
-    "t": 36.1
+    "t": 44.467
   },
   {
     "name": "momiji_intro",
-    "t": 36.133
+    "t": 44.5
   },
   {
     "name": "still_momiji_intro",
-    "t": 37.7
+    "t": 46.067
   },
   {
     "name": "ff_on",
-    "t": 38.533
+    "t": 46.9
   },
   {
     "name": "countdown_2",
-    "t": 39.533
+    "t": 47.9
   },
   {
     "name": "racing_2",
-    "t": 39.9
+    "t": 48.267
   },
   {
     "name": "ff_off",
-    "t": 46.633
+    "t": 55.167
   },
   {
     "name": "momiji_00_drone",
-    "progress": 120.2,
-    "t": 51.6
+    "progress": 120.1,
+    "t": 60.0
   },
   {
     "name": "still_momiji_drone",
-    "t": 54.067
+    "t": 62.467
   },
   {
     "name": "ff_on",
-    "t": 54.067
+    "t": 62.467
   },
   {
     "name": "ff_off",
-    "t": 74.867
-  },
-  {
-    "name": "momiji_02_roadside",
-    "progress": 990.5,
-    "t": 77.733
-  },
-  {
-    "name": "momiji_02_slow",
-    "progress": 1068.1,
-    "t": 82.167
-  },
-  {
-    "name": "momiji_02_pass",
-    "progress": 1087.9,
-    "t": 86.367
-  },
-  {
-    "name": "still_momiji_02_pass",
-    "t": 86.367
-  },
-  {
-    "name": "momiji_02_fast",
-    "progress": 1110.0,
-    "t": 92.333
-  },
-  {
-    "name": "momiji_end",
-    "progress": 1113.0,
-    "t": 92.833
-  },
-  {
-    "name": "ff_on",
-    "t": 92.833
-  },
-  {
-    "name": "loading_4",
-    "t": 93.767
-  },
-  {
-    "name": "intro_3",
-    "t": 94.533
-  },
-  {
-    "name": "countdown_3",
-    "t": 97.967
-  },
-  {
-    "name": "racing_3",
-    "t": 101.033
-  },
-  {
-    "name": "ff_off",
-    "t": 109.8
-  },
-  {
-    "name": "hanami_00_roadside",
-    "progress": 560.2,
-    "t": 119.0
-  },
-  {
-    "name": "hanami_00_pass",
-    "progress": 681.1,
-    "t": 124.867
-  },
-  {
-    "name": "still_hanami_00_pass",
-    "t": 124.867
-  },
-  {
-    "name": "hanami_01_drone",
-    "progress": 720.2,
-    "t": 127.8
-  },
-  {
-    "name": "still_hanami_drone",
-    "t": 129.767
-  },
-  {
-    "name": "ff_on",
-    "t": 129.767
-  },
-  {
-    "name": "ff_off",
-    "t": 213.333
-  },
-  {
-    "name": "hanami_02_roadside",
-    "progress": 2290.2,
-    "t": 214.8
-  },
-  {
-    "name": "hanami_02_slow",
-    "progress": 2360.9,
-    "t": 227.967
-  },
-  {
-    "name": "hanami_02_pass",
-    "progress": 2380.9,
-    "t": 237.4
-  },
-  {
-    "name": "still_hanami_02_pass",
-    "t": 237.4
-  },
-  {
-    "name": "hanami_02_fast",
-    "progress": 2400.2,
-    "t": 248.1
-  },
-  {
-    "name": "hanami_end",
-    "progress": 2401.7,
-    "t": 248.6
-  },
-  {
-    "name": "end",
-    "t": 248.6
+    "t": 102.867
   }
 ]
