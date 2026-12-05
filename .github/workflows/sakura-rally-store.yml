@@ -10,6 +10,9 @@ name: Hanami Drift (Sakura Rally) — Play Store assets
 # swaps its shots into the committed video, keeping every other shot and the screenshots;
 # "full" (a push whose message has [store-full] anywhere, body included, or a manual run) films and
 # cuts everything (~2.5 h). store/demo/ keeps the first (Sakura Rally) take; runs never touch it.
+# A full take uploads its footage (H.264 CRF 12, cues and stills) as the artifact "footage" (14 days);
+# "cut" (a message with [store-cut <run id>]) skips Godot and filming and re-edits that run's
+# footage: screenshots + video in ~10 min.
 
 on:
   push:
@@ -28,6 +31,7 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
   group: sakura-store-${{ github.ref }}
@@ -41,7 +45,7 @@ jobs:
       PROJ: ${{ github.workspace }}/build/sakura-rally
       OUT: ${{ github.workspace }}/out
       STORE: games/sakura-rally/store
-      TAKE: ${{ inputs.take || (contains(github.event.head_commit.message, '[store-full]') && 'full' || 'race') }}
+      TAKE: ${{ inputs.take || (contains(github.event.head_commit.message, '[store-cut ') && 'cut' || (contains(github.event.head_commit.message, '[store-full]') && 'full' || 'race')) }}
     steps:
       - uses: actions/checkout@v4
 
@@ -49,12 +53,14 @@ jobs:
         run: grep -E '^[A-Z_]+=' games/sakura-rally/build.env >> "$GITHUB_ENV"
 
       - name: Cache Godot + Android templates
+        if: env.TAKE != 'cut'
         uses: actions/cache@v4
         with:
           path: ~/godot-dl
           key: godot-${{ env.GODOT_VERSION }}-${{ env.GODOT_FLAVOR }}-android-v1
 
       - name: Install Godot ${{ env.GODOT_VERSION }}
+        if: env.TAKE != 'cut'
         run: |
           set -euo pipefail
           V="${GODOT_VERSION}-${GODOT_FLAVOR}"
@@ -77,6 +83,7 @@ jobs:
           mkdir -p "$PROJ/store" && cp "$STORE/store_reel.gd" "$PROJ/store/"
 
       - name: Cache imported assets
+        if: env.TAKE != 'cut'
         uses: actions/cache/restore@v4
         with:
           path: build/sakura-rally/.godot
@@ -84,6 +91,7 @@ jobs:
           restore-keys: sakura-import-${{ env.GODOT_VERSION }}-${{ env.UPSTREAM_SHA }}-
 
       - name: Import project
+        if: env.TAKE != 'cut'
         run: |
           set -o pipefail
           timeout 2400 godot --headless --path "$PROJ" --import 2>&1 | tee import.log | grep -vE '^\s*$' | tail -20
@@ -98,7 +106,26 @@ jobs:
           python3 -m pip install -q --user pillow numpy scipy soundfile
           ffmpeg -version | head -1
 
+      - name: Footage of an earlier take (cut)
+        if: env.TAKE == 'cut'
+        env:
+          MSG: ${{ github.event.head_commit.message }}
+        run: |
+          RUN=$(printf '%s' "$MSG" | grep -o '\[store-cut [0-9]*\]' | head -1 | tr -dc '0-9')
+          echo "FOOTAGE_RUN=$RUN" >> "$GITHUB_ENV"
+          echo "::notice title=cut::re-editing the footage of run $RUN"
+
+      - name: Download that footage
+        if: env.TAKE == 'cut'
+        uses: actions/download-artifact@v4
+        with:
+          name: footage
+          path: out
+          run-id: ${{ env.FOOTAGE_RUN }}
+          github-token: ${{ github.token }}
+
       - name: Film the game (Movie Maker, 1920x1080, 30 fps)
+        if: env.TAKE != 'cut'
         continue-on-error: true
         run: |
           set -o pipefail
@@ -137,7 +164,9 @@ jobs:
         run: |
           set -o pipefail
           # stream-copy remux: Matroska indexes the MJPEG take, so each shot seeks at once
-          ffmpeg -v error -y -i "$OUT/raw.avi" -c copy "$OUT/raw.mkv" && rm "$OUT/raw.avi"
+          [ -f "$OUT/raw.avi" ] && ffmpeg -v error -y -i "$OUT/raw.avi" -c copy "$OUT/raw.mkv" && rm "$OUT/raw.avi"
+          # a cut re-edits the downloaded H.264 copy of the take
+          [ -f "$OUT/raw.mkv" ] || mv "$OUT/footage.mkv" "$OUT/raw.mkv"
           if [ "$TAKE" = race ]; then
             cp "$STORE"/deliverables/*_store_20s.mp4 "$OUT/base.mp4"
             python3 "$STORE/store_splice.py" "$OUT/base.mp4" "$OUT/raw.mkv" "$OUT/cues.json" "$OUT" "$PROJ" 2>&1 | tee cut.log
@@ -145,6 +174,28 @@ jobs:
             python3 "$STORE/store_cut.py" "$OUT/raw.mkv" "$OUT/cues.json" "$OUT" "$PROJ" 2>&1 | tee cut.log
           fi
           head -1 cut.log | sed 's/^/::notice title=video::/'
+
+      - name: Keep the footage for re-edits (artifact "footage", 14 days)
+        if: always() && env.TAKE == 'full'
+        continue-on-error: true
+        run: |
+          set -e
+          mkdir -p keep
+          ffmpeg -v error -y -i "$OUT/raw.mkv" -c:v libx264 -preset veryfast -crf 12 -pix_fmt yuvj420p -c:a copy keep/footage.mkv
+          cp "$OUT/cues.json" keep/
+          cp -r "$OUT/stills" keep/
+          du -sh keep
+
+      - name: Upload the footage
+        if: always() && env.TAKE == 'full'
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: footage
+          path: keep/
+          retention-days: 14
+          compression-level: 0
+          if-no-files-found: ignore
 
       - name: Commit the assets
         if: always() && github.event_name == 'push'

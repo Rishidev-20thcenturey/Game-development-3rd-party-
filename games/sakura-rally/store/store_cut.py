@@ -38,17 +38,18 @@ TARGET_LUFS = -14.0
 
 # (cue, offset from the cue in beats, length in beats). The loop: the first shot starts LOOP
 # beats into the flyover take, the last shot is the TAIL beats just before it.
-LOOP, TAIL = 6.0, 3
+# LOOP: the flyover's first frame, in beats after its cue: the car's close pass under the logo
+# (screenshot 01 is a still of it, 2 s after the cue) falls inside the opening shot.
+LOOP, TAIL = 2.0, 3
 EDIT = [
-	("flyover", LOOP, 4),  # logo over the blossom flyover
+	("flyover", LOOP, 4),  # logo over the blossom flyover: the car passes close under it
 	("race_intro", 1.0, 3),  # the grid of seven from the intro swoop
 	("racing_1", -2.0, 4),  # countdown, GO on the beat, the launch with HUD + touch controls
-	("race_chase_clean", 0.0, 3),  # right behind a rival
-	("race_00_tracking", 0.5, 2),  # alongside, going for the pass
-	("hanami_smash|hanami_00_pass", -2.0, 3),  # wide through the hay bales
-	("hanami_01_drone", 0.5, 2),  # the valley from above
+	("race_chase_clean", 0.0, 4),  # right behind a rival
+	("race_00_tracking", 0.5, 3),  # alongside, going for the pass
 	("race_01_front", 0.3, 4),  # the overtake in slow motion, from the front
-	("momiji_intro", 0.5, 3),  # Momiji at golden hour
+	("hanami_smash|hanami_00_pass", -2.0, 3),  # sideways past the hay bales
+	("momiji_intro", 0.5, 3),  # Momiji at golden hour (14.4-19.0 s, as in the first take)
 	("momiji_00_drone", 1.0, 2),  # the road through the maples
 	("momiji_02_pass", -3.0, 3),  # slow motion through the gravel hairpin
 	("flyover", LOOP - TAIL, TAIL),  # back to the flyover: the loop point
@@ -57,8 +58,8 @@ EDIT = [
 TEXT = [
 	("logo.png", 0.0, 3.5, False, True),
 	("tagline.png", 0.0, 0.6, False, True),
-	("cap_race.png", 11.2, 15.8, True, True),
-	("cap_drift.png", 16.3, 24.6, True, True),
+	("cap_race.png", 11.2, 17.8, True, True),
+	("cap_drift.png", 18.3, 24.7, True, True),
 	("cap_seasons.png", 25.3, 32.6, True, True),
 	("logo.png", 33.0, 36.0, True, False),
 	("tagline.png", 33.4, 36.0, True, False),

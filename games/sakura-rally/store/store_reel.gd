@@ -106,6 +106,8 @@ func _initialize() -> void:
 
 func _run() -> void:
 	await _until_state(&"MENU", 120.0)
+	if str(opts.get("only", "")) != "race":
+		main.ui.set_ui_visible(false)
 	# the Mobile layer picks phone defaults (Low, fullscreen) on a first launch: film on High,
 	# the game's top setting (what the stills and video show is a real in-game setting)
 	game.set_setting("fullscreen", false)
@@ -123,8 +125,8 @@ func _run() -> void:
 		await _hanami_race()
 		_finish()
 		return
-	# --- the title flyover with no UI: the logo goes over it in the edit (and the loop point)
-	main.ui.set_ui_visible(false)
+	# --- the title flyover with no UI: the logo goes over it in the edit (and the loop point).
+	# The UI went at MENU (see above), so the loop's tail may start up to a second before the cue.
 	await _seconds(1.0)
 	_cue("flyover")
 	await _still("flyover_a", 2.0)
