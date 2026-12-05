@@ -56,20 +56,26 @@ EDIT = [
 	("momiji", "momiji_torii", 0.0, 4),     # the great torii + the stone lanterns
 	("momiji", "momiji_bridge", 0.0, 5),    # the stone bridge, from above
 	("momiji", "momiji_gravel", -2.2, 9),   # the gravel hairpin, slow motion
-	("race", "racemid0_chase", 0.3, 4.5),   # right behind a rival
-	("race", "racemid0_tracking", 0.2, 4.5),  # alongside, going for the pass
-	("race", "racemid0_front", 0.3, 5.5),   # the overtake in slow motion, from the front
-	("race", "racemid0_drone|racemid1_drone", 0.3, 4.5),
+	("@race", "racemid_chase", 0.3, 4.5),   # right behind a rival
+	("@race", "racemid_tracking", 0.2, 4.5),  # alongside, going for the pass
+	("@race", "racemid_front", 0.3, 5.5),   # the overtake in slow motion, from the front
+	("@race", "racemid_drone", 0.3, 4.5),
 	("hanami", "flyover", 6.0, 12),         # back to the flyover: the logo closes the reel
 ]
-# (overlay png, first beat, last beat, fade in?, fade out?)
+# The race windows are picked at cut time: the first window k whose four cues all exist and
+# which carries no "<tag>_flip" cue wins ("@race/racemid_<shot>" placeholders in EDIT expand to
+# "racemid<k>_<shot>"). When no clean window exists the race section is dropped and its beats go
+# to the closing flyover, so the reel still assembles.
+# (overlay png, anchor shot cue [+ @first/@last, default @first], beat offset, length in beats,
+#  fade in?, fade out?)
 TEXT = [
-	("logo.png", 0.0, 5.6, False, True),
-	("tagline.png", 0.7, 5.6, True, True),
-	("cap_seasons.png", 35.5, 42.5, True, True),  # the Momiji transition
-	("cap_race.png", 62.5, 70.0, True, True),     # the race section
-	("logo.png", 81.5, 94.0, True, False),
-	("tagline.png", 82.0, 94.0, True, False),
+	("logo.png", "flyover@first", 0.0, 5.6, False, True),
+	("tagline.png", "flyover@first", 0.7, 5.6, True, True),
+	("cap_drift.png", "hanami_haybale", 0.0, 6.0, True, True),
+	("cap_seasons.png", "momiji_intro", 0.0, 7.0, True, True),
+	("cap_race.png", "racemid_chase", 0.0, 7.5, True, True),
+	("logo.png", "flyover@last", 0.0, 12.5, True, False),
+	("tagline.png", "flyover@last", 0.5, 12.5, True, False),
 ]
 FADE = 0.28
 TAKES = ("hanami", "momiji", "race")
@@ -96,11 +102,41 @@ def load_take(footage_dir: Path, take: str) -> tuple[Path, dict[str, float]]:
 	return mkv, cues
 
 
+def resolve_race(race_cues: dict[str, float]) -> int | None:
+	"""First race window k whose four cues exist and whose take carries no flip cue."""
+	for k in range(4):
+		tags = [f"racemid{k}_{s}" for s in ("chase", "tracking", "front", "drone")]
+		if all(t in race_cues for t in tags) and f"racemid{k}_flip" not in race_cues:
+			return k
+	return None
+
+
+def resolve_edit(takes: dict[str, tuple[Path, dict[str, float]]]) -> tuple[list[tuple], int | None]:
+	"""Expands the @race placeholders; drops the race section if no clean window exists."""
+	_, race_cues = takes["race"]
+	k = resolve_race(race_cues)
+	if k is None:
+		print("no clean race window in the takes — the race section is dropped and its beats go to the closing flyover")
+		dropped = sum(length for take, _, _, length in EDIT if take == "@race")
+		edit = [(take, cue, offset, length) for take, cue, offset, length in EDIT if take != "@race"]
+		last = edit[-1]
+		edit[-1] = (last[0], last[1], last[2], last[3] + dropped)
+		return edit, None
+	print(f"using race window {k} for the race section")
+	edit = []
+	for take, cue, offset, length in EDIT:
+		if take == "@race":
+			edit.append(("race", cue.replace("racemid", f"racemid{k}", 1), offset, length))
+		else:
+			edit.append((take, cue, offset, length))
+	return edit, k
+
+
 def plan(takes: dict[str, tuple[Path, dict[str, float]]]) -> list[dict]:
 	"""Source window (frames) and edit window (frames, beat-aligned) of every shot."""
 	shots = []
 	beat = 0.0
-	for take, names, offset, length in EDIT:
+	for take, names, offset, length in resolve_edit(takes)[0]:
 		_, cues = takes[take]
 		cue = next((c for c in names.split("|") if c in cues), None)
 		if cue is None:
@@ -112,6 +148,33 @@ def plan(takes: dict[str, tuple[Path, dict[str, float]]]) -> list[dict]:
 			"edit0": edit0, "beat0": beat})
 		beat += length
 	return shots
+
+
+def resolve_text(shots: list[dict], seconds: float) -> list[tuple[str, float, float, bool, bool]]:
+	"""Anchors each TEXT entry to its shot; entries whose anchor is missing are dropped."""
+	by_cue: dict[str, list[int]] = {}
+	for i, s in enumerate(shots):
+		by_cue.setdefault(s["cue"], []).append(i)
+	items = []
+	for png, anchor, offset, length, fin, fout in TEXT:
+		pos = "first"
+		if "@" in anchor:
+			cue, pos = anchor.rsplit("@", 1)
+		else:
+			cue = anchor
+		idxs = by_cue.get(cue)
+		if not idxs:
+			# the @race cues were rewritten to racemid<k>_*: match "racemid_chase" ~ "racemid1_chase"
+			pat = re.compile(re.escape(cue).replace("racemid_", r"racemid\d+_", 1))
+			idxs = [i for i, s in enumerate(shots) if pat.fullmatch(s["cue"])]
+		if not idxs:
+			print(f"overlay {png}: anchor {cue!r} not in the edit; skipped")
+			continue
+		i = idxs[-1] if pos == "last" else idxs[0]
+		t0 = (shots[i]["beat0"] + offset) * BEAT
+		t1 = min((shots[i]["beat0"] + offset + length) * BEAT, seconds)
+		items.append((png, t0, t1, fin, fout))
+	return items
 
 
 def game_audio(takes: dict[str, tuple[Path, dict[str, float]]], shots: list[dict], work: Path) -> np.ndarray:
@@ -165,7 +228,8 @@ def loudness(wav: Path) -> float | None:
 
 
 def render(footage: dict[str, Path], shots: list[dict], audio: np.ndarray, overlays: Path,
-		seconds: float, total_frames: int, out: Path, name: str) -> None:
+		seconds: float, total_frames: int, out: Path, name: str,
+		text_items: list[tuple[str, float, float, bool, bool]]) -> None:
 	"""Concatenates the shots, lays the text overlays, muxes the audio, writes the mp4."""
 	work = out / f"mix_{name}.wav"
 	sf.write(work, audio, SR, subtype="FLOAT")
@@ -179,10 +243,9 @@ def render(footage: dict[str, Path], shots: list[dict], audio: np.ndarray, overl
 	n = len(shots)
 	graph.append("".join(f"[v{i}]" for i in range(n)) + f"concat=n={n}:v=1:a=0[base]")
 	last = "base"
-	for k, (png, b0, b1, fin, fout) in enumerate(TEXT):
+	for k, (png, t0, t1, fin, fout) in enumerate(text_items):
 		idx = n + k
 		cmd += ["-loop", "1", "-framerate", str(FPS), "-t", f"{seconds:.6f}", "-i", str(overlays / png)]
-		t0, t1 = b0 * BEAT, min(b1 * BEAT, seconds)
 		f = f"[{idx}:v]format=rgba"
 		if fin:
 			f += f",fade=t=in:st={t0:.3f}:d={FADE}:alpha=1"
@@ -195,7 +258,7 @@ def render(footage: dict[str, Path], shots: list[dict], audio: np.ndarray, overl
 	graph.append(f"[{last}]scale=in_range=full:in_color_matrix=bt601:out_range=limited:out_color_matrix=bt709,"
 			"format=yuv420p,setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709[v]")
 	cmd += ["-i", str(work)]
-	graph.append(f"[{n + len(TEXT)}:a]alimiter=limit=0.891:attack=4:release=60:level=false,aresample={SR}[a]")
+	graph.append(f"[{n + len(text_items)}:a]alimiter=limit=0.891:attack=4:release=60:level=false,aresample={SR}[a]")
 	mp4 = out / name
 	cmd += ["-filter_complex", ";".join(graph), "-map", "[v]", "-map", "[a]",
 			"-c:v", "libx264", "-preset", "slow", "-crf", "18", "-profile:v", "high",
@@ -216,10 +279,11 @@ def main() -> None:  # noqa: C901
 	footage = {t: v[0] for t, v in taken.items()}
 	shots = plan(taken)
 	total_frames = shots[-1]["edit0"] + shots[-1]["frames"]
-	total = total_frames * SAMPLES_PER_FRAME
 	seconds = total_frames / FPS
+	text_items = resolve_text(shots, seconds)
 
 	game = game_audio(taken, shots, out)
+	total = total_frames * SAMPLES_PER_FRAME
 
 	# the music version: drive theme + game SFX (normalised to TARGET_LUFS)
 	mix = game + music_bed(total, music)
@@ -246,7 +310,7 @@ def main() -> None:  # noqa: C901
 		print(f"game SFX {l2:.1f} LUFS -> {TARGET_LUFS:.1f} LUFS")
 
 	for name, audio in (("hanami_drift_reel.mp4", music_mix), ("hanami_drift_reel_nomusic.mp4", game_mix)):
-		render(footage, shots, audio, overlays, seconds, total_frames, out, name)
+		render(footage, shots, audio, overlays, seconds, total_frames, out, name, text_items)
 		p = out / name
 		print(f"{p}: {p.stat().st_size / 1e6:.1f} MB")
 
@@ -262,11 +326,9 @@ def main() -> None:  # noqa: C901
 
 	# one combined cue list for the deliverable, with the edit's timeline
 	combined = []
-	beat = 0.0
-	for (take, names, offset, length), s in zip(EDIT, shots):
-		combined.append({"edit0_s": round(beat * BEAT, 3), "take": take, "cue": s["cue"],
-			"length_beats": length, "src0_s": round(s["src0"] / FPS, 3)})
-		beat += length
+	for s in shots:
+		combined.append({"edit0_s": round(s["beat0"] * BEAT, 3), "take": s["take"], "cue": s["cue"],
+			"length_beats": round(s["frames"] / (BEAT * FPS), 2), "src0_s": round(s["src0"] / FPS, 3)})
 	(out / "reel_cues.json").write_text(json.dumps(combined, indent=1))
 
 	mv = out / "hanami_drift_reel.mp4"

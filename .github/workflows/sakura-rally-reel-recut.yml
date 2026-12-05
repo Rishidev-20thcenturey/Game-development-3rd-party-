@@ -1,0 +1,127 @@
+name: Hanami Drift — vertical reel re-cut (no re-filming)
+
+# Re-cuts the 9:16 reel from the raw takes a filming run already produced, without running Godot.
+# Triggered by a push that changes games/sakura-rally/store/reel_recut.json (the recipe below);
+# the recipe's "run_id" is the filming workflow run whose reel-hanami/reel-momiji/reel-race
+# artifacts to re-use. The full .mp4s are uploaded to the hanami-drift-reel Release as usual; only
+# the small artefacts are committed to games/sakura-rally/store/deliverables/reel/.
+#
+# Use this instead of editing and pushing vertical_cut.py / vertical_assets.py (a push to those
+# paths re-films all three takes).
+
+on:
+  push:
+    branches: [arena/**]
+    paths:
+      - games/sakura-rally/store/reel_recut.json
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: hanami-reel-recut-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  recut:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      PROJ: ${{ github.workspace }}/build/sakura-rally
+      OUT: ${{ github.workspace }}/out
+      STORE: games/sakura-rally/store
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read build.env
+        run: grep -E '^[A-Z_]+=' games/sakura-rally/build.env >> "$GITHUB_ENV"
+      - name: Read the recipe (run_id)
+        id: recipe
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          r = json.load(open("games/sakura-rally/store/reel_recut.json"))
+          assert r.get("run_id"), "reel_recut.json needs a run_id"
+          print(f"run_id={r['run_id']}")
+          print(f"note={r.get('note', '')}")
+          PY
+          echo "::notice title=recipe::run $(python3 -c 'import json;print(json.load(open("games/sakura-rally/store/reel_recut.json"))["run_id"])')"
+      - name: Fetch upstream ${{ env.UPSTREAM_REPO }}@${{ env.UPSTREAM_SHA }} (fonts + drive theme)
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          curl -fsSL "https://codeload.github.com/${UPSTREAM_REPO}/tar.gz/${UPSTREAM_SHA}" | tar xz -C build
+          mv build/sakura-rally-* "$PROJ"
+          rm -rf "$PROJ/docs/renders" "$PROJ/tools/audio/cache"
+          python3 games/sakura-rally/prepare.py "$PROJ"
+      - name: Tools (ffmpeg, Python)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg > /dev/null
+          python3 -m pip install -q --user pillow numpy scipy soundfile
+      - name: Download the three takes from the filming run
+        uses: actions/download-artifact@v4
+        env:
+          RUN_ID: ${{ steps.recipe.outputs.run_id }}
+          GITHUB_TOKEN: ${{ github.token }}
+        with:
+          pattern: reel-*
+          path: ${{ env.OUT }}/footage
+      - name: Arrange the takes
+        run: |
+          set -euo pipefail
+          cd "$OUT/footage"
+          for d in reel-*; do
+            take="${d#reel-}"
+            mkdir -p "$take"
+            mv "$d"/* "$take"/ 2>/dev/null || true
+            rmdir "$d" 2>/dev/null || true
+          done
+          for t in hanami momiji race; do
+            echo "== $t =="; ls -la "$t" || echo "MISSING $t"
+          done
+      - name: Text overlays (9:16)
+        run: python3 "$STORE/vertical_assets.py" "$PROJ" "$OUT"
+      - name: Re-cut the reel (music + no-music)
+        run: |
+          set -o pipefail
+          python3 "$STORE/vertical_cut.py" "$OUT/footage" "$OUT" "$PROJ" 2>&1 | tee cut.log
+          head -3 cut.log | sed 's/^/::notice title=reel::/' || true
+      - name: fps=2 contact sheets of the re-cut
+        if: always()
+        run: |
+          mkdir -p "$OUT/cut_index"
+          if [ -s "$OUT/hanami_drift_reel.mp4" ]; then
+            ffmpeg -v error -y -i "$OUT/hanami_drift_reel.mp4" -vf "fps=2,scale=180:320,tile=8x6" -q:v 5 "$OUT/cut_index/cut_%02d.jpg" || true
+          fi
+      - name: Upload the reels to the Release (never git)
+        env:
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release upload hanami-drift-reel --clobber "$OUT/hanami_drift_reel.mp4" "$OUT/hanami_drift_reel_nomusic.mp4"
+          echo "::notice title=release::hanami_drift_reel.mp4 + hanami_drift_reel_nomusic.mp4 re-uploaded to hanami-drift-reel"
+      - name: Commit the re-cut artefacts
+        run: |
+          set -euo pipefail
+          D="$STORE/deliverables/reel"
+          rm -rf "$D/reel_cut_index"
+          mkdir -p "$D/reel_cut_index"
+          cp "$OUT/cut_index/"*.jpg "$D/reel_cut_index/" 2>/dev/null || true
+          cp "$OUT/sheet.jpg" "$D/sheet.jpg" 2>/dev/null || true
+          cp "$OUT/reel_cues.json" "$D/reel_cues.json" 2>/dev/null || true
+          cp cut.log "$D/cut.log" 2>/dev/null || true
+          ffmpeg -v error -y -i "$OUT/hanami_drift_reel.mp4" -vf "scale=480:854" -c:v libx264 -preset slow \
+            -b:v 640k -maxrate 700k -bufsize 1400k -c:a aac -b:a 48k -ac 1 -movflags +faststart "$D/reel_preview.mp4"
+          if [ "$(stat -c%s "$D/reel_preview.mp4")" -ge 5242880 ]; then
+            ffmpeg -v error -y -i "$OUT/hanami_drift_reel.mp4" -vf "scale=480:854" -c:v libx264 -preset slow \
+              -b:v 430k -maxrate 500k -bufsize 1000k -c:a aac -b:a 48k -ac 1 -movflags +faststart "$D/reel_preview.mp4"
+          fi
+          echo "preview: $(du -h "$D/reel_preview.mp4" | cut -f1)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A "$D"
+          git diff --cached --quiet && { echo "nothing to commit"; exit 0; }
+          git commit -m "Hanami Drift: vertical reel re-cut artefacts [skip ci]"
+          for i in 1 2 3; do git pull --rebase -q && git push && break; sleep 5; done

@@ -21,8 +21,8 @@ extends SceneTree
 ## The player's car is driven by upstream's Autopilot (showoff): a plain RaceBot parked in 1st
 ## gear, which rolled the car and filmed nothing. Rivals are RaceDirector + RaceBotPlus as usual.
 ## Stretches the edit never uses are fast-forwarded (no rendering, game time x FF_SCALE) and are
-## skipped by the cut. A car stuck at < 5 km/h or a rolled car is put back on the road during the
-## fast-forwards (`car.reset_to_track()`), so a stuck time trial still reaches its cuts.
+## skipped by the cut. No mid-wait car rescue: a track teleport in a timed mode returns the car to
+## its last checkpoint with zero velocity, which starved the fast-forward of progress entirely.
 ##
 ## Cues (footage seconds) go to <footage>/cues.json; the cut reads them. The HUD stays hidden for
 ## the whole reel (a vertical social cut, not a gameplay capture).
@@ -514,56 +514,35 @@ func _seconds(s: float) -> void:
 	await create_timer(s, true, false, true).timeout
 
 
-## Returns once the car reaches a lap progress; rescues a stuck or rolled car on the way (and
-## past the wait, so the next one starts clean anyway).
+## Returns once the car reaches a lap progress (at once when the car is gone).
+## No rescue: a fast-forward that teleports the car back to its last checkpoint zeroes its
+## velocity and starves it of progress forever (the 2244-reset starvation this fixes).
 func _until_progress(car: Car, progress: float, tag: String) -> void:
 	var track: Track = main.map.track
 	var hint := -1
 	var start := Engine.get_process_frames()
 	var ms0 := Time.get_ticks_msec()
-	var stuck := 0.0
 	var p := 0.0
 	while is_instance_valid(car):
 		hint = track.nearest(car.global_position, hint)
 		p = track.progress_of(hint, car.global_position)
 		if p >= progress and p < progress + 250.0:
 			return
-		stuck = _stuck_time(car, stuck)
 		if _expired(start, ms0, 400.0):
 			print("TIMEOUT waiting for progress %.0f (at %.0f)" % [progress, p])
 			return
 		await process_frame
 
 
-## Waits until `cond` holds (footage time), rescuing a stuck or rolled car on the way.
+## Waits until `cond` holds (footage time). No rescue: see _until_progress.
 func _until_rescue(car: Car, cond: Callable, timeout: float, tag: String) -> void:
 	var start := Engine.get_process_frames()
 	var ms0 := Time.get_ticks_msec()
-	var stuck := 0.0
 	while not cond.call():
 		if _expired(start, ms0, timeout):
 			print("TIMEOUT waiting for %s" % tag)
 			return
-		stuck = _stuck_time(car, stuck)
 		await process_frame
-
-
-## A car under 5 km/h or past lying on its side for 2.5 s of game time is put back on the road.
-func _stuck_time(car: Car, accum: float) -> float:
-	if not is_instance_valid(car):
-		return 0.0
-	var upright: bool = car.global_basis.y.dot(Vector3.UP) > 0.4
-	var moving: bool = car.speed_kmh >= 5.0
-	if upright and moving:
-		return 0.0
-	var dt: float = root.get_process_delta_time() * Engine.time_scale
-	accum += dt
-	if accum > 2.5:
-		print("REEL car stuck or rolled (%.0f km/h, upright %s): resetting to the track" % [car.speed_kmh, upright])
-		car.reset_to_track()
-		_cue("reset", car)
-		return 0.0
-	return accum
 
 
 ## Waits until `cond` holds, at most `timeout` seconds of footage (no rescue; the caller decides).
