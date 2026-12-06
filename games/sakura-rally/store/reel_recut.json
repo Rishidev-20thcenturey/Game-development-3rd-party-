@@ -1,5 +1,5 @@
 {
-  "note": "v2.1 cut: momiji_intro trimmed to the swoop only (the 46-frame pre-launch hold is gone); beats moved into village/torii/front. hanami = fresh re-film of run 47585366312 (mapdrone 300-400 m, Ken Burns); momiji + race from run 47552740870. [no-release] until the frame check passes.",
+  "note": "v2.2 recipe: same verified v2.1 cut (frame audit passed: 0 frozen runs, 57.4 s, 14 shots) - this run publishes the full-size reels to the hanami-drift-reel Release (no [no-release] marker). hanami = fresh re-film of run 47585366312 (mapdrone 300-400 m); momiji + race from run 47552740870.",
   "run_id": 47585366312,
   "takes": {
     "momiji": 47552740870,
