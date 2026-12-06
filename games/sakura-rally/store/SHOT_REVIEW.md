@@ -23,3 +23,22 @@ Race kept from run 47552740870 (`[race-keep]`); hanami+momiji re-filmed with the
 
 Audit (cv2, all 1566 frames of preview): **0 black/white runs · 0 frozen runs · 10 benign cut-boundary steps** · luma 89–178.
 Race re-film (option B from owner decision) is still **queued as a later swap-in** — the race block currently = approved trim.
+
+## Pass 5 — track keeper (re-film hanami + momiji; race kept from run 47552740870), 2026-12-06
+
+Filmed under the new track keeper (mobile/race/track_keeper.gd — soft ease inside the road, hard
+clamp at the edge; `TrackKeeper.reel_mode` puts the rivals under it too when filming). Shipped
+race untouched. Cut windows unchanged; cues re-measured from the fresh takes (footage progressed
+faster: haybale src 59.5→50.8, shrine src 37.0→35.0 — audit confirms every window still lands).
+
+| Shot | Cut @ | src | Lands on | Verdict |
+|---|---|---|---|---|
+| 16.6–18.5 | haybale | 50.83 | car sideways at the hay-bale chevron, smoke behind, ON tarmac, crowd | ✅ best version so far |
+| 24.3–26.3 | shrine | 34.97 | aerial: car drifts with smoke under the HANAMI DRIFT gantry | ✅ |
+| 29.4–32.6 | village | 11.37 | driving tail: car along the autumn road past lantern strings/house | ✅ |
+| 33.0–37.8 | torii | 15.33 | now the car DRIFTING past the chevron corner (on tarmac) — was "far-off car" | ✅ drift |
+| 37.8–42.4 | momiji bridge | 22.17 | **car drifting with smoke, fully ON the stone bridge deck** | ✅ the shot we never got |
+| 42.4– | closing flyover | — | logo hold | ✅ |
+
+Audit: 1584 frames, luma 88.6/143.6/178, 0 black/white/frozen, 9 boundary steps (cuts).
+52.80 s, 13 shots, music gain +4.6 dB. Release re-clobbered 08:40Z (133.76 / 133.74 MB).
