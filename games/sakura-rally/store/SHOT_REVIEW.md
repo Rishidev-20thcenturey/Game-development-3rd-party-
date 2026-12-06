@@ -1,51 +1,25 @@
-# Hanami Drift — rebuild shot-by-shot review sheet
+# Hanami Drift — rebuild shot-by-shot review sheet (current state)
 
-**Do not upload anything to Release `hanami-drift-reel` without explicit owner approval.**
-Branch: `arena/33a238f7-game-development-3rd-party` · Rebuild commit: `d479e99` (pushed 2026-12-06)
-CI run filming hanami+momiji: `47599747045` (race NOT re-filmed — kept from run `47552740870` via `[race-keep]`)
+Branch `arena/33a238f7-game-development-3rd-party` · rebuilt cut `bb405a5`+CI(`bee31ce`) from run **47611748026** · 13 shots · 90.5 beats ≈ **52.2 s** / 1566 f @30fps · 1080×1920 9:16
+Race kept from run 47552740870 (`[race-keep]`); hanami+momiji re-filmed with the bale fix. **Nothing published — Release upload only on explicit owner OK.**
 
-## Running order (13 shots, 90.5 beats ≈ 52.2 s @ 104 BPM, 9:16 1080×1920 @30fps) — race drone dropped, front trimmed (owner decision 2026-12-06)
+## Running order + verdicts (owner review)
 
-| # | Edit in | Beats | Take · cue (offset) | Overlay | Watch for |
-|---|---------|-------|---------------------|---------|-----------|
-| 1 | 0.00 s | 7.0 | hanami · flyover (0.0) | logo.png 0–5.6b, tagline 0.7b–5.6b | opening hook; lap readable |
-| 2 | ~4.04 | 4.5 | race · racemid_chase (+0.3) | cap_race 0–11.0b (starts here) | wheel-to-wheel from the grid, no flip |
-| 3 | ~6.63 | 4.5 | race · racemid_tracking (+0.2) | (cap_race) | alongside bottle rocket energy |
-| 4 | ~9.23 | 3.5 | race · racemid_front (+0.3) | (cap_race) | gantry charge in slow-mo; trimmed BEFORE the launch wheelie (src ~9.8) and the off-track excursion (src ~12); keeps the 3-car frame |
-| 6 | ~15.58 | 8.0 | hanami · hanami_torii (0.0) | — | Senbon-torii tunnel pass |
-| 7 | ~20.19 | 4.5 | hanami · hanami_haybale (0.0) | cap_drift 0–4.5b | bale carve end-to-end slow-mo (newly re-directed); **verify window vs FF gap — stale check flagged it (src 59.67–62.26 s)** |
-| 8 | ~22.79 | 10.0 | hanami · mapdrone (+0.5) | — | whole map from air, Ken Burns zoom |
-| 9 | ~28.56 | 7.0 | hanami · hanami_bridge (0.0) | — | vermilion bridge from above |
-| 10 | ~32.60 | 5.5 | momiji · momiji_intro (+0.3) | cap_seasons 0–5.5b | golden-hour swoop only (no static gantry hold) |
-| 11 | ~35.77 | 6.0 | momiji · momiji_village (0.0) | — | village from above |
-| 12 | ~39.23 | 9.0 | momiji · momiji_torii (0.0) | — | great torii + stone lanterns, car far off |
-| 13 | ~44.42 | 8.0 | momiji · momiji_bridge (0.0) | — | stone bridge from above |
-| 13 | ~44.71 | 13.0 | hanami · flyover (0.0) | logo 0–12.5b, tagline 0.5–12.5b | loop point = shot 1, seamless |
+| # | Edit in | Beats | Take · cue | Content | Audit |
+|---|---------|-------|------------|---------|-------|
+| 1 | 0.00 s | 7.0 | hanami · flyover | intro lap + HANAMI DRIFT logo/tagline | ✅ keep |
+| 2 | 4.04 | 4.5 | race · chase | wheel-to-wheel off the grid, orange rival "Ren Takeda", on track | ✅ keep (owner) |
+| 3 | 6.63 | 4.5 | race · tracking | side pass at HANAMI DRIFT WORKS garage, smoke, pit wall — weakest "race" shot, no rival in frame | owner kept for now |
+| 4 | 9.23 | 3.5 | race · front | gantry charge slow-mo, white car + 2 rivals (Aki Fujim/Mei Sakamoto) — trimmed before wheelie + grass excursion | ✅ keep (owner-approved trim) |
+| 5 | 11.25 | 8.0 | hanami · torii | blossom road, car far away — NOT the torii tunnel (owner: keep for now, swap later if disliked) | owner kept |
+| 6 | 15.87 | 4.5 | hanami · haybale | **THE CARVE — now live footage: sideways past bales + spectators, slow-mo end to end** (re-directed: record from p=648, crest 692/9 m, release past ~722) | ✅ re-filmed & verified |
+| 7 | 18.47 | 10.0 | hanami · mapdrone | whole-map aerial, river + blossom drifts, Ken Burns zoom | ✅ keep |
+| 8 | 24.23 | 7.0 | hanami · bridge | **vermilion bridge + river, car crossing, umbrellas below — now anchored at the span** (approach 1700, 7 s hold) | ✅ re-filmed & verified |
+| 9 | 28.27 | 5.5 | momiji · intro | letterboxed overhead gantry, SPRING TO AUTUMN cap (game's baked cinematic) | ✅ owner kept |
+| 10 | 31.43 | 6.0 | momiji · village | golden-hour aerial, house + lantern strings, car on road | ✅ owner kept |
+| 11 | 34.90 | 9.0 | momiji · torii | sunset roadside, car far off — NOT the great torii (owner: keep for now) | owner kept |
+| 12 | 40.10 | 8.0 | momiji · bridge | autumn canopy aerial — NOT the stone bridge (owner: keep for now) | owner kept |
+| 13 | 44.70 | 13.0 | hanami · flyover | loop back to shot 1, full-lap car + torii + logo | ✅ keep |
 
-Times are approximate until the fresh `cues_*.json` from run 47599747045 lands; hanami cues all shift (hay-bale slow-mo adds footage time).
-
-## How shots are reviewed
-
-Artefacts the CI commits to this branch on a good cut (`deliverables/reel/`):
-- `sheet.jpg` — one frame per shot
-- `reel_sheet.jpg` / `reel_cut_index/cut_XX.jpg` — 2 fps contact sheets (8×6 tiles)
-- `reel_cues.json` — the actual per-shot table (edit0_s, src0_s, length_beats)
-- `cues_{hanami,momiji,race}.json`, `cut.log` (incl. any FF-gap warnings)
-- `reel_preview.mp4` — full watchable cut (≤5 MB, 480×854)
-
-Review flow: owner approves/swaps **shot by shot**; bad shots are fixed, film re-cut, then the whole film is re-audited (cv2: 0 black/white, 0 frozen >12 f, loop close) before any Release upload (only on explicit approval).
-
-## How to fix a bad shot (cheapest first)
-
-1. **Bad frame window / too long / too short** → edit `EDIT` offset/length in `vertical_cut.py`; re-run via `[recut-only]` (no re-filming, ~4 min).
-2. **Wrong take content entirely** → swap the cue window to another usable cue in the same take; `[recut-only]`.
-3. **Take itself bad** → re-film just that world (`[reel-hanami <run>]` / `[reel-momiji <run>]` style markers in `sakura-rally-reel.yml`), then re-cut.
-4. **Director-level motion wrong** → edit `vertical_reel.gd` and re-film that take (that's why the bale shot needed a re-film).
-
-## Pending
-
-- [ ] Run `47599747045` finishes (hanami + momiji); CI commits fresh artefacts to branch
-- [ ] Re-verify ALL source windows vs the NEW FF-gap table (esp. haybale); fix offsets if needed
-- [ ] `cut.log` must show no unresolved FF-gap warnings; audit: 0 black/white, 0 frozen, loop seam OK, 50–60 s
-- [ ] Present shots one by one to owner; swap as requested
-- [ ] Final: only owner-approved upload to Release `hanami-drift-reel`
+Audit (cv2, all 1566 frames of preview): **0 black/white runs · 0 frozen runs · 9 benign cut-boundary steps** · luma 89–178.
+Race re-film (option B from owner decision) is still **queued as a later swap-in** — the race block currently = approved trim.
