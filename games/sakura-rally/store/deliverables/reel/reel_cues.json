@@ -52,42 +52,42 @@
   "edit0_s": 24.231,
   "take": "hanami",
   "cue": "hanami_shrine",
-  "length_beats": 6.99,
-  "src0_s": 37.0
+  "length_beats": 3.52,
+  "src0_s": 36.3
  },
  {
-  "edit0_s": 28.27,
+  "edit0_s": 26.25,
   "take": "momiji",
   "cue": "momiji_intro",
   "length_beats": 5.49,
   "src0_s": 1.533
  },
  {
-  "edit0_s": 31.443,
+  "edit0_s": 29.423,
   "take": "momiji",
   "cue": "momiji_village",
   "length_beats": 5.49,
   "src0_s": 11.367
  },
  {
-  "edit0_s": 34.616,
+  "edit0_s": 32.596,
   "take": "momiji",
   "cue": "momiji_torii",
   "length_beats": 9.01,
   "src0_s": 15.533
  },
  {
-  "edit0_s": 39.808,
+  "edit0_s": 37.789,
   "take": "momiji",
   "cue": "momiji_bridge",
-  "length_beats": 8.03,
+  "length_beats": 7.97,
   "src0_s": 22.267
  },
  {
-  "edit0_s": 44.424,
+  "edit0_s": 42.404,
   "take": "hanami",
   "cue": "flyover",
-  "length_beats": 17.97,
+  "length_beats": 18.03,
   "src0_s": 1.6
  }
 ]
