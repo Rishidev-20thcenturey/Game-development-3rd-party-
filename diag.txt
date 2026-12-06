@@ -1,0 +1,26 @@
+== gh version
+gh version 2.106.0 (2026-11-25)
+https://github.com/cli/cli/releases/tag/v2.106.0
+== attempt 1: gh release download
+GH_OK
+== attempt 2: api + curl
+ID=836367197
+  % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
+                                 Dload  Upload  Total   Spent   Left   Speed
+  0      0   0      0   0      0      0      0                              0  0      0   0      0   0      0      0      0                              0  0      0   0      0   0      0      0      0                              0
+  0      0   0      0   0      0      0      0                              0100 51.62M 100 51.62M   0      0 74.94M      0                              0100 51.62M 100 51.62M   0      0 74.93M      0                              0100 51.62M 100 51.62M   0      0 74.92M      0                              0
+CURL_OK
+total 52912
+drwxr-xr-x 8 runner runner     4096 Dec  6 16:10 .
+drwxr-xr-x 3 runner runner     4096 Dec  6 16:10 ..
+drwxr-xr-x 7 runner runner     4096 Dec  6 16:10 .git
+drwxr-xr-x 3 runner runner     4096 Dec  6 16:10 .github
+-rw-r--r-- 1 runner runner       60 Dec  6 16:10 .gitignore
+-rw-r--r-- 1 runner runner     2847 Dec  6 16:10 README.md
+-rw-r--r-- 1 runner runner 54135718 Dec  6 16:10 demo_store.mp4
+-rw-r--r-- 1 runner runner      885 Dec  6 16:10 diag.txt
+drwxr-xr-x 2 runner runner     4096 Dec  6 16:10 docs
+drwxr-xr-x 2 runner runner     4096 Dec  6 16:10 downloads
+drwxr-xr-x 4 runner runner     4096 Dec  6 16:10 games
+drwxr-xr-x 3 runner runner     4096 Dec  6 16:10 tools
+54135718
