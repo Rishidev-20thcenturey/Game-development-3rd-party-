@@ -1,8 +1,7 @@
 {
-  "note": "v2.2 recipe: same verified v2.1 cut (frame audit passed: 0 frozen runs, 57.4 s, 14 shots) - this run publishes the full-size reels to the hanami-drift-reel Release (no [no-release] marker). hanami = fresh re-film of run 47585366312 (mapdrone 300-400 m); momiji + race from run 47552740870.",
-  "run_id": 47585366312,
+  "note": "Rebuild publish: 13 shots / 52.2 s (90.5 beats) - trimmed race block (chase/tracking/front only, gantry charge), re-filmed hay-bale carve (live footage end to end: record p=648, crest 692/9 m, release past ~722) and vermilion bridge anchored at the span's entry (approach 1700 m, 7 s hold - the crossing is recorded). Publish for owner review: hanami + momiji from run 47611748026, race from the kept take run 47552740870.",
+  "run_id": 47611748026,
   "takes": {
-    "momiji": 47552740870,
     "race": 47552740870
   }
 }
