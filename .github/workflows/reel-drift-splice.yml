@@ -1,0 +1,69 @@
+name: Reel — drift demo splice (one-off)
+
+# Replaces the haybale shot in the published 9:16 reel (15.866 s → 18.462 s, see reel_cues.json)
+# with the "DRIFT EVERY CORNER" cut from the original 20 s store demo
+# (hanami_drift_store_20s.mp4, Release hanami-drift-media) — the side-slide through the bales and
+# the start of the aerial, at original speed. The 16:9 demo is fitted to 9:16 with a blurred,
+# dimmed fill (strip at y=300, above the reel's own "DRIFT EVERY CORNER" card); the demo's audio
+# is discarded — the reel's own audio track rides through untouched.
+# Publishes both deliverables to the hanami-drift-reel Release (clobber).
+
+on:
+  push:
+    branches: [arena/**]
+    paths:
+      - .github/workflows/reel-drift-splice.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: reel-drift-splice-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  splice:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download the 20 s demo and the published reels
+        run: |
+          set -euo pipefail
+          gh release download hanami-drift-media -R "$GITHUB_REPOSITORY" -p hanami_drift_store_20s.mp4
+          gh release download hanami-drift-reel -R "$GITHUB_REPOSITORY" -p hanami_drift_reel.mp4 -p hanami_drift_reel_nomusic.mp4
+          ls -la
+          ffprobe -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate,nb_frames -of default=noprint_wrappers=1 hanami_drift_store_20s.mp4
+      - name: Splice the drift cut scene into the reel
+        run: |
+          set -euo pipefail
+          for REEL in hanami_drift_reel.mp4 hanami_drift_reel_nomusic.mp4; do
+            echo "== $REEL"
+            ffmpeg -y -v warning -stats \
+              -i "$REEL" \
+              -ss 9.0 -t 2.6 -i hanami_drift_store_20s.mp4 \
+              -filter_complex "
+                [1:v]split=2[bg][fg];
+                [bg]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=25,eq=brightness=-0.18[bg];
+                [fg]scale=1080:-2,fps=30[fg];
+                [bg][fg]overlay=0:300[spliced];
+                [0:v]trim=start=0:end=15.866,setpts=PTS-STARTPTS[v0];
+                [0:v]trim=start=18.462,setpts=PTS-STARTPTS[v2];
+                [v0][spliced][v2]concat=n=3:v=1:a=0[outv]
+              " \
+              -map "[outv]" -map 0:a -c:a copy \
+              -c:v libx264 -crf 16 -preset slow -pix_fmt yuv420p -movflags +faststart \
+              "out_$REEL"
+            ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "out_$REEL"
+            ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "$REEL"
+          done
+      - name: Publish to the Release (clobber)
+        run: |
+          set -euo pipefail
+          gh release upload hanami-drift-reel -R "$GITHUB_REPOSITORY" --clobber \
+            out_hanami_drift_reel.mp4#hanami_drift_reel.mp4 \
+            out_hanami_drift_reel_nomusic.mp4#hanami_drift_reel_nomusic.mp4
+          gh release view hanami-drift-reel -R "$GITHUB_REPOSITORY" --json assets --jq '[.assets[]|{name,size,updatedAt}]'
