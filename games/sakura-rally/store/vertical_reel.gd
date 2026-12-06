@@ -67,8 +67,16 @@ const MOMIJI_CUTS := [
 	[1010.0, "roadside", 1.0, 1074.0, true], ## gravel hairpin C06 (prog 1074)
 ]
 ## demo.gd's designed run wide into the round hay bales at Hanami's tarmac hairpin.
-## Crest AT the bales (692), wide release past them (ends ~722) — the car stays 6-9 m out across the whole bale zone (690..705) instead of being released back onto the line exactly where the bales stand.
-const HANAMI_SWERVE := [692.0, 34.0, 4.0, 9.0]
+## Crest AT the bales (692), wide release past them (ends ~726) — the car stays 6-9 m out across the whole bale zone (690..705) instead of being released back onto the line exactly where the bales stand.
+## Sharpened (was [692, 34, 4, 9]) and with a handbrake kick through the carve, so the rear steps
+## out and the car is sideways at the bales — a real drift, not a wide-line sweep.
+const HANAMI_SWERVE := [691.0, 21.0, 3.0, 9.5]
+## Handbrake kick window (fractions of the swerve bump): step the rear out on turn-in, hold it
+## through the apex, release as the car carves. Engages only below KICK_SPEED_MAX m/s so a fast
+## approach never kicks (it falls back to the sharpened line alone).
+const KICK_AT := -0.45
+const KICK_RELEASE := 0.12
+const KICK_SPEED_MAX := 26.0
 
 var opts := {"footage": "/tmp/sakura_reel"}
 var main: Node
@@ -451,13 +459,24 @@ func _swerve(car: Car, s: Array) -> void:
 	var amount: float = s[3]
 	await _until_progress(car, peak - half - lead, "swerve")
 	var hint := -1
+	var kicked := false
+	var released := false
 	while is_instance_valid(ap):
 		hint = track.nearest(car.global_position, hint)
 		var x := (track.progress_of(hint, car.global_position) + lead - peak) / half
 		if x >= 1.0:
 			break
+		if not kicked and x > KICK_AT:
+			if car.linear_velocity.length() < KICK_SPEED_MAX:
+				Input.action_press(&"handbrake")
+				kicked = true
+		if kicked and not released and x > KICK_RELEASE:
+			Input.action_release(&"handbrake")
+			released = true
 		ap.lateral_offset = amount * 0.5 * (1.0 + cos(PI * clampf(x, -1.0, 1.0)))
 		await physics_frame
+	if not released:
+		Input.action_release(&"handbrake")
 	if is_instance_valid(ap):
 		ap.lateral_offset = 0.0
 
