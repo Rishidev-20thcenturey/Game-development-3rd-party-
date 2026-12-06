@@ -65,10 +65,12 @@ jobs:
           test -s demo_store.mp4 && test -s hanami_drift_reel.mp4 && test -s hanami_drift_reel_nomusic.mp4
       - name: Splice the drift cut scene into the reel
         run: |
-          set -euo pipefail
+          set -uo pipefail
+          ok=1
+          : > splice.log
           for REEL in hanami_drift_reel.mp4 hanami_drift_reel_nomusic.mp4; do
-            echo "== $REEL"
-            ffmpeg -y -v warning -stats \
+            echo "== $REEL" | tee -a splice.log
+            if ! ffmpeg -y -v info \
               -i "$REEL" \
               -ss 9.0 -t 2.6 -i demo_store.mp4 \
               -filter_complex "
@@ -82,10 +84,21 @@ jobs:
               " \
               -map "[outv]" -map 0:a -c:a copy \
               -c:v libx264 -crf 16 -preset slow -pix_fmt yuv420p -movflags +faststart \
-              "out_$REEL"
-            ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "out_$REEL"
-            ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "$REEL"
+              "out_$REEL" 2>&1 | tee -a splice.log; then
+              echo "SPLICE FAIL for $REEL" | tee -a splice.log
+              ok=0
+            fi
+            ffprobe -v error -show_entries format=duration,size,bit_rate -of default=noprint_wrappers=1 "out_$REEL" 2>&1 | tee -a splice.log || ok=0
           done
+          exit $([ "$ok" = "1" ] && echo 0 || echo 1)
+      - name: Commit splice log
+        if: always()
+        run: |
+          git config user.email "ci@hanami-drift.local"
+          git config user.name "reel-splice-diag"
+          git add splice.log
+          git commit -m "reel-splice: splice log [skip ci]" || true
+          git push origin HEAD:${GITHUB_REF_NAME} || true
       - name: Publish to the Release (clobber)
         run: |
           set -euo pipefail
