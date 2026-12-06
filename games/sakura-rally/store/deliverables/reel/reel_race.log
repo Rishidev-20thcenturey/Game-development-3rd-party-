@@ -17,11 +17,11 @@ CUE   15.267 racemid0_end
 CUE   15.267 ff_on
 TIMEOUT waiting for racemid1
 REEL no clean race moment for window 1
-TIMEOUT waiting for racemid2
-REEL no clean race moment for window 2
-CUE  255.333 ff_off
-CUE  255.333 race_end
-CUE  255.333 end
-REEL done: 255.3 s of footage, 20 cues
-WARNING: 74 ObjectDB instances were leaked at exit (run with `--verbose` for details).
-ERROR: 22 resources still in use at exit (run with --verbose for details).
+CUE  247.133 finished_1
+REEL the race ended before window 2
+CUE  247.133 ff_off
+CUE  247.133 race_end
+CUE  247.133 end
+REEL done: 247.1 s of footage, 21 cues
+WARNING: 77 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+ERROR: 27 resources still in use at exit (run with --verbose for details).
