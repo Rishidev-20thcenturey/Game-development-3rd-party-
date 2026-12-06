@@ -12,7 +12,7 @@ one CI job each), each with its Movie Maker file and cues.json:
 
 The edit (EDIT below, seconds land on the drive theme's 104 BPM grid, beat 0.577 s) — the
 "final boss" running order the owner asked for: intro (the car's lap, logo) -> the race launch
-(chase, alongside, a slow-motion overtake, a drone) -> the spring tour (Senbon-torii tunnel, the
+(chase, alongside, the gantry charge in slow motion) -> the spring tour (Senbon-torii tunnel, the
 hay-bale carve end to end in slow motion, the whole-map drone, the vermilion bridge) -> the
 autumn tour (the golden-hour swoop, the village, the great torii, the stone bridge) -> back into
 the opening flyover: the loop point. Every source window sits inside the rendered stretch of its
@@ -51,8 +51,7 @@ EDIT = [
 	("hanami", "flyover", 0.0, 7.0),          # the intro: the menu car's lap, logo over it
 	("@race", "racemid_chase", 0.3, 4.5),     # the race launch: right behind a rival
 	("@race", "racemid_tracking", 0.2, 4.5),  # alongside, going for the pass
-	("@race", "racemid_front", 0.3, 7.0),     # the overtake in slow motion, from the front
-	("@race", "racemid_drone", 0.3, 4.0),     # the launch window from above
+	("@race", "racemid_front", 0.3, 3.5),     # the gantry charge in slow motion (trimmed before the wheelie + the off-track excursion)
 	("hanami", "hanami_torii", 0.0, 8.0),     # through the Senbon-torii tunnel
 	("hanami", "hanami_haybale", 0.0, 4.5),   # the bale carve, end to end in slow motion
 	("hanami", "mapdrone", 0.5, 10.0),        # the whole map from the air (Ken Burns)
@@ -61,7 +60,7 @@ EDIT = [
 	("momiji", "momiji_village", 0.0, 6.0),   # the village, from above
 	("momiji", "momiji_torii", 0.0, 9.0),     # the great torii + the stone lanterns, the car far off
 	("momiji", "momiji_bridge", 0.0, 8.0),    # the stone bridge, from above
-	("hanami", "flyover", 0.0, 11.0),         # back into the opening shot: the loop point
+	("hanami", "flyover", 0.0, 13.0),         # back into the opening shot: the loop point
 ]
 # Every source window sits inside the rendered (non-fast-forwarded) stretch of its take — the
 # haybale shot used to open ~1 s inside a fast-forward (a frozen frame) and the momiji gravel
@@ -80,7 +79,7 @@ SHOT_VF = {
 TEXT = [
 	("logo.png", "flyover@first", 0.0, 5.6, False, True),
 	("tagline.png", "flyover@first", 0.7, 5.6, True, True),
-	("cap_race.png", "racemid_chase", 0.0, 11.0, True, True),
+	("cap_race.png", "racemid_chase", 0.0, 12.5, True, True),
 	("cap_drift.png", "hanami_haybale", 0.0, 4.5, True, True),
 	("cap_seasons.png", "momiji_intro", 0.0, 5.5, True, True),
 	("logo.png", "flyover@last", 0.0, 10.5, True, False),

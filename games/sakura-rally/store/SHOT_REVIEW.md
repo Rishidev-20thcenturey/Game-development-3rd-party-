@@ -4,15 +4,14 @@
 Branch: `arena/33a238f7-game-development-3rd-party` · Rebuild commit: `d479e99` (pushed 2026-12-06)
 CI run filming hanami+momiji: `47599747045` (race NOT re-filmed — kept from run `47552740870` via `[race-keep]`)
 
-## Running order (14 shots, 96.0 beats ≈ 55.4 s @ 104 BPM, 9:16 1080×1920 @30fps)
+## Running order (13 shots, 90.5 beats ≈ 52.2 s @ 104 BPM, 9:16 1080×1920 @30fps) — race drone dropped, front trimmed (owner decision 2026-12-06)
 
 | # | Edit in | Beats | Take · cue (offset) | Overlay | Watch for |
 |---|---------|-------|---------------------|---------|-----------|
 | 1 | 0.00 s | 7.0 | hanami · flyover (0.0) | logo.png 0–5.6b, tagline 0.7b–5.6b | opening hook; lap readable |
 | 2 | ~4.04 | 4.5 | race · racemid_chase (+0.3) | cap_race 0–11.0b (starts here) | wheel-to-wheel from the grid, no flip |
 | 3 | ~6.63 | 4.5 | race · racemid_tracking (+0.2) | (cap_race) | alongside bottle rocket energy |
-| 4 | ~9.23 | 7.0 | race · racemid_front (+0.3) | (cap_race) | slow-mo overtake, front angle |
-| 5 | ~13.27 | 4.0 | race · racemid_drone (+0.3) | — | launch from above |
+| 4 | ~9.23 | 3.5 | race · racemid_front (+0.3) | (cap_race) | gantry charge in slow-mo; trimmed BEFORE the launch wheelie (src ~9.8) and the off-track excursion (src ~12); keeps the 3-car frame |
 | 6 | ~15.58 | 8.0 | hanami · hanami_torii (0.0) | — | Senbon-torii tunnel pass |
 | 7 | ~20.19 | 4.5 | hanami · hanami_haybale (0.0) | cap_drift 0–4.5b | bale carve end-to-end slow-mo (newly re-directed); **verify window vs FF gap — stale check flagged it (src 59.67–62.26 s)** |
 | 8 | ~22.79 | 10.0 | hanami · mapdrone (+0.5) | — | whole map from air, Ken Burns zoom |
@@ -21,7 +20,7 @@ CI run filming hanami+momiji: `47599747045` (race NOT re-filmed — kept from ru
 | 11 | ~35.77 | 6.0 | momiji · momiji_village (0.0) | — | village from above |
 | 12 | ~39.23 | 9.0 | momiji · momiji_torii (0.0) | — | great torii + stone lanterns, car far off |
 | 13 | ~44.42 | 8.0 | momiji · momiji_bridge (0.0) | — | stone bridge from above |
-| 14 | ~49.04 | 11.0 | hanami · flyover (0.0) | logo 0–10.5b, tagline 0.5–10.5b | loop point = shot 1, seamless |
+| 13 | ~44.71 | 13.0 | hanami · flyover (0.0) | logo 0–12.5b, tagline 0.5–12.5b | loop point = shot 1, seamless |
 
 Times are approximate until the fresh `cues_*.json` from run 47599747045 lands; hanami cues all shift (hay-bale slow-mo adds footage time).
 
