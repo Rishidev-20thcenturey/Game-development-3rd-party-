@@ -30,24 +30,34 @@ jobs:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v4
-      - name: Download the 20 s demo and the published reels (diag)
+      - name: Download the 20 s demo and the published reels
         run: |
-          set +e
-          {
-            echo "== gh version"; gh --version
-            echo "== attempt 1: gh release download"
-            gh release download hanami-drift-media -R "$GITHUB_REPOSITORY" -p hanami_drift_store_20s.mp4 && echo GH_OK || echo "GH_FAIL rc=$?"
-            mv hanami_drift_store_20s.mp4 demo_store.mp4 2>/dev/null
-            echo "== attempt 2: api + curl"
-            ID=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/hanami-drift-media" --jq '.assets[] | select(.name=="hanami_drift_store_20s.mp4") | .id') && echo "ID=$ID" || echo "API_FAIL rc=$?"
-            if [ -n "$ID" ]; then
-              curl -fL --retry 2 -o demo_store.mp4 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/octet-stream" "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/assets/$ID" && echo CURL_OK || echo "CURL_FAIL rc=$?"
+          set -uo pipefail
+          fetch_release_asset() { # <release tag> <asset name> <output>
+            local tag="$1" name="$2" out="$3" ok=0
+            if gh release download "$tag" -R "$GITHUB_REPOSITORY" -p "$name" -O "$out"; then ok=1; fi
+            if [ "$ok" != "1" ]; then
+              echo "gh download failed for $name — falling back to the API route"
+              local id
+              id=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" --jq ".assets[] | select(.name==\"$name\") | .id")
+              curl -fL --retry 3 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/octet-stream" \
+                "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/assets/$id" -o "$out" && ok=1
             fi
+            echo "fetch $name -> $out rc=$ok bytes=$(stat -c%s "$out" 2>/dev/null || echo 0)"
+            [ "$ok" = "1" ]
+          }
+          {
+            fetch_release_asset hanami-drift-media hanami_drift_store_20s.mp4 demo_store.mp4
+            fetch_release_asset hanami-drift-reel hanami_drift_reel.mp4 hanami_drift_reel.mp4
+            fetch_release_asset hanami-drift-reel hanami_drift_reel_nomusic.mp4 hanami_drift_reel_nomusic.mp4
             ls -la
-            stat -c%s demo_store.mp4 2>/dev/null || echo NO_FILE
+            test "$(stat -c%s demo_store.mp4)" -gt 40000000
+            test "$(stat -c%s hanami_drift_reel.mp4)" -gt 100000000
+            test "$(stat -c%s hanami_drift_reel_nomusic.mp4)" -gt 100000000
+            ffprobe -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate -of default=noprint_wrappers=1 demo_store.mp4
           } > diag.txt 2>&1
           cat diag.txt
-          exit 0
+          test -s demo_store.mp4 && test -s hanami_drift_reel.mp4 && test -s hanami_drift_reel_nomusic.mp4
       - name: Commit the diagnostic log
         if: always()
         run: |
