@@ -78,8 +78,9 @@ jobs:
                 [bg]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=25,eq=brightness=-0.18[bg];
                 [fg]scale=1080:-2,fps=30[fg];
                 [bg][fg]overlay=0:300[spliced];
-                [0:v]trim=start=0:end=15.866,setpts=PTS-STARTPTS[v0];
-                [0:v]trim=start=18.462,setpts=PTS-STARTPTS[v2];
+                [spliced]setsar=1[spliced];
+                [0:v]trim=start=0:end=15.866,setpts=PTS-STARTPTS,setsar=1[v0];
+                [0:v]trim=start=18.462,setpts=PTS-STARTPTS,setsar=1[v2];
                 [v0][spliced][v2]concat=n=3:v=1:a=0[outv]
               " \
               -map "[outv]" -map 0:a -c:a copy \
