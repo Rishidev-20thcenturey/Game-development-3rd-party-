@@ -58,3 +58,34 @@ recut recipe with per-take run ids (reel link unchanged).
 
 Side-by-side frame diff vs pass 5: 1.7 → 19.1 /255 through the apex — the footage is otherwise identical.
 Audit: 52.80 s, 13 shots, music +4.6 dB; luma/cut checks clean; 9 boundary steps. Release re-clobbered (pass 6).
+
+## Pass 7 — the 20 s store demo's DRIFT EVERY CORNER cut scene, spliced on the drift beat, 2026-12-06
+
+Owner after pass 6 (still unimpressed): "still same … we really need a good drift or u can add the 20sc reel
+drift cut scene on the drift scene yah that's it yoo". This swaps the haybale shot (15.866 → 18.462 s,
+reel_cues.json slot) for the DRIFT EVERY CORNER cut scene from hanami_drift_store_20s.mp4 (Release
+hanami-drift-media): demo source **10.6 → 13.2 s** — turn-in, slide build, sideways with the smoke plume.
+16:9 fitted to 1080×1920 with a blurred, dimmed fill (strip at y=300); demo audio discarded — the reel's
+own audio rides through untouched. Everything outside the swap window is bit-for-bit the pass-6 timeline.
+
+- First window 9.0 → 11.6 s spent the beat on the SPRING TO AUTUMN aerial (caught via check frames) — re-done.
+- First publish wrote the spliced files as new assets `out_*.mp4` (the `#` after the file path sets the label,
+  not the name) — stray assets deleted, workflow now renames before `gh release upload --clobber`; re-published.
+- concat SAR mismatch fixed with `setsar=1` on all concat inputs (reel SAR 10240:10239 vs demo SAR 1:1).
+- Release-asset CDN unreachable from the sandbox; CI downloads fine (gh release download, with an
+  api.github.com octet-stream fallback). Check frames + demo contact sheet committed under
+  `games/sakura-rally/store/splice_review/` (frame_15.4…frame_18.0.jpg show the reel: spring shot → the
+  spliced drift: turn-in → slide → plume, DRIFT EVERY CORNER card up throughout).
+- reel-splice-frames commits are CI noise by design (ignored via [skip ci]).
+
+Duration unchanged: 52.80 s, music +4.6 dB. Release `hanami-drift-reel` re-clobbered 2026-12-06T16:36Z:
+`hanami_drift_reel.mp4` 152,332,127 B · `hanami_drift_reel_nomusic.mp4` 152,467,586 B.
+
+| Check frame | Lands on |
+|---|---|
+| 16.0 s | demo 10.7: nose-in turn, small dust, card up |
+| 17.0 s | demo 11.7: swing-out, car coming sideways |
+| 17.5 s | demo 12.2: deep slide, smoke building behind |
+| 18.0 s | demo 12.7: nearly sideways + heavy plume — holds to 18.4 |
+
+Owner review pending.
