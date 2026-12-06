@@ -1,5 +1,5 @@
 {
-  "note": "Owner review pass 3: EDIT-only re-cut. (1) vermilion-bridge slot swapped to the Senbon-torii aerial (hanami_shrine window src ~37-41: gate push-in, car approaching and passing under it) — the bridge approach removed per owner; (2) village shot swapped to the driving tail (momiji_village offset 4.3 b, src ~11.4-14.6, ends 0.4 s clear of the FF stretch) — car drives the village curve; (3) race block unchanged. hanami + momiji from run 47611748026, race from kept take run 47552740870. Publish for owner review.",
+  "note": "Owner review pass 4: EDIT-only fix on pass 3 — the shrine window actually contains ~1 s of car drifting with smoke under the gantry then the car PARKING at the stall tent (verified in cut frames). Trimmed to the drift pass only (offset 1.8 b, src ~36.3-38.3, 3.5 beats); the parked-car tail is cut. Pass-3 village swap verified good (car driving + drifting with smoke). race unchanged. hanami+momiji from run 47611748026, race from kept take run 47552740870. Publish for owner review.",
   "run_id": 47611748026,
   "takes": {
     "race": 47552740870

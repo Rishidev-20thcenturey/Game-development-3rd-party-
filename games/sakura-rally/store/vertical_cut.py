@@ -55,7 +55,7 @@ EDIT = [
 	("hanami", "flyover", 4.0, 8.0),          # the vermilion torii pass (recorded src ~3.9-8.5: the car before the red gate, mountains behind) - swapped for the torii-less blossom road (owner call 2026-12-06)
 	("hanami", "hanami_haybale", 0.0, 4.5),   # the bale carve, end to end in slow motion
 	("hanami", "mapdrone", 0.5, 10.0),        # the whole map from the air (Ken Burns)
-	("hanami", "hanami_shrine", 3.0, 7.0),    # the Senbon-torii aerial: push-in on the vermilion gate as the car approaches and passes under it (src ~37-41; verified clean, 1.2 s clear of the FF stretch at 42.267) - swapped for the bridge approach (owner call 2026-12-06)
+	("hanami", "hanami_shrine", 1.8, 3.5),    # the shrine drift pass: the car sideways with smoke under the gantry, crowd watching (src ~36.3-38.3) - the parked-at-the-stall tail is cut (owner call 2026-12-06)
 	("momiji", "momiji_intro", 0.3, 5.5),     # Momiji Valley at golden hour, the swoop only
 	("momiji", "momiji_village", 4.3, 5.5),   # the village, from above - the driving tail (src ~11.4-14.6): the car takes the village curve past the umbrellas/stalls - swapped for the parked-car opening (owner call 2026-12-06)
 	("momiji", "momiji_torii", 0.0, 9.0),     # the great torii + the stone lanterns, the car far off
