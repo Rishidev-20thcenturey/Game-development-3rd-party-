@@ -63,7 +63,8 @@ const MOMIJI_CUTS := [
 	[1010.0, "roadside", 1.0, 1074.0, true], ## gravel hairpin C06 (prog 1074)
 ]
 ## demo.gd's designed run wide into the round hay bales at Hanami's tarmac hairpin.
-const HANAMI_SWERVE := [672.0, 30.0, 4.0, 6.5]
+## Crest AT the bales (692), wide release past them (ends ~722) — the car stays 6-9 m out across the whole bale zone (690..705) instead of being released back onto the line exactly where the bales stand.
+const HANAMI_SWERVE := [692.0, 34.0, 4.0, 9.0]
 
 var opts := {"footage": "/tmp/sakura_reel"}
 var main: Node
@@ -170,24 +171,28 @@ func _hanami() -> void:
 	_cue("hanami_torii", car)
 	await _seconds(6.5)
 	# tarmac hairpin: the hay bales, sideways, in slow motion — the WHOLE pass from just before
-	# the bales, not only the closest approach (a 1.5 s clip reads as a stutter at 30 fps)
+	# the bales, not only the closest approach. Recording starts BEFORE the swerve engages so
+	# the carve itself is what lands on tape (the old order recorded only the release, which is
+	# how the pass was lost: the watchdog fast-forwarded a beached car past the bales).
 	_ff(true)
-	await _until_progress(car, HANAMI_SWERVE[0] - HANAMI_SWERVE[1] - HANAMI_SWERVE[2] + 20.0, "approach_hay")
-	_swerve(car, HANAMI_SWERVE)
+	await _until_progress(car, 648.0, "approach_hay")
+	_slowmo(SLOWMO, 0.4)
 	_ff(false)
-	_slowmo(SLOWMO, 0.4) # the carve through the bales happens in slow motion, end to end
+	_swerve(car, HANAMI_SWERVE)
 	_cine_roadside(car, HANAMI_CUTS[2][2], HANAMI_CUTS[2][3])
 	_cue("hanami_haybale", car)
-	_watch_pass(car, "hanami_haybale", 680.8, false)
+	await _until_progress(car, 724.0, "hanami_haybale_pass")
+	_cue("hanami_haybale_pass", car)
 	_slowmo(1.0, 0.6)
 	await _seconds(0.5)
-	# the vermilion bridge from the air (prog 1709..1785)
+	# the vermilion bridge from the air (prog 1709..1785) — car is held ~at the span's entry so
+	# the crossing itself is what the drone records
 	_ff(true)
-	await _until_progress(car, 1655.0, "approach_bridge")
+	await _until_progress(car, 1700.0, "approach_bridge")
 	_ff(false)
 	_cine("drone", 1.0)
 	_cue("hanami_bridge", car)
-	await _seconds(6.0)
+	await _seconds(7.0)
 	# gravel hairpins: the drift towards the camera (prog 1869..2551)
 	_ff(true)
 	await _until_progress(car, 2235.0, "approach_gravel")
