@@ -48,13 +48,14 @@ jobs:
           } > diag.txt 2>&1
           cat diag.txt
           exit 0
-      - name: Upload the diagnostic log
+      - name: Commit the diagnostic log
         if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: reel-splice-diag
-          path: diag.txt
-          retention-days: 3
+        run: |
+          git config user.email "ci@hanami-drift.local"
+          git config user.name "reel-splice-diag"
+          git add diag.txt
+          git commit -m "reel-splice: download diagnostic [skip ci]" || true
+          git push origin HEAD:${GITHUB_REF_NAME} || true
       - name: Splice the drift cut scene into the reel
         run: |
           set -euo pipefail
