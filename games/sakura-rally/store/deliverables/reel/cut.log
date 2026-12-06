@@ -1,20 +1,20 @@
 no clean race window: window 0 carries a flip cue (launch wheelie) and is used anyway
 using race window 0 for the race section
-game SFX -23.5 LUFS -> -14.0 LUFS
-/home/runner/work/Game-development-3rd-party-/Game-development-3rd-party-/out/hanami_drift_reel.mp4: 145.5 MB
-/home/runner/work/Game-development-3rd-party-/Game-development-3rd-party-/out/hanami_drift_reel_nomusic.mp4: 145.8 MB
-hanami_drift_reel.mp4: 57.40 s, 14 shots, music gain +4.4 dB, 145.5 MB / no-music 145.8 MB
+game SFX -23.6 LUFS -> -14.0 LUFS
+/home/runner/work/Game-development-3rd-party-/Game-development-3rd-party-/out/hanami_drift_reel.mp4: 145.6 MB
+/home/runner/work/Game-development-3rd-party-/Game-development-3rd-party-/out/hanami_drift_reel_nomusic.mp4: 146.2 MB
+hanami_drift_reel.mp4: 57.40 s, 14 shots, music gain +4.4 dB, 145.6 MB / no-music 146.2 MB
     0.00s  beat   0.0  hanami flyover                src    1.60s
     5.77s  beat  10.0  hanami hanami_shrine          src   35.50s
     8.67s  beat  15.0  hanami hanami_torii           src   45.27s
    13.27s  beat  23.0  hanami mapdrone               src   15.93s
    18.47s  beat  32.0  hanami hanami_bridge          src  108.80s
    22.50s  beat  39.0  momiji momiji_intro           src    1.53s
-   27.70s  beat  48.0  momiji momiji_village         src    8.90s
-   31.17s  beat  54.0  momiji momiji_torii           src   15.53s
-   35.20s  beat  61.0  momiji momiji_bridge          src   22.27s
-   38.67s  beat  67.0  race   racemid0_chase         src    5.43s
-   42.10s  beat  73.0  race   racemid0_tracking      src    6.93s
-   45.57s  beat  79.0  race   racemid0_front         src    9.40s
+   25.97s  beat  45.0  momiji momiji_village         src    8.90s
+   30.00s  beat  52.0  momiji momiji_torii           src   15.53s
+   34.60s  beat  60.0  momiji momiji_bridge          src   22.27s
+   38.07s  beat  66.0  race   racemid0_chase         src    5.43s
+   41.53s  beat  72.0  race   racemid0_tracking      src    6.93s
+   45.00s  beat  78.0  race   racemid0_front         src    9.40s
    49.60s  beat  86.0  race   racemid0_drone         src   12.63s
    52.20s  beat  90.5  hanami flyover                src    1.60s
