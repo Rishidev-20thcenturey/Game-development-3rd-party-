@@ -45,33 +45,41 @@ TARGET_LUFS = -14.0
 
 # (source, cue(s), offset from the cue in beats, length in beats)
 EDIT = [
-	("hanami", "flyover", 0.0, 6),          # logo over the blossom flyover
-	("hanami", "hanami_shrine", 0.4, 4),    # the start village from above
-	("hanami", "hanami_torii", 0.0, 5),     # through the Senbon-torii tunnel
-	("hanami", "hanami_haybale", -1.5, 7),  # sideways past the hay bales, slow motion
-	("hanami", "mapdrone", 0.5, 8),         # the whole map from the air
-	("hanami", "hanami_bridge", 0.0, 5),    # the vermilion bridge from above
-	("momiji", "momiji_intro", 0.3, 5),     # Momiji Valley at golden hour
-	("momiji", "momiji_village", 0.0, 4),   # the village, from above
-	("momiji", "momiji_torii", 0.0, 4),     # the great torii + the stone lanterns
-	("momiji", "momiji_bridge", 0.0, 5),    # the stone bridge, from above
-	("momiji", "momiji_gravel", -2.2, 9),   # the gravel hairpin, slow motion
-	("@race", "racemid_chase", 0.3, 4.5),   # right behind a rival
+	("hanami", "flyover", 0.0, 8.0),          # logo over the blossom flyover
+	("hanami", "hanami_shrine", 0.4, 6.0),    # the start village from above
+	("hanami", "hanami_torii", 0.0, 6.0),     # through the Senbon-torii tunnel
+	("hanami", "hanami_haybale", 0.0, 2.5),   # sideways past the hay bales, slow motion
+	("hanami", "mapdrone", 0.5, 8.0),         # the whole map from the air
+	("hanami", "hanami_bridge", 0.0, 6.0),    # the vermilion bridge from above
+	("momiji", "momiji_intro", 0.3, 7.0),     # Momiji Valley at golden hour
+	("momiji", "momiji_village", 0.0, 5.0),   # the village, from above
+	("momiji", "momiji_torii", 0.0, 5.0),     # the great torii + the stone lanterns
+	("momiji", "momiji_bridge", 0.0, 6.0),    # the stone bridge, from above
+	("momiji", "momiji_gravel", 0.0, 6.5),    # the gravel hairpin, slow motion
+	("@race", "racemid_chase", 0.3, 4.5),     # right behind a rival
 	("@race", "racemid_tracking", 0.2, 4.5),  # alongside, going for the pass
-	("@race", "racemid_front", 0.3, 5.5),   # the overtake in slow motion, from the front
+	("@race", "racemid_front", 0.3, 5.5),     # the overtake in slow motion, from the front
 	("@race", "racemid_drone", 0.3, 4.5),
-	("hanami", "flyover", 6.0, 12),         # back to the flyover: the logo closes the reel
+	("hanami", "flyover", 6.0, 18.0),         # back to the flyover: the logo closes the reel
 ]
+# Every source window sits inside the rendered (non-fast-forwarded) stretch of its take — the
+# haybale shot used to open ~1 s inside a fast-forward (a frozen frame) and the momiji gravel
+# shot opened ~1.3 s inside one, which read as the reel stalling mid-shot.
 # The race windows are picked at cut time: the first window k whose four cues all exist and
-# which carries no "<tag>_flip" cue wins ("@race/racemid_<shot>" placeholders in EDIT expand to
-# "racemid<k>_<shot>"). When no clean window exists the race section is dropped and its beats go
-# to the closing flyover, so the reel still assembles.
+# which carries no "<tag>_flip" cue wins; when none is clean, the first complete window is used
+# anyway (its flip cue is a full-throttle launch wheelie, not a roll).
+# (source, cue, length in beats) -> extra filter appended AFTER the scale (Ken Burns drift for
+# shots that need to feel alive). Zoom starts at 1.0 and eases to ~1.15 across the shot.
+SHOT_VF = {
+	("hanami", "mapdrone"): "zoompan=z='min(zoom+0.0012,1.15)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:fps=30",
+}
+
 # (overlay png, anchor shot cue [+ @first/@last, default @first], beat offset, length in beats,
 #  fade in?, fade out?)
 TEXT = [
 	("logo.png", "flyover@first", 0.0, 5.6, False, True),
 	("tagline.png", "flyover@first", 0.7, 5.6, True, True),
-	("cap_drift.png", "hanami_haybale", 0.0, 6.0, True, True),
+	("cap_drift.png", "hanami_haybale", 0.0, 2.5, True, True),
 	("cap_seasons.png", "momiji_intro", 0.0, 7.0, True, True),
 	("cap_race.png", "racemid_chase", 0.0, 7.5, True, True),
 	("logo.png", "flyover@last", 0.0, 12.5, True, False),
@@ -104,10 +112,16 @@ def load_take(footage_dir: Path, take: str) -> tuple[Path, dict[str, float]]:
 
 
 def resolve_race(race_cues: dict[str, float]) -> int | None:
-	"""First race window k whose four cues exist and whose take carries no flip cue."""
+	"""First window k whose four cues exist: clean (no flip cue) wins; otherwise the first
+	complete window anyway — its flip cue is a full-throttle launch wheelie, not a roll."""
 	for k in range(4):
 		tags = [f"racemid{k}_{s}" for s in ("chase", "tracking", "front", "drone")]
 		if all(t in race_cues for t in tags) and f"racemid{k}_flip" not in race_cues:
+			return k
+	for k in range(4):
+		tags = [f"racemid{k}_{s}" for s in ("chase", "tracking", "front", "drone")]
+		if all(t in race_cues for t in tags):
+			print(f"no clean race window: window {k} carries a flip cue (launch wheelie) and is used anyway")
 			return k
 	return None
 
@@ -237,10 +251,11 @@ def render(footage: dict[str, Path], shots: list[dict], audio: np.ndarray, overl
 	cmd = ["ffmpeg", "-v", "error", "-y"]
 	graph = []
 	for i, s in enumerate(shots):
+		vf_extra = SHOT_VF.get((s["take"], s["cue"]), "")
 		cmd += ["-ss", f"{max(s['src0'] - 0.25, 0) / FPS:.6f}", "-t", f"{(s['frames'] + 2) / FPS:.6f}",
 				"-i", str(footage[s["take"]])]
 		graph.append(f"[{i}:v]fps={FPS},trim=end_frame={s['frames']},setpts=PTS-STARTPTS,"
-				f"scale={W}:{H}:flags=lanczos,setsar=1[v{i}]")
+				f"scale={W}:{H}:flags=lanczos,setsar=1{',' + vf_extra if vf_extra else ''}[v{i}]")
 	n = len(shots)
 	graph.append("".join(f"[v{i}]" for i in range(n)) + f"concat=n={n}:v=1:a=0[base]")
 	last = "base"

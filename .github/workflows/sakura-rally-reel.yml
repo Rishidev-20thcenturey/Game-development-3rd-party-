@@ -12,8 +12,9 @@ name: Hanami Drift — vertical reel (9:16, 1080x1920)
 # A push whose message contains [reel-race <run id>] re-films ONLY the race take and reuses the
 # hanami/momiji artifacts of that earlier run (use it when the hanami/momiji takes are good and
 # only the race needs another go): hanami/momiji skip, the race films, and the cut job joins the
-# reused hanami/momiji takes with the fresh race take. Bare pushes (no marker) film all three
-# takes, as before.
+# reused hanami/momiji takes with the fresh race take. [reel-hanami <run id>] does the opposite:
+# hanami re-films and the momiji/race takes are reused from that run. Bare pushes (no marker)
+# film all three takes, as before.
 #
 # Triggered by pushes to arena/** that change the reel files (the paths below are the gate; the
 # deliverables commit never re-triggers it). Three filming jobs run in parallel; the cut job then
@@ -158,8 +159,8 @@ jobs:
           if-no-files-found: ignore
 
   momiji:
-    # [reel-race <run id>] in the commit message: this take is reused from that run, so skip
-    if: github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[reel-race')
+    # [reel-race <run id>] / [reel-hanami <run id>] in the commit message: this take is reused from that run, so skip
+    if: github.event_name == 'workflow_dispatch' || (!contains(github.event.head_commit.message, '[reel-race') && !contains(github.event.head_commit.message, '[reel-hanami'))
     runs-on: ubuntu-latest
     timeout-minutes: 320
     env:
@@ -271,6 +272,8 @@ jobs:
           if-no-files-found: ignore
 
   race:
+    # [reel-hanami <run id>] in the commit message: this take is reused from that run, so skip
+    if: github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[reel-hanami')
     runs-on: ubuntu-latest
     timeout-minutes: 320
     env:
@@ -408,39 +411,64 @@ jobs:
           sudo apt-get install -y -qq ffmpeg > /dev/null
           python3 -m pip install -q --user pillow numpy scipy soundfile
           ffmpeg -version | head -1
-      - name: Source run id (race-only re-film)
+      - name: Source run id (take-only re-films)
         id: src
         env:
           MSG: ${{ github.event.head_commit.message }}
         run: |
           set -euo pipefail
-          RUN=$(printf '%s' "$MSG" | grep -oE '\[reel-race [0-9]+\]' | head -1 | tr -dc '0-9' || true)
-          echo "run_id=$RUN" >> "$GITHUB_OUTPUT"
-          if [ -n "$RUN" ]; then echo "::notice title=reel-race::reusing the hanami/momiji takes of run $RUN"; fi
+          RACE_RUN=$(printf '%s' "$MSG" | grep -oE '\[reel-race [0-9]+\]' | head -1 | tr -dc '0-9' || true)
+          HANAMI_RUN=$(printf '%s' "$MSG" | grep -oE '\[reel-hanami [0-9]+\]' | head -1 | tr -dc '0-9' || true)
+          echo "race_run=$RACE_RUN" >> "$GITHUB_OUTPUT"
+          echo "hanami_run=$HANAMI_RUN" >> "$GITHUB_OUTPUT"
+          if [ -n "$RACE_RUN" ]; then echo "::notice title=reel-race::reusing the hanami/momiji takes of run $RACE_RUN"; fi
+          if [ -n "$HANAMI_RUN" ]; then echo "::notice title=reel-hanami::reusing the momiji/race takes of run $HANAMI_RUN"; fi
       - name: Download hanami from the source run (race-only re-film)
-        if: steps.src.outputs.run_id != ''
+        if: steps.src.outputs.race_run != ''
         uses: actions/download-artifact@v4
         with:
           name: reel-hanami
           path: ${{ env.OUT }}/footage/reel-hanami
-          run-id: ${{ steps.src.outputs.run_id }}
+          run-id: ${{ steps.src.outputs.race_run }}
           github-token: ${{ github.token }}
       - name: Download momiji from the source run (race-only re-film)
-        if: steps.src.outputs.run_id != ''
+        if: steps.src.outputs.race_run != ''
         uses: actions/download-artifact@v4
         with:
           name: reel-momiji
           path: ${{ env.OUT }}/footage/reel-momiji
-          run-id: ${{ steps.src.outputs.run_id }}
+          run-id: ${{ steps.src.outputs.race_run }}
           github-token: ${{ github.token }}
       - name: Download the race take (race-only re-film)
-        if: steps.src.outputs.run_id != ''
+        if: steps.src.outputs.race_run != ''
         uses: actions/download-artifact@v4
         with:
           name: reel-race
           path: ${{ env.OUT }}/footage/reel-race
+      - name: Download hanami from this run (hanami-only re-film)
+        if: steps.src.outputs.hanami_run != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: reel-hanami
+          path: ${{ env.OUT }}/footage/reel-hanami
+      - name: Download momiji from the source run (hanami-only re-film)
+        if: steps.src.outputs.hanami_run != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: reel-momiji
+          path: ${{ env.OUT }}/footage/reel-momiji
+          run-id: ${{ steps.src.outputs.hanami_run }}
+          github-token: ${{ github.token }}
+      - name: Download race from the source run (hanami-only re-film)
+        if: steps.src.outputs.hanami_run != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: reel-race
+          path: ${{ env.OUT }}/footage/reel-race
+          run-id: ${{ steps.src.outputs.hanami_run }}
+          github-token: ${{ github.token }}
       - name: Download the three takes (full run)
-        if: steps.src.outputs.run_id == ''
+        if: steps.src.outputs.race_run == '' && steps.src.outputs.hanami_run == ''
         uses: actions/download-artifact@v4
         with:
           pattern: reel-*
@@ -483,13 +511,26 @@ jobs:
         env:
           GH_REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
+          MSG: ${{ github.event.head_commit.message }}
         run: |
-          if [ -s "$OUT/hanami_drift_reel.mp4" ] && [ -s "$OUT/hanami_drift_reel_nomusic.mp4" ]; then
+          if printf '%s' "$MSG" | grep -q '\[no-release\]'; then
+            echo "::notice title=release::[no-release] in the commit message — keeping the full-size reels as the reel-final artifact for review; not touching the Release"
+          elif [ -s "$OUT/hanami_drift_reel.mp4" ] && [ -s "$OUT/hanami_drift_reel_nomusic.mp4" ]; then
             gh release upload hanami-drift-reel --clobber "$OUT/hanami_drift_reel.mp4" "$OUT/hanami_drift_reel_nomusic.mp4"
             echo "::notice title=release::hanami_drift_reel.mp4 + hanami_drift_reel_nomusic.mp4 uploaded to hanami-drift-reel"
           else
             echo "::warning::reel(s) missing — not uploading to the release"
           fi
+      - name: Stage the full-size reels as an artifact (only with [no-release])
+        if: always() && contains(github.event.head_commit.message, '[no-release]')
+        uses: actions/upload-artifact@v4
+        with:
+          name: reel-final
+          path: |
+            ${{ env.OUT }}/hanami_drift_reel.mp4
+            ${{ env.OUT }}/hanami_drift_reel_nomusic.mp4
+          retention-days: 14
+          if-no-files-found: ignore
       - name: Commit the small review artefacts (reels themselves are NOT committed)
         if: always()
         run: |

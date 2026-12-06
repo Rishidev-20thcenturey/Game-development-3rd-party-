@@ -34,9 +34,11 @@ const FF_SCALE := 8.0
 const SLOWMO := 0.3
 const CINE_FOV := 72.0 ## 9:16 is narrow horizontally: widen the lens past the 55-60 the shots pick
 const MAP_DRONE_S := 10.0 ## the whole-map shot (the cut uses ~5 s of it)
-## high enough to clear the valley-edge ridges (terrain aabbs reach ~283 m)
-const MAP_DRONE_ALT_MIN := 380.0
-const MAP_DRONE_ALT_MAX := 520.0
+## lower than the first pass (380-520 m read as too high from above the valley); still above
+## the ~283 m ridge line at the valley edges, and the orbit is pulled inside it so the frame
+## keeps the valley's detail instead of a postage-stamp map
+const MAP_DRONE_ALT_MIN := 300.0
+const MAP_DRONE_ALT_MAX := 400.0
 const MAP_DRONE_FAR := 6000.0
 const MAP_DRONE_FOV := 74.0
 const MAP_DRONE_VIS := 1200.0 ## trees/buildings stop culling this far out for the drone
@@ -451,7 +453,7 @@ func _map_drone() -> void:
 			aabb = aabb.expand(p)
 	var center := aabb.get_center()
 	var span := maxf(aabb.size.x, aabb.size.z)
-	var radius := clampf(span * 0.5, 350.0, 700.0)
+	var radius := clampf(span * 0.38, 250.0, 500.0)
 	var alt := clampf(span * 0.62, MAP_DRONE_ALT_MIN, MAP_DRONE_ALT_MAX)
 	_lift_visibility(main, MAP_DRONE_VIS)
 	var cam := Camera3D.new()
@@ -463,7 +465,7 @@ func _map_drone() -> void:
 	cam.make_current()
 	_cue("mapdrone")
 	var a0 := 0.7
-	var a1 := a0 + 0.55 # a slow sweep, never a full orbit
+	var a1 := a0 + 0.9 # a wide, fast sweep: the frame must visibly travel, never linger
 	var t := 0.0
 	while t < MAP_DRONE_S:
 		var d: float = root.get_process_delta_time() / maxf(Engine.time_scale, 0.001)
