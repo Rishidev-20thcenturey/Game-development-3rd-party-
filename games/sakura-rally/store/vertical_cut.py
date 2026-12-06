@@ -12,7 +12,7 @@ one CI job each), each with its Movie Maker file and cues.json:
 
 The edit (EDIT below, seconds land on the drive theme's 104 BPM grid, beat 0.577 s) — the
 "final boss" running order the owner asked for: intro (the car's lap, logo) -> the race launch
-(chase, alongside, the gantry charge in slow motion) -> the spring tour (Senbon-torii tunnel, the
+(chase, alongside, the gantry charge in slow motion) -> the spring tour (the vermilion torii pass, the
 hay-bale carve end to end in slow motion, the whole-map drone, the vermilion bridge) -> the
 autumn tour (the golden-hour swoop, the village, the great torii, the stone bridge) -> back into
 the opening flyover: the loop point. Every source window sits inside the rendered stretch of its
@@ -52,15 +52,15 @@ EDIT = [
 	("@race", "racemid_chase", 0.3, 4.5),     # the race launch: right behind a rival
 	("@race", "racemid_tracking", 0.2, 4.5),  # alongside, going for the pass
 	("@race", "racemid_front", 0.3, 3.5),     # the gantry charge in slow motion (trimmed before the wheelie + the off-track excursion)
-	("hanami", "hanami_torii", 0.0, 8.0),     # through the Senbon-torii tunnel
+	("hanami", "flyover", 4.0, 8.0),          # the vermilion torii pass (recorded src ~3.9-8.5: the car before the red gate, mountains behind) - swapped for the torii-less blossom road (owner call 2026-12-06)
 	("hanami", "hanami_haybale", 0.0, 4.5),   # the bale carve, end to end in slow motion
 	("hanami", "mapdrone", 0.5, 10.0),        # the whole map from the air (Ken Burns)
-	("hanami", "hanami_bridge", 0.0, 7.0),    # the vermilion bridge from above
+	("hanami", "hanami_bridge", 0.0, 2.0),    # the vermilion bridge: the approach only - after src ~117 the car leaves the road beside the span (car on grass, bridge out of frame); trimmed to the bridge window (owner call 2026-12-06)
 	("momiji", "momiji_intro", 0.3, 5.5),     # Momiji Valley at golden hour, the swoop only
 	("momiji", "momiji_village", 0.0, 6.0),   # the village, from above
 	("momiji", "momiji_torii", 0.0, 9.0),     # the great torii + the stone lanterns, the car far off
 	("momiji", "momiji_bridge", 0.0, 8.0),    # the stone bridge, from above
-	("hanami", "flyover", 0.0, 13.0),         # back into the opening shot: the loop point
+	("hanami", "flyover", 0.0, 18.0),         # back into the opening shot: the loop point (extended by the beats the bridge trim freed)
 ]
 # Every source window sits inside the rendered (non-fast-forwarded) stretch of its take — the
 # haybale shot used to open ~1 s inside a fast-forward (a frozen frame) and the momiji gravel
