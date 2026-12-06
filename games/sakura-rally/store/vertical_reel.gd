@@ -21,6 +21,8 @@ extends SceneTree
 ##
 ## The player's car is driven by upstream's Autopilot (showoff): a plain RaceBot parked in 1st
 ## gear, which rolled the car and filmed nothing. Rivals are RaceDirector + RaceBotPlus as usual.
+## Every AI car (ours and the rivals) drives under a track keeper (mobile/race/track_keeper.gd):
+## soft ease inside the road, hard clamp at the edge — no AI car is ever in the grass.
 ## Stretches the edit never uses are fast-forwarded (no rendering, game time x FF_SCALE) and are
 ## skipped by the cut. No mid-wait car rescue: a track teleport in a timed mode returns the car to
 ## its last checkpoint with zero velocity, which starved the fast-forward of progress entirely.
@@ -29,6 +31,8 @@ extends SceneTree
 ## the whole reel (a vertical social cut, not a gameplay capture).
 ##
 ## The fixed timestep of Movie Maker makes the waits below count footage time, not wall time.
+
+const TrackKeeper := preload("res://mobile/race/track_keeper.gd")
 
 const FF_SCALE := 8.0
 const SLOWMO := 0.3
@@ -79,6 +83,7 @@ var _slow_tw: Tween
 
 
 func _initialize() -> void:
+	TrackKeeper.reel_mode = true # every AI car in this footage drives under the keeper
 	for arg in OS.get_cmdline_user_args():
 		var kv := arg.split("=", true, 1)
 		if kv.size() == 2:
@@ -267,6 +272,7 @@ func _race() -> void:
 	var car: Car = game.player_car
 	car.controlled_by_player = false
 	car.always_automatic = true # the Hanami Drift mobile race integrates its own RACE logic
+	_keep_on_road(car)
 	_give_wheel(car, 0.88)
 	_cue("race_wheel", car)
 	# window 0 rides the launch: the field is metres apart off the grid, so this films
@@ -361,6 +367,14 @@ func _watch_flips(car: Car, tag: String, frames: int) -> void:
 			_cue(tag + "_flip", car)
 			return
 		await process_frame
+
+
+## The hero car is AI-driven in every take: put it under the track keeper so it never leaves the
+## tarmac (the rivals get one from the race director). Our car, any scene, always on the road.
+func _keep_on_road(car: Car) -> void:
+	if car.get_node_or_null(^"TrackKeeper") != null or main.map == null or main.map.track == null:
+		return
+	TrackKeeper.attach(car, main.map.track)
 
 
 ## Hands our car to upstream's autopilot (style with a small handicap): a plain RaceBot stayed
@@ -622,6 +636,7 @@ func _launch() -> Car:
 	var car: Car = game.player_car
 	car.controlled_by_player = false
 	car.always_automatic = true
+	_keep_on_road(car)
 	var ap := Autopilot.new()
 	ap.name = "Autopilot"
 	ap.curve = main.map.track.to_curve()

@@ -10,6 +10,7 @@ race costs. It does not touch the driving model or the network's weights.
 | `mobile/race/race_bot_plus.gd` | `RaceBot` subclass. Main uses it for every rival (one line patched by `prepare.py`). |
 | `mobile/race/fast_policy.gd` | The same network evaluated in 4×4 blocks (`Projection × Vector4`). |
 | `mobile/race/race_director.gd` | Added to every `RaceField` by `mobile.gd`: decision phases, rails, catch-up and best race lap. |
+| `mobile/race/track_keeper.gd` | On-road guarantee for filmed AI cars (the reel's hero and each rival). |
 | `mobile/ci/race_check.gd` | CI: batched network vs `DrivePolicy`, and a full race with rails off then on. |
 | `mobile/ci/race_battle.gd` | CI: upstream's `race_probe` with `bot=plus` or `bot=upstream`, so the racing stats can be compared. |
 
@@ -96,6 +97,19 @@ The car wakes before it can be seen or touched. That happens within 160 m and in
 42 m anywhere, within 40 m of road from your car, or when the spot one second ahead comes into
 view. On waking it rejoins physics at its speed, with its wheels spinning to match, in a gear that
 fits, and with its network deciding on the same tick. RaceField keeps classifying it all along.
+
+### Track keeper (`track_keeper.gd`)
+
+Filmed AI drives under a keeper: the reel's hero car always, and every rival when the reel
+films them (`TrackKeeper.reel_mode`, set once at startup). Normal races are untouched — flip
+one line to ship it in-game. Well inside the road nothing changes;
+over the outer stretch of the tarmac an inward pull grows (up to 6 m/s²) and the outward speed is
+capped so the car reaches the edge slow enough to turn back; at the edge — 0.8 m of tarmac left —
+the car is clamped back inside and the outward lateral speed is removed. It physically cannot
+reach the grass: no more beached rivals, no cars on the verge in the reel footage. Runs after the
+car integrates; steering, throttle and drifts are untouched, and cars on rails are unaffected
+(they are moved by the director itself). Note this also caps the hay-bale swerve to the tarmac:
+"wide into the bales" stays on the road.
 
 ### Network (`fast_policy.gd`)
 

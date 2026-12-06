@@ -22,12 +22,19 @@ extends Node
 ##            the race (RaceField reads its position), is seen by the other bots and passes
 ##            through nothing it could hit: cars on rails keep RAIL_FOLLOW_M from the car ahead.
 ##
+##   keeper   Under filming (TrackKeeper.reel_mode, set by the reel) every rival drives under a
+##            track keeper (mobile/race/track_keeper.gd): it is eased off the outer tarmac and
+##            finally clamped at the edge, so no rival is ever in the grass in the reel's footage.
+##            Normal races are untouched — one line (or flipping the flag) ships it in-game.
+##
 ##   rubber   A light catch-up: a rival far ahead of the player on the road eases its pace by up
 ##            to BAND_AHEAD, one far behind raises it by up to BAND_BEHIND (never above the
 ##            driver's own speed x BAND_CAP). Nothing changes within BAND_FROM_M.
 ##
 ## It also keeps the player's best race lap per stage (user://mobile_race.cfg), which
 ## race_bot_plus.gd uses with the time-trial record to set the rivals' pace.
+
+const TrackKeeper := preload("res://mobile/race/track_keeper.gd")
 
 const RACE_CFG := "user://mobile_race.cfg"
 
@@ -141,6 +148,8 @@ func _setup() -> void:
 			continue
 		var r := Rival.new()
 		r.car = car
+		if TrackKeeper.reel_mode:
+			TrackKeeper.attach(car, track) # filming: no rival ever leaves the tarmac (see track_keeper.gd)
 		r.bot = car.get_node_or_null(^"RaceBot")
 		for e: RaceField.Entrant in race.entrants:
 			if e.car == car:
