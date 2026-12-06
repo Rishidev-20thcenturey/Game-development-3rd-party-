@@ -33,10 +33,23 @@ jobs:
       - name: Download the 20 s demo and the published reels
         run: |
           set -euo pipefail
-          gh release download hanami-drift-media -R "$GITHUB_REPOSITORY" -p hanami_drift_store_20s.mp4
-          gh release download hanami-drift-reel -R "$GITHUB_REPOSITORY" -p hanami_drift_reel.mp4 -p hanami_drift_reel_nomusic.mp4
+          fetch_release_asset() { # <release tag> <asset name> <output>
+            local tag="$1" name="$2" out="$3"
+            if gh release download "$tag" -R "$GITHUB_REPOSITORY" -p "$name" -O "$out"; then
+              return 0
+            fi
+            echo "gh download failed for $name — falling back to the API route"
+            local id
+            id=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" --jq ".assets[] | select(.name==\"$name\") | .id")
+            curl -fL --retry 3 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/octet-stream" \
+              "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/assets/$id" -o "$out"
+          }
+          fetch_release_asset hanami-drift-media hanami_drift_store_20s.mp4 demo_store.mp4
+          fetch_release_asset hanami-drift-reel hanami_drift_reel.mp4 hanami_drift_reel.mp4
+          fetch_release_asset hanami-drift-reel hanami_drift_reel_nomusic.mp4 hanami_drift_reel_nomusic.mp4
           ls -la
-          ffprobe -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate,nb_frames -of default=noprint_wrappers=1 hanami_drift_store_20s.mp4
+          test "$(stat -c%s demo_store.mp4)" -gt 40000000
+          ffprobe -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate,nb_frames -of default=noprint_wrappers=1 demo_store.mp4
       - name: Splice the drift cut scene into the reel
         run: |
           set -euo pipefail
@@ -44,7 +57,7 @@ jobs:
             echo "== $REEL"
             ffmpeg -y -v warning -stats \
               -i "$REEL" \
-              -ss 9.0 -t 2.6 -i hanami_drift_store_20s.mp4 \
+              -ss 9.0 -t 2.6 -i demo_store.mp4 \
               -filter_complex "
                 [1:v]split=2[bg][fg];
                 [bg]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=25,eq=brightness=-0.18[bg];
