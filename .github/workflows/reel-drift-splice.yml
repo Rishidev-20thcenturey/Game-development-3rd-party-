@@ -1,12 +1,14 @@
 name: Reel — drift demo splice (one-off)
 
-# Replaces the haybale shot in the published 9:16 reel (15.866 s → 18.462 s, see reel_cues.json)
-# with the "DRIFT EVERY CORNER" cut scene from the original 20 s store demo
-# (demo source window 10.6 s → 13.2 s: turn-in, slide build, big smoke plume; demo 9.0–11.6 s was tried first and spent the beat on the SPRING TO AUTUMN aerial)
-# (hanami_drift_store_20s.mp4, Release hanami-drift-media) — the side-slide through the bales and
-# the start of the aerial, at original speed. The 16:9 demo is fitted to 9:16 with a blurred,
-# dimmed fill (strip at y=300, above the reel's own "DRIFT EVERY CORNER" card); the demo's audio
-# is discarded — the reel's own audio track rides through untouched.
+# Pass 8, two surgical swaps on the published 9:16 reel (duration preserved, reel audio untouched):
+#  A) drift beat 15.866 → 18.462 s (was: pass-7 splice of demo 10.6–13.2 s, a weak nose-in slide;
+#     owner: "still same little drift") — now demo 12.7 → 15.296 s: DEEP SIDEWAYS slide with the
+#     smoke plume, "走 DRIFT" card fades out in the first second.
+#  B) the gantry-donut aerial 24.233 → 26.267 s (mapdrone tail → SPRING TO AUTUMN letterbox slot;
+#     car circles in the start plaza — owner: "24-27sc had unwanted scene also get rid of it") —
+#     now demo 16.7 → 18.734 s: the sunset golden-hour valley drone with the car on the S-curve,
+#     a spring→autumn bridge before the SPRING TO AUTUMN card.
+# 16:9 demo fitted to 1080×1920 with a blurred, dimmed fill (strip at y=300). Demo audio discarded.
 # Publishes both deliverables to the hanami-drift-reel Release (clobber).
 
 on:
@@ -64,7 +66,7 @@ jobs:
           } > diag.txt 2>&1
           cat diag.txt
           test -s demo_store.mp4 && test -s hanami_drift_reel.mp4 && test -s hanami_drift_reel_nomusic.mp4
-      - name: Splice the drift cut scene into the reel
+      - name: Splice both scenes into the reel
         run: |
           set -uo pipefail
           ok=1
@@ -73,16 +75,21 @@ jobs:
             echo "== $REEL" | tee -a splice.log
             if ! ffmpeg -y -v info \
               -i "$REEL" \
-              -ss 10.6 -t 2.6 -i demo_store.mp4 \
+              -i demo_store.mp4 \
               -filter_complex "
-                [1:v]split=2[bg][fg];
-                [bg]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=25,eq=brightness=-0.18[bg];
-                [fg]scale=1080:-2,fps=30[fg];
-                [bg][fg]overlay=0:300[spliced];
-                [spliced]setsar=1[spliced];
-                [0:v]trim=start=0:end=15.866,setpts=PTS-STARTPTS,setsar=1[v0];
-                [0:v]trim=start=18.462,setpts=PTS-STARTPTS,setsar=1[v2];
-                [v0][spliced][v2]concat=n=3:v=1:a=0[outv]
+                [1:v]split=4[bgA][fgA][bgB][fgB];
+                [bgA]trim=start=12.7:end=15.296,setpts=PTS-STARTPTS,fps=30,scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=25,eq=brightness=-0.18[bgA];
+                [fgA]trim=start=12.7:end=15.296,setpts=PTS-STARTPTS,scale=1080:-2,fps=30[fgA];
+                [bgA][fgA]overlay=0:300[splicedA];
+                [splicedA]setsar=1,fps=30[sA];
+                [bgB]trim=start=16.7:end=18.734,setpts=PTS-STARTPTS,fps=30,scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=25,eq=brightness=-0.18[bgB];
+                [fgB]trim=start=16.7:end=18.734,setpts=PTS-STARTPTS,scale=1080:-2,fps=30[fgB];
+                [bgB][fgB]overlay=0:300[splicedB];
+                [splicedB]setsar=1,fps=30[sB];
+                [0:v]trim=start=0:end=15.866,setpts=PTS-STARTPTS,setsar=1,fps=30[v0];
+                [0:v]trim=start=18.462:end=24.233,setpts=PTS-STARTPTS,setsar=1,fps=30[v2];
+                [0:v]trim=start=26.267,setpts=PTS-STARTPTS,setsar=1,fps=30[v3];
+                [v0][sA][v2][sB][v3]concat=n=5:v=1:a=0[outv]
               " \
               -map "[outv]" -map 0:a -c:a copy \
               -c:v libx264 -crf 16 -preset slow -pix_fmt yuv420p -movflags +faststart \
@@ -96,8 +103,8 @@ jobs:
       - name: Extract splice check frames
         run: |
           set -euo pipefail
-          mkdir -p splice_check
-          for t in 15.4 16.0 16.5 17.0 17.5 18.0; do
+          rm -rf splice_check && mkdir -p splice_check
+          for t in 15.6 16.3 17.0 17.7 18.3 23.9 24.5 25.0 25.5 26.0; do
             ffmpeg -y -v error -ss "$t" -i out_hanami_drift_reel.mp4 -frames:v 1 -q:v 4 "splice_check/frame_${t}.jpg"
           done
           ls -la splice_check
@@ -105,18 +112,15 @@ jobs:
         run: |
           git config user.email "ci@hanami-drift.local"
           git config user.name "reel-splice-frames"
-          rm -f splice.log
+          rm -f splice.log diag.txt
           git add -A splice_check
-          git rm -q --cached splice.log 2>/dev/null || true
-          git commit -m "reel-splice: check frames [skip ci]" || true
+          git commit -m "reel-splice: pass-8 check frames [skip ci]" || true
           git push origin HEAD:${GITHUB_REF_NAME}
       - name: Publish to the Release (clobber)
         run: |
           set -euo pipefail
-          mv out_hanami_drift_reel.mp4 hanami_drift_reel_final.mp4
-          mv out_hanami_drift_reel_nomusic.mp4 hanami_drift_reel_nomusic_final.mp4
-          cp hanami_drift_reel_final.mp4 hanami_drift_reel.mp4
-          cp hanami_drift_reel_nomusic_final.mp4 hanami_drift_reel_nomusic.mp4
+          cp out_hanami_drift_reel.mp4 hanami_drift_reel.mp4
+          cp out_hanami_drift_reel_nomusic.mp4 hanami_drift_reel_nomusic.mp4
           gh release upload hanami-drift-reel -R "$GITHUB_REPOSITORY" --clobber \
             hanami_drift_reel.mp4 \
             hanami_drift_reel_nomusic.mp4
