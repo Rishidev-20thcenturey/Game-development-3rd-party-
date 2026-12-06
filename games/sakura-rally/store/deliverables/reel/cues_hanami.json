@@ -57,85 +57,85 @@
   },
   {
     "name": "ff_off",
-    "t": 35.267
+    "t": 33.933
   },
   {
     "name": "hanami_shrine",
-    "progress": 5.5,
-    "t": 35.267
+    "progress": 5.4,
+    "t": 33.933
   },
   {
     "name": "ff_on",
-    "t": 42.267
+    "t": 40.933
   },
   {
     "name": "ff_off",
-    "t": 45.267
+    "t": 41.467
   },
   {
     "name": "hanami_torii",
-    "progress": 170.7,
-    "t": 45.267
+    "progress": 172.3,
+    "t": 41.467
   },
   {
     "name": "ff_on",
-    "t": 51.767
+    "t": 47.967
   },
   {
     "name": "ff_off",
-    "t": 59.533
+    "t": 50.833
   },
   {
     "name": "hanami_haybale",
-    "progress": 648.2,
-    "t": 59.533
+    "progress": 649.1,
+    "t": 50.833
   },
   {
     "name": "hanami_haybale_pass",
-    "progress": 724.1,
-    "t": 67.067
+    "progress": 724.5,
+    "t": 56.6
   },
   {
     "name": "ff_on",
-    "t": 67.567
+    "t": 57.1
   },
   {
     "name": "ff_off",
-    "t": 115.767
+    "t": 89.467
   },
   {
     "name": "hanami_bridge",
-    "progress": 1700.4,
-    "t": 115.767
+    "progress": 1700.7,
+    "t": 89.467
   },
   {
     "name": "ff_on",
-    "t": 122.767
+    "t": 96.467
   },
   {
     "name": "ff_off",
-    "t": 155.467
+    "t": 99.6
   },
   {
     "name": "hanami_gravel",
-    "progress": 2237.3,
-    "t": 155.467
+    "progress": 2235.4,
+    "t": 99.6
   },
   {
     "name": "hanami_end",
-    "progress": 2250.3,
-    "t": 156.467
+    "progress": 2245.5,
+    "t": 100.6
   },
   {
     "name": "ff_on",
-    "t": 156.467
+    "t": 100.6
   },
   {
     "name": "ff_off",
-    "t": 156.467
+    "t": 100.6
   },
   {
     "name": "end",
-    "t": 156.467
+    "t": 100.6
   }
 ]
