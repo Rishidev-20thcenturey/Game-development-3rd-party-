@@ -44,7 +44,7 @@ concurrency:
 jobs:
   hanami:
     # [reel-race <run id>] in the commit message: this take is reused from that run, so skip
-    if: github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[reel-race')
+    if: github.event_name == 'workflow_dispatch' || (!contains(github.event.head_commit.message, '[reel-race') && !contains(github.event.head_commit.message, '[recut-only]'))
     runs-on: ubuntu-latest
     timeout-minutes: 320
     env:
@@ -160,7 +160,7 @@ jobs:
 
   momiji:
     # [reel-race <run id>] / [reel-hanami <run id>] in the commit message: this take is reused from that run, so skip
-    if: github.event_name == 'workflow_dispatch' || (!contains(github.event.head_commit.message, '[reel-race') && !contains(github.event.head_commit.message, '[reel-hanami'))
+    if: github.event_name == 'workflow_dispatch' || (!contains(github.event.head_commit.message, '[reel-race') && !contains(github.event.head_commit.message, '[reel-hanami') && !contains(github.event.head_commit.message, '[recut-only]'))
     runs-on: ubuntu-latest
     timeout-minutes: 320
     env:
@@ -273,7 +273,7 @@ jobs:
 
   race:
     # [reel-hanami <run id>] in the commit message: this take is reused from that run, so skip
-    if: github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[reel-hanami')
+    if: github.event_name == 'workflow_dispatch' || (!contains(github.event.head_commit.message, '[reel-hanami') && !contains(github.event.head_commit.message, '[recut-only]'))
     runs-on: ubuntu-latest
     timeout-minutes: 320
     env:
@@ -386,7 +386,7 @@ jobs:
 
   cut:
     needs: [hanami, momiji, race]
-    if: always()
+    if: always() && !contains(github.event.head_commit.message, '[recut-only]')
     runs-on: ubuntu-latest
     timeout-minutes: 240
     env:

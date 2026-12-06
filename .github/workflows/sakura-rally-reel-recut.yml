@@ -124,9 +124,26 @@ jobs:
         env:
           GH_REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
+          MSG: ${{ github.event.head_commit.message }}
         run: |
-          gh release upload hanami-drift-reel --clobber "$OUT/hanami_drift_reel.mp4" "$OUT/hanami_drift_reel_nomusic.mp4"
-          echo "::notice title=release::hanami_drift_reel.mp4 + hanami_drift_reel_nomusic.mp4 re-uploaded to hanami-drift-reel"
+          if printf '%s' "$MSG" | grep -q '\[no-release\]'; then
+            echo "::notice title=release::[no-release] in the commit message — keeping the reels as the reel-final artifact; not touching the Release"
+          elif [ -s "$OUT/hanami_drift_reel.mp4" ] && [ -s "$OUT/hanami_drift_reel_nomusic.mp4" ]; then
+            gh release upload hanami-drift-reel --clobber "$OUT/hanami_drift_reel.mp4" "$OUT/hanami_drift_reel_nomusic.mp4"
+            echo "::notice title=release::hanami_drift_reel.mp4 + hanami_drift_reel_nomusic.mp4 re-uploaded to hanami-drift-reel"
+          else
+            echo "::warning::reel(s) missing — not uploading to the release"
+          fi
+      - name: Stage the re-cut reels as an artifact (only with [no-release])
+        if: always() && contains(github.event.head_commit.message, '[no-release]')
+        uses: actions/upload-artifact@v4
+        with:
+          name: reel-final
+          path: |
+            ${{ env.OUT }}/hanami_drift_reel.mp4
+            ${{ env.OUT }}/hanami_drift_reel_nomusic.mp4
+          retention-days: 14
+          if-no-files-found: ignore
       - name: Commit the re-cut artefacts
         run: |
           set -euo pipefail

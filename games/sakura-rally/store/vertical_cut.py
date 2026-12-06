@@ -11,10 +11,12 @@ one CI job each), each with its Movie Maker file and cues.json:
     <footage_dir>/race/{race.mkv,cues.json}       a Hanami race, mid-race windows
 
 The edit (EDIT below, seconds land on the drive theme's 104 BPM grid, beat 0.577 s): spring at
-Hanami Pass (the logo shot, the start village, the Senbon-torii tunnel, the hay bales in slow
-motion, the whole-map drone, the vermilion bridge) -> autumn at Momiji Valley (golden-hour swoop,
-village, great torii, stone bridge, a slow-motion gravel hairpin) -> the race (chase, alongside,
-a slow-motion overtake, a drone) -> back to the flyover with the logo.
+Hanami Pass (the logo shot, the start village, the Senbon-torii tunnel, the whole-map drone, the
+vermilion bridge) -> autumn at Momiji Valley (golden-hour swoop, village, great torii, stone
+bridge) -> the race launch (chase, alongside, a slow-motion overtake, a drone) -> back into the
+opening flyover: the loop point. Every source window sits inside the rendered stretch of its
+take (fast-forward stretches record no frames); the one slow-motion centrepiece is the overtake,
+mirroring the approved 20 s store cut's gravel drift.
 
 Writes two deliverables to <out_dir>:
   hanami_drift_reel.mp4          the reel with the game's drive theme (music + game SFX)
@@ -45,22 +47,20 @@ TARGET_LUFS = -14.0
 
 # (source, cue(s), offset from the cue in beats, length in beats)
 EDIT = [
-	("hanami", "flyover", 0.0, 8.0),          # logo over the blossom flyover
-	("hanami", "hanami_shrine", 0.4, 6.0),    # the start village from above
-	("hanami", "hanami_torii", 0.0, 6.0),     # through the Senbon-torii tunnel
-	("hanami", "hanami_haybale", 0.0, 2.5),   # sideways past the hay bales, slow motion
-	("hanami", "mapdrone", 0.5, 8.0),         # the whole map from the air
-	("hanami", "hanami_bridge", 0.0, 6.0),    # the vermilion bridge from above
-	("momiji", "momiji_intro", 0.3, 7.0),     # Momiji Valley at golden hour
-	("momiji", "momiji_village", 0.0, 5.0),   # the village, from above
-	("momiji", "momiji_torii", 0.0, 5.0),     # the great torii + the stone lanterns
+	("hanami", "flyover", 0.0, 10.0),         # logo over the menu car's lap (the opening the user loved)
+	("hanami", "hanami_shrine", 0.4, 5.0),    # the start village from above
+	("hanami", "hanami_torii", 0.0, 8.0),     # through the Senbon-torii tunnel
+	("hanami", "mapdrone", 0.5, 9.0),         # the whole map from the air (re-filmed lower, Ken Burns)
+	("hanami", "hanami_bridge", 0.0, 7.0),    # the vermilion bridge from above
+	("momiji", "momiji_intro", 0.3, 9.0),     # Momiji Valley at golden hour, the car under the gantry
+	("momiji", "momiji_village", 0.0, 6.0),   # the village, from above
+	("momiji", "momiji_torii", 0.0, 7.0),     # the great torii + the stone lanterns
 	("momiji", "momiji_bridge", 0.0, 6.0),    # the stone bridge, from above
-	("momiji", "momiji_gravel", 0.0, 6.5),    # the gravel hairpin, slow motion
-	("@race", "racemid_chase", 0.3, 4.5),     # right behind a rival
-	("@race", "racemid_tracking", 0.2, 4.5),  # alongside, going for the pass
-	("@race", "racemid_front", 0.3, 5.5),     # the overtake in slow motion, from the front
-	("@race", "racemid_drone", 0.3, 4.5),
-	("hanami", "flyover", 6.0, 18.0),         # back to the flyover: the logo closes the reel
+	("@race", "racemid_chase", 0.3, 6.0),     # right behind a rival
+	("@race", "racemid_tracking", 0.2, 6.0),  # alongside, going for the pass
+	("@race", "racemid_front", 0.3, 7.0),     # the overtake in slow motion, from the front
+	("@race", "racemid_drone", 0.3, 4.5),     # the launch window from above
+	("hanami", "flyover", 0.0, 9.0),          # back into the opening shot: the loop point
 ]
 # Every source window sits inside the rendered (non-fast-forwarded) stretch of its take — the
 # haybale shot used to open ~1 s inside a fast-forward (a frozen frame) and the momiji gravel
@@ -71,7 +71,7 @@ EDIT = [
 # (source, cue, length in beats) -> extra filter appended AFTER the scale (Ken Burns drift for
 # shots that need to feel alive). Zoom starts at 1.0 and eases to ~1.15 across the shot.
 SHOT_VF = {
-	("hanami", "mapdrone"): "zoompan=z='min(zoom+0.0012,1.15)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:fps=30",
+	("hanami", "mapdrone"): "zoompan=z='min(zoom+0.0012,1.15)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:fps=30:s=1080x1920",
 }
 
 # (overlay png, anchor shot cue [+ @first/@last, default @first], beat offset, length in beats,
@@ -79,11 +79,10 @@ SHOT_VF = {
 TEXT = [
 	("logo.png", "flyover@first", 0.0, 5.6, False, True),
 	("tagline.png", "flyover@first", 0.7, 5.6, True, True),
-	("cap_drift.png", "hanami_haybale", 0.0, 2.5, True, True),
-	("cap_seasons.png", "momiji_intro", 0.0, 7.0, True, True),
-	("cap_race.png", "racemid_chase", 0.0, 7.5, True, True),
-	("logo.png", "flyover@last", 0.0, 12.5, True, False),
-	("tagline.png", "flyover@last", 0.5, 12.5, True, False),
+	("cap_seasons.png", "momiji_intro", 0.0, 9.0, True, True),
+	("cap_race.png", "racemid_chase", 0.0, 12.0, True, True),
+	("logo.png", "flyover@last", 0.0, 8.5, True, False),
+	("tagline.png", "flyover@last", 0.5, 8.5, True, False),
 ]
 FADE = 0.28
 TAKES = ("hanami", "momiji", "race")

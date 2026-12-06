@@ -1,7 +1,8 @@
 {
-  "note": "Release-upload fix (GH_TOKEN). hanami/momiji from the full take of run 47539894330; the race launch re-take is from run 47549743813.",
-  "run_id": 47539894330,
+  "note": "v2 cut after the frame audit + the approved 20 s reel comparison: hanami = the fresh re-film of run 47585366312 (mapdrone lowered to 300-400 m, wider/faster sweep, Ken Burns); momiji + race reused from run 47552740870. Race launch window IN (flip-tolerant), closing flyover = loop back to the opening, ~58 s, [no-release] until the frame check passes.",
+  "run_id": 47585366312,
   "takes": {
-    "race": 47549743813
+    "momiji": 47552740870,
+    "race": 47552740870
   }
 }
