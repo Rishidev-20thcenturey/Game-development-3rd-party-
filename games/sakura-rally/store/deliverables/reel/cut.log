@@ -1,9 +1,9 @@
 no clean race window: window 0 carries a flip cue (launch wheelie) and is used anyway
 using race window 0 for the race section
-game SFX -24.1 LUFS -> -14.0 LUFS
-/home/runner/work/Game-development-3rd-party-/Game-development-3rd-party-/out/hanami_drift_reel.mp4: 133.8 MB
-/home/runner/work/Game-development-3rd-party-/Game-development-3rd-party-/out/hanami_drift_reel_nomusic.mp4: 133.7 MB
-hanami_drift_reel.mp4: 52.80 s, 13 shots, music gain +4.6 dB, 133.8 MB / no-music 133.7 MB
+game SFX -24.3 LUFS -> -14.0 LUFS
+/home/runner/work/Game-development-3rd-party-/Game-development-3rd-party-/out/hanami_drift_reel.mp4: 133.9 MB
+/home/runner/work/Game-development-3rd-party-/Game-development-3rd-party-/out/hanami_drift_reel_nomusic.mp4: 133.6 MB
+hanami_drift_reel.mp4: 52.80 s, 13 shots, music gain +4.6 dB, 133.9 MB / no-music 133.6 MB
     0.00s  beat   0.0  hanami flyover                src    1.60s
     4.03s  beat   7.0  race   racemid0_chase         src    5.43s
     6.63s  beat  11.5  race   racemid0_tracking      src    6.93s
