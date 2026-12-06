@@ -13,7 +13,7 @@ one CI job each), each with its Movie Maker file and cues.json:
 The edit (EDIT below, seconds land on the drive theme's 104 BPM grid, beat 0.577 s) — the
 "final boss" running order the owner asked for: intro (the car's lap, logo) -> the race launch
 (chase, alongside, the gantry charge in slow motion) -> the spring tour (the vermilion torii pass, the
-hay-bale carve end to end in slow motion, the whole-map drone, the vermilion bridge) -> the
+hay-bale carve end to end in slow motion, the whole-map drone, the Senbon-torii aerial) -> the
 autumn tour (the golden-hour swoop, the village, the great torii, the stone bridge) -> back into
 the opening flyover: the loop point. Every source window sits inside the rendered stretch of its
 take (fast-forward stretches record no frames); slow-motion peaks are the overtake and the bale
@@ -55,9 +55,9 @@ EDIT = [
 	("hanami", "flyover", 4.0, 8.0),          # the vermilion torii pass (recorded src ~3.9-8.5: the car before the red gate, mountains behind) - swapped for the torii-less blossom road (owner call 2026-12-06)
 	("hanami", "hanami_haybale", 0.0, 4.5),   # the bale carve, end to end in slow motion
 	("hanami", "mapdrone", 0.5, 10.0),        # the whole map from the air (Ken Burns)
-	("hanami", "hanami_bridge", 0.0, 2.0),    # the vermilion bridge: the approach only - after src ~117 the car leaves the road beside the span (car on grass, bridge out of frame); trimmed to the bridge window (owner call 2026-12-06)
+	("hanami", "hanami_shrine", 3.0, 7.0),    # the Senbon-torii aerial: push-in on the vermilion gate as the car approaches and passes under it (src ~37-41; verified clean, 1.2 s clear of the FF stretch at 42.267) - swapped for the bridge approach (owner call 2026-12-06)
 	("momiji", "momiji_intro", 0.3, 5.5),     # Momiji Valley at golden hour, the swoop only
-	("momiji", "momiji_village", 0.0, 6.0),   # the village, from above
+	("momiji", "momiji_village", 4.3, 5.5),   # the village, from above - the driving tail (src ~11.4-14.6): the car takes the village curve past the umbrellas/stalls - swapped for the parked-car opening (owner call 2026-12-06)
 	("momiji", "momiji_torii", 0.0, 9.0),     # the great torii + the stone lanterns, the car far off
 	("momiji", "momiji_bridge", 0.0, 8.0),    # the stone bridge, from above
 	("hanami", "flyover", 0.0, 18.0),         # back into the opening shot: the loop point (extended by the beats the bridge trim freed)
