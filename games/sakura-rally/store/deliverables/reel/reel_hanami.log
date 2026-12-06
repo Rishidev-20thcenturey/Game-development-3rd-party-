@@ -18,17 +18,17 @@ CUE   42.267 ff_on
 CUE   45.267 ff_off
 CUE   45.267 hanami_torii
 CUE   51.767 ff_on
-CUE   59.667 ff_off
-CUE   59.667 hanami_haybale
-CUE   60.167 ff_on
-CUE   60.633 hanami_haybale_pass
-CUE  124.267 ff_off
-CUE  124.267 hanami_bridge
-CUE  130.267 ff_on
-CUE  138.933 ff_off
-CUE  138.933 hanami_gravel
-CUE  139.933 hanami_end
-CUE  139.933 ff_on
-CUE  139.933 ff_off
-CUE  139.933 end
-REEL done: 139.9 s of footage, 33 cues
+CUE   59.533 ff_off
+CUE   59.533 hanami_haybale
+CUE   67.067 hanami_haybale_pass
+CUE   67.567 ff_on
+CUE  115.767 ff_off
+CUE  115.767 hanami_bridge
+CUE  122.767 ff_on
+CUE  155.467 ff_off
+CUE  155.467 hanami_gravel
+CUE  156.467 hanami_end
+CUE  156.467 ff_on
+CUE  156.467 ff_off
+CUE  156.467 end
+REEL done: 156.5 s of footage, 33 cues

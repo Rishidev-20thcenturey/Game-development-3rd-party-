@@ -24,77 +24,70 @@
   "edit0_s": 9.231,
   "take": "race",
   "cue": "racemid0_front",
-  "length_beats": 6.99,
+  "length_beats": 3.52,
   "src0_s": 9.4
  },
  {
-  "edit0_s": 13.269,
-  "take": "race",
-  "cue": "racemid0_drone",
-  "length_beats": 3.99,
-  "src0_s": 12.633
- },
- {
-  "edit0_s": 15.577,
+  "edit0_s": 11.25,
   "take": "hanami",
   "cue": "hanami_torii",
-  "length_beats": 8.03,
+  "length_beats": 7.97,
   "src0_s": 45.267
  },
  {
-  "edit0_s": 20.193,
+  "edit0_s": 15.866,
   "take": "hanami",
   "cue": "hanami_haybale",
   "length_beats": 4.51,
-  "src0_s": 59.667
+  "src0_s": 59.533
  },
  {
-  "edit0_s": 22.789,
+  "edit0_s": 18.462,
   "take": "hanami",
   "cue": "mapdrone",
   "length_beats": 10.0,
   "src0_s": 15.933
  },
  {
-  "edit0_s": 28.558,
+  "edit0_s": 24.231,
   "take": "hanami",
   "cue": "hanami_bridge",
   "length_beats": 6.99,
-  "src0_s": 124.267
+  "src0_s": 115.767
  },
  {
-  "edit0_s": 32.596,
+  "edit0_s": 28.27,
   "take": "momiji",
   "cue": "momiji_intro",
   "length_beats": 5.49,
   "src0_s": 1.533
  },
  {
-  "edit0_s": 35.77,
+  "edit0_s": 31.443,
   "take": "momiji",
   "cue": "momiji_village",
   "length_beats": 6.01,
   "src0_s": 8.9
  },
  {
-  "edit0_s": 39.231,
+  "edit0_s": 34.904,
   "take": "momiji",
   "cue": "momiji_torii",
   "length_beats": 9.01,
   "src0_s": 15.533
  },
  {
-  "edit0_s": 44.424,
+  "edit0_s": 40.097,
   "take": "momiji",
   "cue": "momiji_bridge",
   "length_beats": 7.97,
   "src0_s": 22.267
  },
  {
-  "edit0_s": 49.039,
+  "edit0_s": 44.712,
   "take": "hanami",
   "cue": "flyover",
-  "length_beats": 11.04,
+  "length_beats": 13.0,
   "src0_s": 1.6
  }
 ]
