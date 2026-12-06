@@ -1,0 +1,59 @@
+name: Reel — demo drift sheet (one-off)
+
+# Extracts a contact sheet of the store demo around the drift cut scene so we can pick
+# the exact source window for the reel splice. Commits the sheet back to the branch.
+# Frames are extracted at 2 fps starting at 8.0 s: f_01 = 8.0 s, f_02 = 8.5 s, ... f_16 = 15.5 s.
+
+on:
+  push:
+    branches: [arena/**]
+    paths:
+      - .github/workflows/reel-demo-sheet.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: reel-demo-sheet-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sheet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools (ffmpeg)
+        run: |
+          sudo apt-get update -qq > /dev/null || true
+          sudo apt-get install -y -qq ffmpeg > /dev/null
+      - name: Download the 20 s demo
+        run: |
+          set -uo pipefail
+          ok=0
+          if gh release download hanami-drift-media -R "$GITHUB_REPOSITORY" -p hanami_drift_store_20s.mp4 -O demo_store.mp4; then ok=1; fi
+          if [ "$ok" != "1" ]; then
+            id=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/hanami-drift-media" --jq '.assets[] | select(.name=="hanami_drift_store_20s.mp4") | .id')
+            curl -fL --retry 3 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/octet-stream" \
+              "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/assets/$id" -o demo_store.mp4
+          fi
+          ls -la demo_store.mp4
+          ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 demo_store.mp4
+      - name: Extract contact sheet + 2 fps frames (8.0 s to 15.5 s)
+        run: |
+          set -euo pipefail
+          mkdir -p demo_frames
+          ffmpeg -y -v error -ss 8.0 -t 7.5 -i demo_store.mp4 -vf "fps=2,scale=640:360,tile=8x4" -frames:v 1 -q:v 4 demo_drift_sheet.jpg
+          ffmpeg -y -v error -ss 8.0 -t 7.5 -i demo_store.mp4 -vf "fps=2,scale=640:360" demo_frames/f_%02d.jpg
+          ls -la demo_drift_sheet.jpg
+          ls demo_frames
+      - name: Commit sheet and frames
+        run: |
+          git config user.email "ci@hanami-drift.local"
+          git config user.name "reel-demo-sheet"
+          git add demo_drift_sheet.jpg demo_frames
+          git commit -m "reel-splice: demo drift contact sheet + 2fps frames [skip ci]" || true
+          git push origin HEAD:${GITHUB_REF_NAME}
