@@ -169,15 +169,18 @@ func _hanami() -> void:
 	_cine_roadside(car, 1.0, 235.0)
 	_cue("hanami_torii", car)
 	await _seconds(6.5)
-	# tarmac hairpin: the hay bales, sideways, in slow motion
+	# tarmac hairpin: the hay bales, sideways, in slow motion — the WHOLE pass from just before
+	# the bales, not only the closest approach (a 1.5 s clip reads as a stutter at 30 fps)
 	_ff(true)
 	await _until_progress(car, HANAMI_SWERVE[0] - HANAMI_SWERVE[1] - HANAMI_SWERVE[2] + 20.0, "approach_hay")
 	_swerve(car, HANAMI_SWERVE)
 	_ff(false)
+	_slowmo(SLOWMO, 0.4) # the carve through the bales happens in slow motion, end to end
 	_cine_roadside(car, HANAMI_CUTS[2][2], HANAMI_CUTS[2][3])
 	_cue("hanami_haybale", car)
-	_watch_pass(car, "hanami_haybale", 680.8, true)
-	await _seconds(1.5)
+	_watch_pass(car, "hanami_haybale", 680.8, false)
+	_slowmo(1.0, 0.6)
+	await _seconds(0.5)
 	# the vermilion bridge from the air (prog 1709..1785)
 	_ff(true)
 	await _until_progress(car, 1655.0, "approach_bridge")

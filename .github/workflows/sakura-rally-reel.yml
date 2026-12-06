@@ -13,7 +13,9 @@ name: Hanami Drift — vertical reel (9:16, 1080x1920)
 # hanami/momiji artifacts of that earlier run (use it when the hanami/momiji takes are good and
 # only the race needs another go): hanami/momiji skip, the race films, and the cut job joins the
 # reused hanami/momiji takes with the fresh race take. [reel-hanami <run id>] does the opposite:
-# hanami re-films and the momiji/race takes are reused from that run. Bare pushes (no marker)
+# hanami re-films and the momiji/race takes are reused from that run. [race-keep <run id>] keeps
+# the proven race take from that run and RE-FILMS hanami + momiji only (use it when the director
+# changed for hanami/momiji but the race footage is already good). Bare pushes (no marker)
 # film all three takes, as before.
 #
 # Triggered by pushes to arena/** that change the reel files (the paths below are the gate; the
@@ -272,8 +274,8 @@ jobs:
           if-no-files-found: ignore
 
   race:
-    # [reel-hanami <run id>] in the commit message: this take is reused from that run, so skip
-    if: github.event_name == 'workflow_dispatch' || (!contains(github.event.head_commit.message, '[reel-hanami') && !contains(github.event.head_commit.message, '[recut-only]'))
+    # [reel-hanami <run id>] / [race-keep <run id>] in the commit message: this take is reused from that run, so skip
+    if: github.event_name == 'workflow_dispatch' || (!contains(github.event.head_commit.message, '[reel-hanami') && !contains(github.event.head_commit.message, '[race-keep') && !contains(github.event.head_commit.message, '[recut-only]'))
     runs-on: ubuntu-latest
     timeout-minutes: 320
     env:
@@ -419,10 +421,13 @@ jobs:
           set -euo pipefail
           RACE_RUN=$(printf '%s' "$MSG" | grep -oE '\[reel-race [0-9]+\]' | head -1 | tr -dc '0-9' || true)
           HANAMI_RUN=$(printf '%s' "$MSG" | grep -oE '\[reel-hanami [0-9]+\]' | head -1 | tr -dc '0-9' || true)
+          RACE_KEEP=$(printf '%s' "$MSG" | grep -oE '\[race-keep [0-9]+\]' | head -1 | tr -dc '0-9' || true)
           echo "race_run=$RACE_RUN" >> "$GITHUB_OUTPUT"
           echo "hanami_run=$HANAMI_RUN" >> "$GITHUB_OUTPUT"
+          echo "race_keep=$RACE_KEEP" >> "$GITHUB_OUTPUT"
           if [ -n "$RACE_RUN" ]; then echo "::notice title=reel-race::reusing the hanami/momiji takes of run $RACE_RUN"; fi
           if [ -n "$HANAMI_RUN" ]; then echo "::notice title=reel-hanami::reusing the momiji/race takes of run $HANAMI_RUN"; fi
+          if [ -n "$RACE_KEEP" ]; then echo "::notice title=race-keep::reusing the race take of run $RACE_KEEP (hanami + momiji film fresh)"; fi
       - name: Download hanami from the source run (race-only re-film)
         if: steps.src.outputs.race_run != ''
         uses: actions/download-artifact@v4
@@ -467,8 +472,28 @@ jobs:
           path: ${{ env.OUT }}/footage/reel-race
           run-id: ${{ steps.src.outputs.hanami_run }}
           github-token: ${{ github.token }}
+      - name: Download hanami from this run (race kept)
+        if: steps.src.outputs.race_keep != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: reel-hanami
+          path: ${{ env.OUT }}/footage/reel-hanami
+      - name: Download momiji from this run (race kept)
+        if: steps.src.outputs.race_keep != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: reel-momiji
+          path: ${{ env.OUT }}/footage/reel-momiji
+      - name: Download race from the kept run (race kept)
+        if: steps.src.outputs.race_keep != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: reel-race
+          path: ${{ env.OUT }}/footage/reel-race
+          run-id: ${{ steps.src.outputs.race_keep }}
+          github-token: ${{ github.token }}
       - name: Download the three takes (full run)
-        if: steps.src.outputs.race_run == '' && steps.src.outputs.hanami_run == ''
+        if: steps.src.outputs.race_run == '' && steps.src.outputs.hanami_run == '' && steps.src.outputs.race_keep == ''
         uses: actions/download-artifact@v4
         with:
           pattern: reel-*
