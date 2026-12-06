@@ -89,3 +89,30 @@ Duration unchanged: 52.80 s, music +4.6 dB. Release `hanami-drift-reel` re-clobb
 | 18.0 s | demo 12.7: nearly sideways + heavy plume — holds to 18.4 |
 
 Owner review pending.
+
+## Pass 8 — drift deep-sideways swap + gantry-donut removed, 2026-12-06
+
+Owner on pass 7: "16–18sc is the same little drift; 24–27sc had unwanted scene, also get rid of it.
+10–20sc is the drift Short and it has a drone Short truly amazing, or something ur call." (Same 20 s
+store demo as before — confirmed byte-identical size to the Release hanami_drift_store_20s.mp4
+(54,135,718 B); the git path the owner linked resolves at 54e5f04 and the demo was pulled from git.)
+
+Two swaps, both windows cut at frame-exact boundaries (scan: hard cut in at 24.233, hard cut out at
+26.267 — the table's 25.40 label had drifted); total duration preserved (52.80 s), reel audio untouched:
+
+- **16–18 (drift beat)**: pass-7 nose-in splice (demo 10.6–13.2) replaced by demo **12.7 → 15.296 s** —
+  the deep sideways slide with the big smoke plume; the DRIFT EVERY CORNER card fades out in the first
+  second and the rest is pure slip-angle + plume. (frame_16.3/17.0/17.7)
+- **24–27 (unwanted scene)**: the start-gantry aerial with the car circling in the plaza (24.233 →
+  26.267) replaced by demo **16.7 → 18.734 s** — the sunset golden-hour valley drone, car on the
+  S-curve far below; acts as the spring→autumn bridge into the SPRING TO AUTUMN letterbox (kept).
+  (frame_24.5/25.0/25.5/26.0)
+
+Letterbox shot (26.27 onward) untouched — owner kept it previously. If the owner wants the letterbox
+gone too or a true delete-and-refit instead of a replacement, say so — that re-times everything after 24 s.
+
+Audit: duration 52.80 s both files; Release `hanami-drift-reel` re-clobbered 2026-12-06T17:23Z
+(`hanami_drift_reel.mp4` 142,158,862 B · `hanami_drift_reel_nomusic.mp4` 141,529,834 B).
+Check frames: games/sakura-rally/store/splice_review/pass8/
+
+Owner review pending.
