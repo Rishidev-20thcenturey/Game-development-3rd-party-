@@ -1,9 +1,9 @@
 no clean race window: window 0 carries a flip cue (launch wheelie) and is used anyway
 using race window 0 for the race section
-game SFX -23.4 LUFS -> -14.0 LUFS
-/home/runner/work/Game-development-3rd-party-/Game-development-3rd-party-/out/hanami_drift_reel.mp4: 132.1 MB
-/home/runner/work/Game-development-3rd-party-/Game-development-3rd-party-/out/hanami_drift_reel_nomusic.mp4: 132.1 MB
-hanami_drift_reel.mp4: 52.20 s, 13 shots, music gain +4.4 dB, 132.1 MB / no-music 132.1 MB
+game SFX -23.5 LUFS -> -14.0 LUFS
+/home/runner/work/Game-development-3rd-party-/Game-development-3rd-party-/out/hanami_drift_reel.mp4: 138.6 MB
+/home/runner/work/Game-development-3rd-party-/Game-development-3rd-party-/out/hanami_drift_reel_nomusic.mp4: 138.5 MB
+hanami_drift_reel.mp4: 54.80 s, 13 shots, music gain +4.5 dB, 138.6 MB / no-music 138.5 MB
     0.00s  beat   0.0  hanami flyover                src    1.60s
     4.03s  beat   7.0  race   racemid0_chase         src    5.43s
     6.63s  beat  11.5  race   racemid0_tracking      src    6.93s
@@ -11,9 +11,9 @@ hanami_drift_reel.mp4: 52.20 s, 13 shots, music gain +4.4 dB, 132.1 MB / no-musi
    11.27s  beat  19.5  hanami flyover                src    3.90s
    15.87s  beat  27.5  hanami hanami_haybale         src   59.53s
    18.47s  beat  32.0  hanami mapdrone               src   15.93s
-   24.23s  beat  42.0  hanami hanami_bridge          src  115.77s
-   25.40s  beat  44.0  momiji momiji_intro           src    1.53s
-   28.57s  beat  49.5  momiji momiji_village         src    8.90s
-   32.03s  beat  55.5  momiji momiji_torii           src   15.53s
-   37.20s  beat  64.5  momiji momiji_bridge          src   22.27s
-   41.83s  beat  72.5  hanami flyover                src    1.60s
+   24.23s  beat  42.0  hanami hanami_shrine          src   37.00s
+   28.27s  beat  49.0  momiji momiji_intro           src    1.53s
+   31.43s  beat  54.5  momiji momiji_village         src   11.37s
+   34.60s  beat  60.0  momiji momiji_torii           src   15.53s
+   39.80s  beat  69.0  momiji momiji_bridge          src   22.27s
+   44.43s  beat  77.0  hanami flyover                src    1.60s
