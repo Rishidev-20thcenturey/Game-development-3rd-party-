@@ -1,5 +1,5 @@
 {
-  "note": "v2 cut after the frame audit + the approved 20 s reel comparison: hanami = the fresh re-film of run 47585366312 (mapdrone lowered to 300-400 m, wider/faster sweep, Ken Burns); momiji + race reused from run 47552740870. Race launch window IN (flip-tolerant), closing flyover = loop back to the opening, ~58 s, [no-release] until the frame check passes.",
+  "note": "v2.1 cut: momiji_intro trimmed to the swoop only (the 46-frame pre-launch hold is gone); beats moved into village/torii/front. hanami = fresh re-film of run 47585366312 (mapdrone 300-400 m, Ken Burns); momiji + race from run 47552740870. [no-release] until the frame check passes.",
   "run_id": 47585366312,
   "takes": {
     "momiji": 47552740870,

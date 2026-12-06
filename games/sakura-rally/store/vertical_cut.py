@@ -52,13 +52,13 @@ EDIT = [
 	("hanami", "hanami_torii", 0.0, 8.0),     # through the Senbon-torii tunnel
 	("hanami", "mapdrone", 0.5, 9.0),         # the whole map from the air (re-filmed lower, Ken Burns)
 	("hanami", "hanami_bridge", 0.0, 7.0),    # the vermilion bridge from above
-	("momiji", "momiji_intro", 0.3, 9.0),     # Momiji Valley at golden hour, the car under the gantry
-	("momiji", "momiji_village", 0.0, 6.0),   # the village, from above
-	("momiji", "momiji_torii", 0.0, 7.0),     # the great torii + the stone lanterns
+	("momiji", "momiji_intro", 0.3, 6.0),     # Momiji Valley at golden hour — the swoop only, not the pre-launch hold
+	("momiji", "momiji_village", 0.0, 7.0),   # the village, from above
+	("momiji", "momiji_torii", 0.0, 8.0),     # the great torii + the stone lanterns
 	("momiji", "momiji_bridge", 0.0, 6.0),    # the stone bridge, from above
 	("@race", "racemid_chase", 0.3, 6.0),     # right behind a rival
 	("@race", "racemid_tracking", 0.2, 6.0),  # alongside, going for the pass
-	("@race", "racemid_front", 0.3, 7.0),     # the overtake in slow motion, from the front
+	("@race", "racemid_front", 0.3, 8.0),     # the overtake in slow motion, from the front
 	("@race", "racemid_drone", 0.3, 4.5),     # the launch window from above
 	("hanami", "flyover", 0.0, 9.0),          # back into the opening shot: the loop point
 ]
@@ -79,7 +79,7 @@ SHOT_VF = {
 TEXT = [
 	("logo.png", "flyover@first", 0.0, 5.6, False, True),
 	("tagline.png", "flyover@first", 0.7, 5.6, True, True),
-	("cap_seasons.png", "momiji_intro", 0.0, 9.0, True, True),
+	("cap_seasons.png", "momiji_intro", 0.0, 6.0, True, True),
 	("cap_race.png", "racemid_chase", 0.0, 12.0, True, True),
 	("logo.png", "flyover@last", 0.0, 8.5, True, False),
 	("tagline.png", "flyover@last", 0.5, 8.5, True, False),
