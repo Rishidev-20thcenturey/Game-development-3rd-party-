@@ -30,6 +30,11 @@ jobs:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v4
+      - name: Tools (ffmpeg)
+        run: |
+          sudo apt-get update -qq > /dev/null || true
+          sudo apt-get install -y -qq ffmpeg > /dev/null
+          ffmpeg -version | head -1
       - name: Download the 20 s demo and the published reels
         run: |
           set -uo pipefail
@@ -58,14 +63,6 @@ jobs:
           } > diag.txt 2>&1
           cat diag.txt
           test -s demo_store.mp4 && test -s hanami_drift_reel.mp4 && test -s hanami_drift_reel_nomusic.mp4
-      - name: Commit the diagnostic log
-        if: always()
-        run: |
-          git config user.email "ci@hanami-drift.local"
-          git config user.name "reel-splice-diag"
-          git add diag.txt
-          git commit -m "reel-splice: download diagnostic [skip ci]" || true
-          git push origin HEAD:${GITHUB_REF_NAME} || true
       - name: Splice the drift cut scene into the reel
         run: |
           set -euo pipefail
