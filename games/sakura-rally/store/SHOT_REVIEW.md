@@ -42,3 +42,19 @@ faster: haybale src 59.5→50.8, shrine src 37.0→35.0 — audit confirms every
 
 Audit: 1584 frames, luma 88.6/143.6/178, 0 black/white/frozen, 9 boundary steps (cuts).
 52.80 s, 13 shots, music gain +4.6 dB. Release re-clobbered 08:40Z (133.76 / 133.74 MB).
+
+## Pass 6 — the bale drift, properly (handbrake kick), 2026-12-06
+
+hanami re-filmed (run 47659972941: track keeper + sharper carve [691, 21, 3, 9.5] + handbrake kick
+from x=-0.45 to +0.12, engages under 26 m/s); momiji kept from pass 5 (47623795315), race kept from
+47552740870; re-cut only, no momiji/race changes. [reel-hanami] re-film succeeded but the cut job
+failed: reel-race artifact does not exist in run 47623795315 (race was reused there) — fixed by the
+recut recipe with per-take run ids (reel link unchanged).
+
+| Shot | Cut @ | src | Lands on | Verdict |
+|---|---|---|---|---|
+| 15.9–16.9 | haybale | 50.83 | nose-left slide, half-sideways, smoke plume through the bale corner | ✅ better than pass 5 |
+| 17.3–18.3 | haybale exit | 50.83 | rear steps out toward the bales, big smoke, crowd | ✅ |
+
+Side-by-side frame diff vs pass 5: 1.7 → 19.1 /255 through the apex — the footage is otherwise identical.
+Audit: 52.80 s, 13 shots, music +4.6 dB; luma/cut checks clean; 9 boundary steps. Release re-clobbered (pass 6).
