@@ -1,0 +1,70 @@
+name: Reel — peek frames (one-off)
+
+# Extracts spot frames to pick the pass-10 replacement for the frozen 24.233-26.267 slot (demo, spring-appropriate)
+# and to sanity-check the momiji_p5 window for DRONE FULL (must be moving). Commits frames; publishes nothing.
+
+on:
+  push:
+    branches: [arena/**]
+    paths:
+      - .github/workflows/reel-peek.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: reel-peek-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  peek:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools (ffmpeg)
+        run: |
+          sudo apt-get update -qq > /dev/null || true
+          sudo apt-get install -y -qq ffmpeg > /dev/null
+          ffmpeg -version | head -1
+      - name: Fetch demo and momiji_p5
+        run: |
+          set -uo pipefail
+          fetch_release_asset() {
+            local tag="$1" name="$2" out="$3" ok=0
+            if gh release download "$tag" -R "$GITHUB_REPOSITORY" -p "$name" -O "$out"; then ok=1; fi
+            if [ "$ok" != "1" ]; then
+              local id
+              id=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" --jq ".assets[] | select(.name==\"$name\") | .id")
+              curl -fL --retry 3 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/octet-stream" \
+                "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/assets/$id" -o "$out" && ok=1
+            fi
+            echo "fetch $name rc=$ok bytes=$(stat -c%s "$out" 2>/dev/null || echo 0)"
+            [ "$ok" = "1" ]
+          }
+          fetch_release_asset hanami-drift-media hanami_drift_store_20s.mp4 demo_store.mp4
+          mkdir -p takes/momiji_p5
+          gh run download 47623795315 -R "$GITHUB_REPOSITORY" -n reel-momiji -D takes/momiji_p5 || true
+          cp "$(find takes/momiji_p5 -name 'momiji.mkv' | head -1)" momiji_p5.mkv
+          test -s demo_store.mp4 && test -s momiji_p5.mkv
+      - name: Extract spot frames
+        run: |
+          set -euo pipefail
+          rm -rf peek && mkdir -p peek
+          for t in 0.5 1.5 2.6 3.5 4.5 5.5 6.5 7.3 8.5 9.5 15.5 17.0 19.5; do
+            ffmpeg -y -v error -ss "$t" -i demo_store.mp4 -frames:v 1 -q:v 4 "peek/demo_${t}.jpg"
+          done
+          for t in 25.3 26.0 26.8 27.5; do
+            ffmpeg -y -v error -ss "$t" -i momiji_p5.mkv -frames:v 1 -q:v 4 "peek/p5_${t}.jpg"
+          done
+          ls -la peek
+      - name: Commit frames
+        run: |
+          git config user.email "ci@hanami-drift.local"
+          git config user.name "reel-peek"
+          git add -f peek
+          git commit -m "reel-peek: pass-10 spot frames [skip ci]" || true
+          git push origin HEAD:${GITHUB_REF_NAME}
