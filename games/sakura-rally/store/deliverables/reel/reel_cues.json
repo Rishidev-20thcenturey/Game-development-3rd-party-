@@ -72,6 +72,27 @@
  {
   "edit0_s": 39.923,
   "take": "hanami",
+  "cue": "hanami_shrine",
+  "length_beats": 3.47,
+  "src0_s": 36.133
+ },
+ {
+  "edit0_s": 41.943,
+  "take": "momiji",
+  "cue": "momiji_intro",
+  "length_beats": 3.52,
+  "src0_s": 1.933
+ },
+ {
+  "edit0_s": 43.962,
+  "take": "hanami",
+  "cue": "mapdrone",
+  "length_beats": 7.97,
+  "src0_s": 16.8
+ },
+ {
+  "edit0_s": 48.577,
+  "take": "hanami",
   "cue": "flyover",
   "length_beats": 16.0,
   "src0_s": 1.6

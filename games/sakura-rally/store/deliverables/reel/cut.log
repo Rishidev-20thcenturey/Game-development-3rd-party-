@@ -1,9 +1,9 @@
 no clean race window: window 0 carries a flip cue (launch wheelie) and is used anyway
 using race window 0 for the race section
-game SFX -23.5 LUFS -> -14.0 LUFS
-/home/runner/work/Game-development-3rd-party-/Game-development-3rd-party-/out/hanami_drift_reel.mp4: 125.5 MB
-/home/runner/work/Game-development-3rd-party-/Game-development-3rd-party-/out/hanami_drift_reel_nomusic.mp4: 125.6 MB
-hanami_drift_reel.mp4: 49.17 s, 11 shots, music gain +4.4 dB, 125.5 MB / no-music 125.6 MB
+game SFX -23.7 LUFS -> -14.0 LUFS
+/home/runner/work/Game-development-3rd-party-/Game-development-3rd-party-/out/hanami_drift_reel.mp4: 146.8 MB
+/home/runner/work/Game-development-3rd-party-/Game-development-3rd-party-/out/hanami_drift_reel_nomusic.mp4: 146.6 MB
+hanami_drift_reel.mp4: 57.80 s, 14 shots, music gain +4.5 dB, 146.8 MB / no-music 146.6 MB
     0.00s  beat   0.0  hanami flyover                src    1.90s
     4.60s  beat   8.0  race   racemid0_chase         src    5.23s
     6.93s  beat  12.0  race   racemid0_tracking      src    7.60s
@@ -14,4 +14,7 @@ hanami_drift_reel.mp4: 49.17 s, 11 shots, music gain +4.4 dB, 125.5 MB / no-musi
    26.07s  beat  45.2  liaison liaison_park           src   26.63s
    30.70s  beat  53.2  momiji momiji_village         src   10.07s
    35.30s  beat  61.2  momiji momiji_bridge          src   22.03s
-   39.93s  beat  69.2  hanami flyover                src    1.60s
+   39.93s  beat  69.2  hanami hanami_shrine          src   36.13s
+   41.93s  beat  72.7  momiji momiji_intro           src    1.93s
+   43.97s  beat  76.2  hanami mapdrone               src   16.80s
+   48.57s  beat  84.2  hanami flyover                src    1.60s
