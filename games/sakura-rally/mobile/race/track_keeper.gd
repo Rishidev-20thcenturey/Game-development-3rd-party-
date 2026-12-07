@@ -20,20 +20,25 @@ extends Node
 
 const PROCESS_PRIORITY := 100
 ## The soft zone starts at this fraction of the usable half width.
-const SOFT_FRAC := 0.6
+## Filming mode: the reel sets this once at startup so the director puts every rival under a
+## keeper too (normal races stay untouched). Static and process-wide by design: the reel and the
+## restored scene tree are one process.
+## Filming mode: the reel sets this once at startup so the director puts every rival under a
+## keeper too (normal races stay untouched). Static and process-wide by design: the reel and the
+## restored scene tree are one process. Also read by race_bot_plus.gd: in reel mode the rivals
+## race with the calm upstream traffic rules (no attack, no defence, no slipstream tow), so the
+## six-bot scene is six cars racing on the road, not fighting for it.
+static var reel_mode := false
+
+const SOFT_FRAC := 0.45
 ## Hard clamp this far inside the tarmac edge (m).
-const EDGE_MARGIN := 0.8
+const EDGE_MARGIN := 1.2
 ## Inward pull at the edge, growing from 0 at the start of the soft zone (m/s²).
-const SOFT_FORCE := 6.0
+const SOFT_FORCE := 9.0
 ## Seconds to shed unwanted outward speed in the soft zone.
 const SOFT_DAMP_S := 0.4
 ## Damping rate towards the outward-speed cap (per second).
 const DAMP_RATE := 4.0
-
-## Filming mode: the reel sets this once at startup so the director puts every rival under a
-## keeper too (normal races stay untouched). Static and process-wide by design: the reel and the
-## restored scene tree are one process.
-static var reel_mode := false
 
 var car: Car
 var track: Track

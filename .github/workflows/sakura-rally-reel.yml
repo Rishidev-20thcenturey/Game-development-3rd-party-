@@ -4,10 +4,11 @@ name: Hanami Drift — vertical reel (9:16, 1080x1920)
 # 9:16 social reel and cuts hanami_drift_reel.mp4 (drive theme + SFX) and
 # hanami_drift_reel_nomusic.mp4 (game SFX only) from it.
 #
-# games/sakura-rally/store/: vertical_reel.gd films (three takes — "hanami": the title flyover,
+# games/sakura-rally/store/: vertical_reel.gd films (four takes — "hanami": the title flyover,
 # the whole-map drone and a Hanami time trial under directed cuts; "momiji": a Momiji time trial
-# at golden hour; "race": a Hanami race filmed mid-race), vertical_assets.py draws the 9:16 text
-# overlays, vertical_cut.py edits (drive-theme beat grid, two deliverables).
+# at golden hour; "race": a Hanami race filmed mid-race with the calm reel manners; "liaison":
+# the open liaison, the Momiji time-control service park aerial), vertical_assets.py draws the
+# 9:16 text overlays, vertical_cut.py edits (drive-theme beat grid, two deliverables).
 #
 # A push whose message contains [reel-race <run id>] re-films ONLY the race take and reuses the
 # hanami/momiji artifacts of that earlier run (use it when the hanami/momiji takes are good and
@@ -16,10 +17,10 @@ name: Hanami Drift — vertical reel (9:16, 1080x1920)
 # hanami re-films and the momiji/race takes are reused from that run. [race-keep <run id>] keeps
 # the proven race take from that run and RE-FILMS hanami + momiji only (use it when the director
 # changed for hanami/momiji but the race footage is already good). Bare pushes (no marker)
-# film all three takes, as before.
+# film all four takes, as before.
 #
 # Triggered by pushes to arena/** that change the reel files (the paths below are the gate; the
-# deliverables commit never re-triggers it). Three filming jobs run in parallel; the cut job then
+# deliverables commit never re-triggers it). Four filming jobs run in parallel; the cut job then
 # joins their footage, uploads both reels to the hanami-drift-reel Release and commits the small
 # review artefacts (fps=2 contact sheets of the raw footage and of the cut, cues.json, logs and
 # ONE sub-5 MB 480x854 preview) to games/sakura-rally/store/deliverables/reel/. The full .mp4s
@@ -273,6 +274,118 @@ jobs:
           compression-level: 0
           if-no-files-found: ignore
 
+  liaison:
+    # films every run, even on [reel-race <id>] re-films: the liaison take is short and cheap
+    runs-on: ubuntu-latest
+    timeout-minutes: 320
+    env:
+      PROJ: ${{ github.workspace }}/build/sakura-rally
+      OUT: ${{ github.workspace }}/out
+      STORE: games/sakura-rally/store
+      TAKE: liaison
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read build.env
+        run: grep -E '^[A-Z_]+=' games/sakura-rally/build.env >> "$GITHUB_ENV"
+      - name: Cache Godot + Android templates
+        uses: actions/cache@v4
+        with:
+          path: ~/godot-dl
+          key: godot-${{ env.GODOT_VERSION }}-${{ env.GODOT_FLAVOR }}-android-v1
+      - name: Install Godot ${{ env.GODOT_VERSION }}
+        run: |
+          set -euo pipefail
+          V="${GODOT_VERSION}-${GODOT_FLAVOR}"
+          mkdir -p ~/godot-dl && cd ~/godot-dl
+          if [ ! -x godot ]; then
+            curl -fsSL -o g.zip "https://github.com/godotengine/godot/releases/download/${V}/Godot_v${V}_linux.x86_64.zip"
+            unzip -q g.zip && mv "Godot_v${V}_linux.x86_64" godot && rm g.zip
+          fi
+          sudo ln -sf "$HOME/godot-dl/godot" /usr/local/bin/godot
+          godot --version
+      - name: Fetch upstream ${{ env.UPSTREAM_REPO }}@${{ env.UPSTREAM_SHA }} + mobile layer
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          curl -fsSL "https://codeload.github.com/${UPSTREAM_REPO}/tar.gz/${UPSTREAM_SHA}" | tar xz -C build
+          mv build/sakura-rally-* "$PROJ"
+          rm -rf "$PROJ/docs/renders" "$PROJ/tools/audio/cache"
+          python3 games/sakura-rally/prepare.py "$PROJ"
+          mkdir -p "$PROJ/store" && cp "$STORE/vertical_reel.gd" "$PROJ/store/"
+      - name: Cache imported assets
+        uses: actions/cache/restore@v4
+        with:
+          path: build/sakura-rally/.godot
+          key: sakura-import-${{ env.GODOT_VERSION }}-${{ env.UPSTREAM_SHA }}-${{ hashFiles('games/sakura-rally/prepare.py', 'games/sakura-rally/android/icons/**') }}
+          restore-keys: sakura-import-${{ env.GODOT_VERSION }}-${{ env.UPSTREAM_SHA }}-
+      - name: Import project
+        run: |
+          set -o pipefail
+          timeout 2400 godot --headless --path "$PROJ" --import 2>&1 | tee import.log | grep -vE '^\s*$' | tail -20
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|Compile Error" import.log; then
+            echo "::error::script errors during import"; exit 1
+          fi
+      - name: Tools (software Vulkan, Xvfb, ffmpeg, Python)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq mesa-vulkan-drivers xvfb ffmpeg > /dev/null
+          python3 -m pip install -q --user pillow numpy scipy soundfile
+          ffmpeg -version | head -1
+      - name: Film the game (Movie Maker, 1080x1920, 30 fps)
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          mkdir -p "$OUT/index"
+          cat > "$PROJ/override.cfg" <<'EOF'
+          [display]
+
+          window/size/window_width_override=1080
+          window/size/window_height_override=1920
+
+          [editor]
+
+          movie_writer/fps=30
+          movie_writer/video_quality=0.95
+          movie_writer/disable_vsync=true
+          EOF
+          sed -i 's/^ *//' "$PROJ/override.cfg"
+          START=$(date +%s)
+          timeout 17400 xvfb-run -a -s "-screen 0 1080x1920x24" godot --rendering-method mobile \
+            --fixed-fps 30 --audio-driver Dummy --disable-crash-handler --path "$PROJ" --write-movie "$OUT/raw.avi" \
+            -s res://store/vertical_reel.gd -- "footage=$OUT" "only=$TAKE" \
+            2>&1 | tee reel_${TAKE}.log | grep -E "CUE|REEL|TIMEOUT|ERROR|WINDOW"
+          echo "::notice title=filming::${TAKE}: $(( ($(date +%s) - START) / 60 )) min, $(grep -c '^CUE' reel_${TAKE}.log) cues, raw $(du -h "$OUT/raw.avi" 2>/dev/null | cut -f1)"
+          grep -E "^REEL|TIMEOUT" reel_${TAKE}.log | sed 's/^/::notice title=reel::/' || true
+      - name: Raw footage -> H.264 (CRF 16) + fps=2 contact sheets
+        continue-on-error: true
+        run: |
+          set -e
+          cd "$OUT"
+          [ -f raw.avi ] && ffmpeg -v error -y -i raw.avi -c:v libx264 -preset veryfast -crf 16 -pix_fmt yuvj420p -c:a pcm_s16le "${TAKE}.mkv" && rm raw.avi
+          if [ -f "${TAKE}.mkv" ]; then
+            ffmpeg -v error -y -i "${TAKE}.mkv" -vf "fps=2,scale=160:284,tile=8x6" -q:v 5 "index/footage_%02d.jpg" || true
+          fi
+      - name: Stage the take (single root — the artifact keeps paths relative to it)
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUT/pkg/index"
+          if [ -f "$OUT/${TAKE}.mkv" ]; then cp "$OUT/${TAKE}.mkv" "$OUT/pkg/"; fi
+          if [ -f "$OUT/cues.json" ]; then cp "$OUT/cues.json" "$OUT/pkg/"; fi
+          if [ -d "$OUT/index" ]; then cp -r "$OUT/index/." "$OUT/pkg/index/"; fi
+          if [ -f "$GITHUB_WORKSPACE/reel_${TAKE}.log" ]; then cp "$GITHUB_WORKSPACE/reel_${TAKE}.log" "$OUT/pkg/"; fi
+          ls -laR "$OUT/pkg"
+      - name: Upload the raw take (artifact, 14 days)
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: reel-${{ env.TAKE }}
+          path: ${{ env.OUT }}/pkg/
+          retention-days: 14
+          compression-level: 0
+          if-no-files-found: ignore
+
   race:
     # [reel-hanami <run id>] / [race-keep <run id>] in the commit message: this take is reused from that run, so skip
     if: github.event_name == 'workflow_dispatch' || (!contains(github.event.head_commit.message, '[reel-hanami') && !contains(github.event.head_commit.message, '[race-keep') && !contains(github.event.head_commit.message, '[recut-only]'))
@@ -387,7 +500,7 @@ jobs:
           if-no-files-found: ignore
 
   cut:
-    needs: [hanami, momiji, race]
+    needs: [hanami, momiji, race, liaison]
     if: always() && !contains(github.event.head_commit.message, '[recut-only]')
     runs-on: ubuntu-latest
     timeout-minutes: 240
@@ -492,7 +605,7 @@ jobs:
           path: ${{ env.OUT }}/footage/reel-race
           run-id: ${{ steps.src.outputs.race_keep }}
           github-token: ${{ github.token }}
-      - name: Download the three takes (full run)
+      - name: Download the four takes (full run)
         if: steps.src.outputs.race_run == '' && steps.src.outputs.hanami_run == '' && steps.src.outputs.race_keep == ''
         uses: actions/download-artifact@v4
         with:
@@ -513,7 +626,7 @@ jobs:
               rmdir "$take"/out 2>/dev/null || true
             done
           done
-          for t in hanami momiji race; do
+          for t in hanami momiji race liaison; do
             echo "== $t =="; ls -la "$t" 2>/dev/null || echo "MISSING $t"
           done
       - name: Text overlays (9:16)
@@ -564,7 +677,7 @@ jobs:
           if [ -s "$OUT/hanami_drift_reel.mp4" ]; then
             rm -rf "$D"
             mkdir -p "$D/reel_raw_index" "$D/reel_cut_index"
-            for t in hanami momiji race; do
+            for t in hanami momiji race liaison; do
               for f in "$OUT/footage/$t/index/"*.jpg; do
                 [ -e "$f" ] || continue
                 cp "$f" "$D/reel_raw_index/${t}_$(basename "$f")"
@@ -573,7 +686,7 @@ jobs:
             cp "$OUT/cut_index/"*.jpg "$D/reel_cut_index/" 2>/dev/null || true
             cp "$OUT/sheet.jpg" "$D/sheet.jpg" 2>/dev/null || true
             cp "$OUT/reel_cues.json" "$D/reel_cues.json" 2>/dev/null || true
-            for t in hanami momiji race; do cp "$OUT/footage/$t/cues.json" "$D/cues_${t}.json" 2>/dev/null || true; done
+            for t in hanami momiji race liaison; do cp "$OUT/footage/$t/cues.json" "$D/cues_${t}.json" 2>/dev/null || true; done
             cp cut.log "$D/cut.log" 2>/dev/null || true
             # the ONE small preview: 480x854, hard-capped under 5 MB
             ffmpeg -v error -y -i "$OUT/hanami_drift_reel.mp4" -vf "scale=480:854" -c:v libx264 -preset slow \
@@ -593,7 +706,7 @@ jobs:
             mkdir -p "$D"
             cp cut.log "$D/failed_cut.log" 2>/dev/null || true
           fi
-          for t in hanami momiji race; do
+          for t in hanami momiji race liaison; do
             if [ -f "$OUT/footage/$t/reel_${t}.log" ]; then
               grep -E "CUE|REEL|TIMEOUT|ERROR|WINDOW|WARNING" "$OUT/footage/$t/reel_${t}.log" > "$D/reel_${t}.log" || true
             fi

@@ -206,6 +206,7 @@ def overlays(out: Path) -> None:
 	overlay_caption(out, "cap_seasons.png", "春秋", "TWO SEASONS", ["SPRING TO", "AUTUMN"])
 	overlay_caption(out, "cap_race.png", "勝", "RACE MODE", ["RACE SIX", "RIVALS"])
 	overlay_caption(out, "cap_drift.png", "走", "DRIFT", ["DRIFT EVERY", "CORNER"])
+	overlay_caption(out, "cap_garage.png", "駐", "PIT STOP", ["MOMIJI VALLEY", "SERVICE PARK"])
 	print("overlays:", ", ".join(sorted(p.name for p in out.glob("*.png"))))
 
 

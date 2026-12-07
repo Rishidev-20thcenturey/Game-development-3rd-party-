@@ -6,8 +6,8 @@ extends SceneTree
 ## window override 1080x1920): every main-loop iteration is one frame of footage and advances the
 ## game by exactly 1/30 s, so the footage is smooth however slowly the CI machine renders. Built on
 ## store_reel.gd (the 16:9 store video's director): the same directed CineCamera cuts at measured
-## lap progress, slow motion and the hay-bale swerve. The real game is driven in three takes
-## (`only=hanami|momiji|race`), one CI job each; the cut job stitches them:
+## lap progress, slow motion and the hay-bale swerve. The real game is driven in four takes
+## (`only=hanami|momiji|race|liaison`), one CI job each; the cut job stitches them:
 ##
 ##   hanami  the title flyover (MENU, the logo shot), a whole-map high drone (custom Camera3D far
 ##           above the Hanami valley), then a Hanami time trial under directed cuts (the village
@@ -17,7 +17,14 @@ extends SceneTree
 ##           torii, the stone bridge and a slow-motion drift through the gravel hairpin.
 ##   race    a Hanami race: window 0 rides the launch, then up to two mid-race windows are
 ##           filmed at clean close moments (rival ahead, cars upright): chase / alongside /
-##           slow-motion front / drone. The car runs a mildly handicapped showoff autopilot.
+##           slow-motion front / drone. Our car runs a showoff autopilot at 0.80 (mid-pack); in
+##           reel mode the rivals race with the calm upstream traffic rules under the keeper —
+##           six bots racing on the road, none of them off it fighting.
+##
+##   liaison a director pass over the open liaison (Hanami's finish stop -> Momiji's grid): a
+##           fast-forward to the Momiji time control, a slow aerial over the service park — the
+##           parking lot with the parked rally cars, the TC board and the SS2 board — then the
+##           car sweeping past it (summer, Natsu's leg: terraces, village, stone bridge).
 ##
 ## The player's car is driven by upstream's Autopilot (showoff): a plain RaceBot parked in 1st
 ## gear, which rolled the car and filmed nothing. Rivals are RaceDirector + RaceBotPlus as usual.
@@ -70,13 +77,13 @@ const MOMIJI_CUTS := [
 ## Crest AT the bales (692), wide release past them (ends ~726) — the car stays 6-9 m out across the whole bale zone (690..705) instead of being released back onto the line exactly where the bales stand.
 ## Sharpened (was [692, 34, 4, 9]) and with a handbrake kick through the carve, so the rear steps
 ## out and the car is sideways at the bales — a real drift, not a wide-line sweep.
-const HANAMI_SWERVE := [691.0, 21.0, 3.0, 9.5]
+const HANAMI_SWERVE := [691.0, 24.0, 3.0, 11.0]
 ## Handbrake kick window (fractions of the swerve bump): step the rear out on turn-in, hold it
 ## through the apex, release as the car carves. Engages only below KICK_SPEED_MAX m/s so a fast
 ## approach never kicks (it falls back to the sharpened line alone).
-const KICK_AT := -0.45
-const KICK_RELEASE := 0.12
-const KICK_SPEED_MAX := 26.0
+const KICK_AT := -0.6
+const KICK_RELEASE := 0.3
+const KICK_SPEED_MAX := 30.0
 
 var opts := {"footage": "/tmp/sakura_reel"}
 var main: Node
@@ -133,8 +140,10 @@ func _run() -> void:
 			await _momiji()
 		"race":
 			await _race()
+		"liaison":
+			await _liaison()
 		_:
-			printerr("REEL unknown only=%s (hanami|momiji|race)" % opts.get("only"))
+			printerr("REEL unknown only=%s (hanami|momiji|race|liaison)" % opts.get("only"))
 	_finish()
 
 
@@ -266,8 +275,10 @@ func _momiji() -> void:
 ## A Hanami race: window 0 rides the launch unconditionally (off the grid every car is within
 ## metres of a rival, so the field bunches guaranteed wheel-to-wheel footage), windows 1+2 are
 ## fast-forwarded to a gap ahead and then gated on a clean close moment (rival ahead, all cars
-## upright). Our car gets a mildly handicapped showoff autopilot (0.88): at full pace it led every
-## metre and no rival ever came within 16 m of it, so the whole race filmed nothing.
+## upright). Our car gets a showoff autopilot at 0.80 — mid-pack, between the pole car and the
+## front car. In reel mode the rivals race with the calm upstream traffic rules (race_bot_plus
+## delegates to RaceBot) under the track keeper, so the six bots race on the road: they do not
+## fight each other off it.
 func _race() -> void:
 	_mark()
 	game.request_start("hanami", game.MODE_RACE)
@@ -281,7 +292,7 @@ func _race() -> void:
 	car.controlled_by_player = false
 	car.always_automatic = true # the Hanami Drift mobile race integrates its own RACE logic
 	_keep_on_road(car)
-	_give_wheel(car, 0.88)
+	_give_wheel(car, 0.80)
 	_cue("race_wheel", car)
 	# window 0 rides the launch: the field is metres apart off the grid, so this films
 	# wheel-to-wheel racing without waiting for a moment that may never come
@@ -335,14 +346,73 @@ func _all_upright(car: Car, dist: float) -> bool:
 	return true
 
 
+## The open liaison (Hanami's finish stop -> Momiji's grid), summer, Natsu's leg. Fast-forward
+## to the Momiji time control and film the service park — the parking lot the owner picked out in
+## the screenshots: the parked rally cars, the tents, the TC board and the SS2 board — then the
+## car sweeping past it, roadside. The park sits at s ≈ 1600-1665 (just before the final hairpin).
+func _liaison() -> void:
+	_mark()
+	game.request_start("liaison", game.MODE_LIAISON)
+	await _until_state(&"LIAISON", 60.0)
+	game.set(&"ai_drove", true)
+	_cue("liaison_start")
+	var car: Car = game.player_car
+	_keep_on_road(car)
+	_give_wheel(car, 1.0)
+	# the approach, unrendered, to just short of the time control
+	_ff(true)
+	await _until_progress(car, 1500.0, "liaison_approach")
+	_ff(false)
+	_cue("liaison_park_approach", car)
+	# the service park from above — the parking lot place: parked rally cars (liveries 1-3),
+	# the TC board, the SS2 "stage start" board, the tents, the flags. Stationary camera, slow
+	# yaw sweep; the car is roadside now and sweeps past the lot mid-shot.
+	await _park_drone()
+	_cue("liaison_end", car)
+
+
+## The service park, from the air: an orbit over the lot (TC board, parked cars, SS2 board).
+## The park is a fixed place — the camera sweeps it, the car is not required (it laps through).
+## Framed wide: the 9:16 frame is narrow, the three cars span ~28 m along the road.
+func _park_drone() -> void:
+	const CENTER := Vector3(1631.0, 40.0, 261.0)
+	const RADIUS := 29.0
+	const HEIGHT := 17.0
+	const DUR := 6.5
+	var cam := Camera3D.new()
+	cam.name = "ParkingDrone"
+	cam.fov = 60.0
+	cam.near = 0.5
+	cam.far = 4000.0
+	main.add_child(cam)
+	cam.make_current()
+	_lift_visibility(main, 600.0)
+	_cue("liaison_park")
+	var t_elapsed := 0.0
+	var a0 := 0.9
+	var a1 := a0 + 1.7
+	while t_elapsed < DUR:
+		var d: float = root.get_process_delta_time() / maxf(Engine.time_scale, 0.001)
+		t_elapsed += d
+		var k := clampf(t_elapsed / DUR, 0.0, 1.0)
+		var a := lerpf(a0, a1, smoothstep(0.0, 1.0, k))
+		cam.global_position = CENTER + Vector3(cos(a) * RADIUS, HEIGHT, sin(a) * RADIUS)
+		cam.look_at(CENTER + Vector3(0.0, -2.0, 0.0), Vector3.UP)
+		await process_frame
+	_cue("liaison_park_end")
+	main.cine.stop()
+	main.chase.make_current()
+	cam.queue_free()
+
+
 ## One window of race shots (HUD hidden); a "<tag>_flip" cue marks a car rolling inside it.
 func _race_window(car: Car, tag: String) -> void:
 	_ff(false)
 	main.ui.set_ui_visible(false)
 	var track: Track = main.map.track
-	_watch_flips(car, tag, int(11.5 * fps))
+	_watch_flips(car, tag, int(15.0 * fps))
 	_cue(tag + "_chase", car)
-	await _seconds(1.6)
+	await _seconds(2.4)
 	var side := 1.0
 	var rival := _rival_ahead(car, 30.0)
 	if rival != null:
@@ -351,7 +421,7 @@ func _race_window(car: Car, tag: String) -> void:
 		side = -1.0 if (rival.global_position - car.global_position).dot(right) > 0.0 else 1.0
 	_cine("tracking", side)
 	_cue(tag + "_tracking", car)
-	await _seconds(2.4)
+	await _seconds(3.2)
 	_cine("front", -side)
 	_slowmo(0.4, 0.3)
 	_cue(tag + "_front", car)
@@ -360,7 +430,7 @@ func _race_window(car: Car, tag: String) -> void:
 	await _seconds(0.4)
 	_cine("drone", side)
 	_cue(tag + "_drone", car)
-	await _seconds(2.8)
+	await _seconds(4.0)
 	_cue(tag + "_end", car)
 	main.cine.stop()
 	main.chase.make_current()
@@ -470,6 +540,7 @@ func _swerve(car: Car, s: Array) -> void:
 			if car.linear_velocity.length() < KICK_SPEED_MAX:
 				Input.action_press(&"handbrake")
 				kicked = true
+				_cue("hanami_haybale_kick", car)
 		if kicked and not released and x > KICK_RELEASE:
 			Input.action_release(&"handbrake")
 			released = true

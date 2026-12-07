@@ -26,9 +26,13 @@ extends RaceBot
 ##            ahead, and the tow never carries the car into a braking zone.
 ##   network  the shipped driver evaluated in 4x4 blocks (fast_policy.gd): the same decisions at
 ##            about a quarter of the script time.
+##
+## Under filming (TrackKeeper.reel_mode, the reel only), _race delegates to the calm upstream
+## traffic rules instead — see _race_reel() — so filmed footage shows six cars racing on the road.
 
 const FastPolicy := preload("res://mobile/race/fast_policy.gd")
 const Director := preload("res://mobile/race/race_director.gd")
+const TrackKeeper := preload("res://mobile/race/track_keeper.gd")
 
 const ATTACK_FOLLOW_S := 0.30
 const ATTACK_LIFT_TTC_S := 1.3
@@ -132,8 +136,14 @@ func _adapt_pace() -> void:
 	pace = minf(pace, PACE_CAP)
 
 
-## RaceBot._race with the cars seen first, so this decision's attack and slipstream count.
+## Filming (TrackKeeper.reel_mode): the rivals race with the calm upstream traffic rules instead —
+## no attack, no slipstream tow, no defence — so a race filmed for the reel shows six cars racing
+## on the road, never fighting for it. The plus invariants that must hold everywhere (the line it
+## aims for, the pace limiter) are identical in both paths.
 func _race(step: float) -> void:
+	if TrackKeeper.reel_mode:
+		_race_reel(step)
+		return
 	var pos := car.global_position
 	var i := sense.hint
 	var s := track.abs_s(i, pos)
@@ -146,6 +156,98 @@ func _race(step: float) -> void:
 	_pedals(lat, lat_v, v)
 	_pace(v, limit)
 	_steer_lane(lat, v, limit, _room(i), step)
+	_rescue(s, lat, i, step)
+
+
+## Filming only (reel mode): upstream's plain-RaceBot decision path, inline — the plus
+## behaviours (attack, tow, defence) are compiled out here. The network's line and the pace
+## limiter are the same either way; what goes quiet is the wheel-to-wheel pressure the reel does
+## not want filmed. Kept on the tarmac by the keeper, the footage is six cars racing on the road.
+## (Inline copy of RaceBot's pedals/steer block: `super.<other>()` is not something this class
+## relies on, and CI gets to judge this file before any phone does.)
+func _race_reel(step: float) -> void:
+	attacking = false
+	drafting = false
+	defending = false
+	var pos := car.global_position
+	var i := sense.hint
+	var s := track.abs_s(i, pos)
+	var lat := track.lateral(i, pos)
+	var v := car.linear_velocity.dot(track.forward(i))
+	var lat_v := car.linear_velocity.dot(track.right(i))
+	var limit := _limit(s)
+	_see(s, pos)
+	# --- upstream _pedals: lift at LIFT_TTC_S, brake at BRAKE_TTC_S, follow at FOLLOW_S
+	var thr := hands.throttle_target
+	var brk := hands.brake_target
+	_blocked = false
+	for o in _near:
+		var ds: float = o[0]
+		if ds <= 0.0:
+			continue
+		var gap := ds - CAR_LENGTH
+		var closing: float = v - float(o[2])
+		var ttc := gap / closing if closing > 0.1 else INF
+		var horizon := clampf(ttc, 0.0, 1.0)
+		var o_lat: float = o[1]
+		var o_lat_v: float = o[3]
+		var shift := lat_v * horizon
+		if absf(_lane_target - lat) > 0.5:
+			shift = clampf(_lane_target - lat, -LANE_RATE * horizon, LANE_RATE * horizon)
+		if absf(o_lat - lat) > CAR_WIDTH and absf(o_lat + o_lat_v * horizon - lat - shift) > CAR_WIDTH:
+			continue
+		var follow := FOLLOW_M + FOLLOW_S * maxf(v, 0.0)
+		if gap < follow + 4.0 and v < STUCK_MPS * 2.0:
+			_blocked = true
+		if gap < follow or ttc < LIFT_TTC_S:
+			thr = 0.0
+		if closing > 0.1:
+			var need := closing * closing / (2.0 * maxf(gap - 1.0, 0.3))
+			if need > BRAKE_NEED or ttc < BRAKE_TTC_S:
+				brk = maxf(brk, clampf(need / BRAKE_DECEL, 0.2, 1.0))
+	held = thr < hands.throttle_target or brk > hands.brake_target
+	hands.throttle_target = thr
+	hands.brake_target = brk
+	# --- upstream _pace: the throttle fades over PACE_BAND below the limit (no tow)
+	_pace(v, limit)
+	# --- upstream _steer_lane: home, pass the slower car, make room for a faster one behind
+	var cur := sense.lane
+	var room: float = _room(i)
+	var target := 0.0
+	if room > 0.3:
+		var want := minf(limit, v + 10.0)
+		var pass_car: Array = []
+		var behind: Array = []
+		for o in _near:
+			var ds: float = o[0]
+			var o_v: float = o[2]
+			if ds > 0.0 and ds < PASS_LOOK_M and absf(float(o[5]) - _lane_target) < SIDE_CLEAR \
+					and (o_v < want - PASS_MARGIN or v - o_v > PASS_MARGIN) \
+					and (pass_car.is_empty() or ds < float(pass_car[0])):
+				pass_car = o
+			elif ds <= CAR_LENGTH and ds > -SEE_BEHIND_M and (o_v > v + 0.3 or ds > -CAR_LENGTH) \
+					and (behind.is_empty() or absf(ds) < absf(float(behind[0]))):
+				behind = o
+		if not pass_car.is_empty():
+			target = _pass_side(pass_car, room)
+		elif not behind.is_empty():
+			var o_lane: float = behind[5]
+			var side := (-room if o_lane > cur else room) if absf(o_lane - cur) > 0.5 else (room if cur >= 0.0 else -room)
+			target = side if _side_clear(side, -SEE_BEHIND_M, CAR_LENGTH, behind[4]) else _lane_target
+		elif _lane_target != 0.0 and not _side_clear(0.0, -CAR_LENGTH - 2.0, PASS_LOOK_M, null):
+			target = _lane_target # home is taken for now
+	for o in _near:
+		var o_lane: float = o[5]
+		if absf(float(o[0])) < CAR_LENGTH + 1.0 and signf(o_lane - cur) == signf(target - cur) \
+				and absf(o_lane - cur) < SIDE_CLEAR + 0.5:
+			target = cur # never towards a car alongside
+			break
+	_lane_target = target
+	var next := move_toward(cur, clampf(target, -room, room), LANE_RATE * step)
+	if absf(next - lat) > LANE_KEEP and absf(next - lat) > absf(cur - lat):
+		next = cur
+	sense.lane = next
+	# --- the rescue net (RaceBot's, unchanged)
 	_rescue(s, lat, i, step)
 
 

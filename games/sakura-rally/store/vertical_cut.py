@@ -1,23 +1,24 @@
 #!/usr/bin/env python3
-"""Cuts the HANAMI DRIFT vertical reel (9:16, 1080x1920, 30 fps) from three filming takes. MIT.
+"""Cuts the HANAMI DRIFT vertical reel (9:16, 1080x1920, 30 fps) from four filming takes. MIT.
 
     vertical_cut.py <footage_dir> <out_dir> [<proj_dir>]
 
-<footage_dir> holds the three takes the reel was filmed in (games/sakura-rally/store/vertical_reel.gd,
+<footage_dir> holds the four takes the reel was filmed in (games/sakura-rally/store/vertical_reel.gd,
 one CI job each), each with its Movie Maker file and cues.json:
 
-    <footage_dir>/hanami/{hanami.mkv,cues.json}   the title flyover, the whole-map drone, a Hanami TT
+    <footage_dir>/hanami/{hanami.mkv,cues.json}   the title flyover, a Hanami TT (the hay-bale carve)
     <footage_dir>/momiji/{momiji.mkv,cues.json}   a Momiji TT at golden hour
-    <footage_dir>/race/{race.mkv,cues.json}       a Hanami race, mid-race windows
+    <footage_dir>/race/{race.mkv,cues.json}       a Hanami race, the launch + mid-race windows
+    <footage_dir>/liaison/{liaison.mkv,cues.json} the open liaison: the service park (parking lot) aerial
 
-The edit (EDIT below, seconds land on the drive theme's 104 BPM grid, beat 0.577 s) — the
-"final boss" running order the owner asked for: intro (the car's lap, logo) -> the race launch
-(chase, alongside, the gantry charge in slow motion) -> the spring tour (the vermilion torii pass, the
-hay-bale carve end to end in slow motion, the whole-map drone, the Senbon-torii aerial) -> the
-autumn tour (the golden-hour swoop, the village, the great torii, the stone bridge) -> back into
-the opening flyover: the loop point. Every source window sits inside the rendered stretch of its
-take (fast-forward stretches record no frames); slow-motion peaks are the overtake and the bale
-carve, mirroring the approved 20 s store cut's single-peak rhythm with one extra.
+The edit (EDIT below, seconds land on the drive theme's 104 BPM grid, beat 0.577 s) — built
+from scratch (2026-12-07): intro flyover (logo) -> the Hanami race (six rivals racing on the road,
+calm traffic under the keepers: chase, alongside, the pack from the air, the slow-motion gantry
+charge) -> the solo drift (the hay-bale carve, end to end in slow motion) -> the Senbon-torii
+pass -> aerial #1: the Momiji time-control service park from the air (the parking lot place —
+parked rally cars, TC board, SS2 board) -> the golden-hour village -> aerial #2: the stone
+bridge -> back into the opening flyover: the loop point. Every source window is used at most
+once — no footage repeats. ~49.2 s.
 
 Writes two deliverables to <out_dir>:
   hanami_drift_reel.mp4          the reel with the game's drive theme (music + game SFX)
@@ -48,19 +49,17 @@ TARGET_LUFS = -14.0
 
 # (source, cue(s), offset from the cue in beats, length in beats)
 EDIT = [
-	("hanami", "flyover", 0.0, 7.0),          # the intro: the menu car's lap, logo over it
-	("@race", "racemid_chase", 0.3, 4.5),     # the race launch: right behind a rival
-	("@race", "racemid_tracking", 0.2, 4.5),  # alongside, going for the pass
-	("@race", "racemid_front", 0.3, 3.5),     # the gantry charge in slow motion (trimmed before the wheelie + the off-track excursion)
-	("hanami", "flyover", 4.0, 8.0),          # the vermilion torii pass (recorded src ~3.9-8.5: the car before the red gate, mountains behind) - swapped for the torii-less blossom road (owner call 2026-12-06)
-	("hanami", "hanami_haybale", 0.0, 4.5),   # the bale carve, end to end in slow motion
-	("hanami", "mapdrone", 0.5, 10.0),        # the whole map from the air (Ken Burns)
-	("hanami", "hanami_shrine", 1.8, 3.5),    # the shrine drift pass: the car sideways with smoke under the gantry, crowd watching (src ~36.3-38.3) - the parked-at-the-stall tail is cut (owner call 2026-12-06)
-	("momiji", "momiji_intro", 0.3, 5.5),     # Momiji Valley at golden hour, the swoop only
-	("momiji", "momiji_village", 4.3, 5.5),   # the village, from above - the driving tail (src ~11.4-14.6): the car takes the village curve past the umbrellas/stalls - swapped for the parked-car opening (owner call 2026-12-06)
-	("momiji", "momiji_torii", 0.0, 9.0),     # the great torii + the stone lanterns, the car far off
-	("momiji", "momiji_bridge", 0.0, 8.0),    # the stone bridge, from above
-	("hanami", "flyover", 0.0, 18.0),         # back into the opening shot: the loop point (extended by the beats the bridge trim freed)
+	("hanami", "flyover", 0.5, 8.0),         # the intro: the menu car's lap, logo over it
+	("@race", "racemid_chase", 0.0, 4.0),    # the race: right behind a rival, three cars deep
+	("@race", "racemid_tracking", 0.0, 5.0), # alongside, going for the pass
+	("@race", "racemid_drone", 0.0, 6.5),    # the pack from the air
+	("@race", "racemid_front", 0.0, 4.7),    # the gantry charge in slow motion
+	("hanami", "hanami_haybale_kick", 0.0, 10.0), # the solo drift: the kick, the apex, the bales — sideways in slow motion
+	("hanami", "hanami_torii", 0.0, 7.0),    # the Senbon-torii tunnel
+	("liaison", "liaison_park", 0.5, 8.0),   # aerial #1: the Momiji time-control service park — the parking lot place
+	("momiji", "momiji_village", 2.0, 8.0),  # the golden-hour village, from above
+	("momiji", "momiji_bridge", 0.0, 8.0),   # aerial #2: the stone bridge, from above
+	("hanami", "flyover", 0.0, 16.0),        # back into the opening shot: the loop point
 ]
 # Every source window sits inside the rendered (non-fast-forwarded) stretch of its take — the
 # haybale shot used to open ~1 s inside a fast-forward (a frozen frame) and the momiji gravel
@@ -71,22 +70,24 @@ EDIT = [
 # (source, cue, length in beats) -> extra filter appended AFTER the scale (Ken Burns drift for
 # shots that need to feel alive). Zoom starts at 1.0 and eases to ~1.15 across the shot.
 SHOT_VF = {
-	("hanami", "mapdrone"): "zoompan=z='min(zoom+0.0012,1.15)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:fps=30:s=1080x1920",
+	("liaison", "liaison_park"): "zoompan=z='min(zoom+0.0011,1.14)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:fps=30:s=1080x1920",
+	("momiji", "momiji_bridge"): "zoompan=z='min(zoom+0.0012,1.15)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:fps=30:s=1080x1920",
 }
 
 # (overlay png, anchor shot cue [+ @first/@last, default @first], beat offset, length in beats,
 #  fade in?, fade out?)
 TEXT = [
-	("logo.png", "flyover@first", 0.0, 5.6, False, True),
-	("tagline.png", "flyover@first", 0.7, 5.6, True, True),
-	("cap_race.png", "racemid_chase", 0.0, 12.5, True, True),
-	("cap_drift.png", "hanami_haybale", 0.0, 4.5, True, True),
-	("cap_seasons.png", "momiji_intro", 0.0, 5.5, True, True),
+	("logo.png", "flyover@first", 0.0, 6.6, False, True),
+	("tagline.png", "flyover@first", 0.7, 6.6, True, True),
+	("cap_race.png", "racemid_chase", 0.0, 21.0, True, True),
+	("cap_drift.png", "hanami_haybale_kick", 0.0, 6.5, True, True),
+	("cap_garage.png", "liaison_park", 0.0, 5.2, True, True),
+	("cap_seasons.png", "momiji_village", 0.0, 16.5, True, True),
 	("logo.png", "flyover@last", 0.0, 10.5, True, False),
 	("tagline.png", "flyover@last", 0.5, 10.5, True, False),
 ]
 FADE = 0.28
-TAKES = ("hanami", "momiji", "race")
+TAKES = ("hanami", "momiji", "race", "liaison")
 
 
 def run(cmd: list[str]) -> subprocess.CompletedProcess:
