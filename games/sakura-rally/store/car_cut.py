@@ -45,7 +45,7 @@ EDIT = [
 	("car", "car_tire", 2.0, 6.0),          # the tire: low and close, already rolling
 	("car", "car_orbit", 1.2, 7.0),         # the whole car, turning around it
 	("car", "car_drone", 1.0, 8.0),         # high behind, the road ahead
-	("car", "car_drift_kick", 0.0, 13.5),   # the carve at the bales, in slow motion
+	("car", "car_drift", 0.8, 13.5),       # the bales rush-by at slow motion, side -1 roadside
 ]
 
 

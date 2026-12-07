@@ -132,7 +132,6 @@ func _car() -> void:
 	await _until_progress(car, HAY_PROGRESS, "approach_hay")
 	_slowmo(SLOWMO, 0.4)
 	main.cine.make_current()
-	_swerve(car, HANAMI_SWERVE)
 	main.cine.cut_to(car, track, "roadside", -1.0, track.start_s + 680.8)
 	main.cine.fov = ROADSIDE_FOV
 	main.ui.set_ui_visible(false)
