@@ -1,0 +1,59 @@
+name: Reel — peek frames 2 (one-off)
+
+# Spot-check frames for the pass-10 windows: race_A garage/Ren beat (6.9-8.0), gantry charge (9.3-11.8),
+# pack chase (1.4-2.9), and momiji_p5 canopy aerial for the third mixed drone (22.4-24.4).
+
+on:
+  push:
+    branches: [arena/**]
+    paths:
+      - .github/workflows/reel-peek2.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: reel-peek2-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  peek2:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools (ffmpeg)
+        run: |
+          sudo apt-get update -qq > /dev/null || true
+          sudo apt-get install -y -qq ffmpeg > /dev/null
+          ffmpeg -version | head -1
+      - name: Fetch the takes
+        run: |
+          set -uo pipefail
+          mkdir -p takes/race_A takes/momiji_p5
+          gh run download 47552740870 -R "$GITHUB_REPOSITORY" -n reel-race -D takes/race_A || true
+          gh run download 47623795315 -R "$GITHUB_REPOSITORY" -n reel-momiji -D takes/momiji_p5 || true
+          cp "$(find takes/race_A -name 'race.mkv' | head -1)" race_A.mkv
+          cp "$(find takes/momiji_p5 -name 'momiji.mkv' | head -1)" momiji_p5.mkv
+          test -s race_A.mkv && test -s momiji_p5.mkv
+      - name: Extract spot frames
+        run: |
+          set -euo pipefail
+          rm -rf peek2 && mkdir -p peek2
+          for t in 1.5 2.0 2.5 2.9 6.95 7.3 7.8 9.3 9.8 10.2 11.0 11.5 11.7; do
+            ffmpeg -y -v error -ss "$t" -i race_A.mkv -frames:v 1 -q:v 4 "peek2/race_${t}.jpg"
+          done
+          for t in 22.4 23.2 24.2; do
+            ffmpeg -y -v error -ss "$t" -i momiji_p5.mkv -frames:v 1 -q:v 4 "peek2/p5_${t}.jpg"
+          done
+          ls peek2
+      - name: Commit frames
+        run: |
+          git config user.email "ci@hanami-drift.local"
+          git config user.name "reel-peek2"
+          git add -f peek2
+          git commit -m "reel-peek2: pass-10 race + canopy spot frames [skip ci]" || true
+          git push origin HEAD:${GITHUB_REF_NAME}
