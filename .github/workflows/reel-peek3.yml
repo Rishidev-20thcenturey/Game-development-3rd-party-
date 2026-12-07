@@ -1,0 +1,60 @@
+name: Reel — peek3 frames (one-off, current Release build)
+
+# Dense frame dump of the CURRENTLY PUBLISHED reel (pass-10 fix build) so the owner can audit
+# every scene frame-by-frame. Publishes nothing, changes nothing.
+
+on:
+  push:
+    branches: [arena/**]
+    paths:
+      - .github/workflows/reel-peek3.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: reel-peek3-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  peek:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools (ffmpeg)
+        run: |
+          sudo apt-get update -qq > /dev/null || true
+          sudo apt-get install -y -qq ffmpeg > /dev/null
+          ffmpeg -version | head -1
+      - name: Fetch the published reel
+        run: |
+          set -uo pipefail
+          ok=0
+          if gh release download hanami-drift-reel -R "$GITHUB_REPOSITORY" -p hanami_drift_reel.mp4 -O hanami_drift_reel.mp4; then ok=1; fi
+          if [ "$ok" != "1" ]; then
+            id=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/hanami-drift-reel" --jq ".assets[] | select(.name==\"hanami_drift_reel.mp4\") | .id")
+            curl -fL --retry 3 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/octet-stream" \
+              "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/assets/$id" -o hanami_drift_reel.mp4 && ok=1
+          fi
+          echo "fetch rc=$ok bytes=$(stat -c%s hanami_drift_reel.mp4 2>/dev/null || echo 0)"
+          [ "$ok" = "1" ]
+          ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1 hanami_drift_reel.mp4
+      - name: Extract frames
+        run: |
+          set -euo pipefail
+          rm -rf peek3 && mkdir -p peek3
+          for t in 11.5 12.5 13.5 14.5 15.5 16.5 17.5 18.5 19.5 20.5 21.5 22.5 23.5 26.5 28.5 29.0 31.0 33.5 35.0 36.0 38.5 39.5 40.0 43.0 44.5 47.5 49.0 51.5; do
+            ffmpeg -y -v error -ss "$t" -i hanami_drift_reel.mp4 -frames:v 1 -q:v 4 "peek3/frame_${t}.jpg"
+          done
+          ls -la peek3
+      - name: Commit frames
+        run: |
+          git config user.email "ci@hanami-drift.local"
+          git config user.name "reel-peek3"
+          git add -f peek3
+          git commit -m "reel-peek3: frame-by-frame dump of published pass-10-fix reel [skip ci]" || true
+          git push origin HEAD:${GITHUB_REF_NAME}
