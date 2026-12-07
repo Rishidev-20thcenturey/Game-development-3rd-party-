@@ -308,3 +308,16 @@ Addendum (2026-12-07, owner's swap + trim + softer cuts, edit-only):
   block, no beat shift, no source lost.
 * Note for the owner: the take holds ~12.9 s of rival footage and it's all used; a longer
   opening needs a fresh race take (quick) if he wants it.
+
+FINAL (2026-12-07, owner's verdict on the 56.8 s build: "Amazing"; watch notes: the 11-16 s
+six-rival block showed cars bumping each other for no reason):
+
+* Cut racemid0_chase + racemid0_tracking from the edit entirely — the race is now ONLY
+  racemid0_drone (the pack from the air) + racemid0_front (the gantry charge). No footage of
+  rubbing cars remains; the race hands straight into the drift (beat 19.2 = haybale kick).
+  Everything else unchanged; cap_race re-spanned 20.2 -> 11.2 beats; ~51.6 s, 12 shots.
+* The 11-16 s deletion also removes the "57 s" problem the owner flagged; the closing flyover
+  stays untouched per "leave all the things as it is".
+* Owner instruction: "make it final that's it complete" — pass-11/12 is LOCKED as final on the
+  owner's word (2026-12-07). Release hanami-drift-reel carries the FINAL cut. Any future change
+  starts a new pass with fresh audit, never an edit over the locked take.
