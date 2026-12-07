@@ -1,21 +1,19 @@
 name: Reel — drift demo splice (one-off)
 
-# Pass 9 — the "final" rebuild. Surgical concat on the published reel (duration preserved at 52.80 s, reel audio untouched).
-#  1) RACE SCENE rebuilt absolutely (4.039 → 11.250 s) from race_A (run 47552740870, native 1080x1920):
-#       rival side-profile "Hana Kobayashi" (src 0.80-1.30) → top-down pack chase (src 2.20-3.80, barred → crop+blur-fill)
-#       → wheel-to-wheel vs Ren Takeda (src 4.60-6.20, barred → crop+blur-fill) → garage-bay rear smoke (src 6.60-7.60)
-#       → HANAMI DRIFT gantry charge (src 10.20-12.711).
-#     Owner: 20 s demo rejected for this scene; 6 rivals, full scene, 4-11 s, must change absolutely.
-#     Barred race beats carry ~235px letterbox bars in the source; they are cropped and blur-filled like the demo treatment.
-#     (Source bars trip blackdetect at pic_th=0.10 — raw pass-through of s1's barred tail was the pass-9 black flag at 4.67-5.47s.)
-#  2) The 24.233-26.267 slot (pre-SPRING-TO-AUTUMN, was the pass-8 sunset drone): the race take's long aerial tail (src 30.0-32.034).
-#  3) AFTER the SPRING TO AUTUMN card (momiji_intro beat kept), the village aerial is replaced by three mixed drones:
-#       DRONE FULL (momiji_p5 run 47623795315, src 28.55-30.85: bridge/river sweep → mountains-wide sunset finale)
-#       ROAD DRONE (momiji_p5, src 19.0-21.0: high rail-side aerial over autumn)
-#       CURRENT SUNSET VALLEY DRONE (demo 16.7-18.734, relocated from 24.233, same crop+blur-fill treatment)
-#     Old village aerial (reel 29.423-32.596) is dropped. Torii / bridge / flyover loop stay; flyover tail trimmed to keep 52.80 s.
-# Full-reel audit (blackdetect / freezedetect / signalstats) runs on the encoded files pre-publish.
-# Pass-8 approved: drift 15.866-18.462 (demo 12.7-15.296), gantry-slot sunset drone relocated here per pass-9 order.
+# Pass 10 — rebuilt EVERY beat the frame-by-frame audit flagged (owner: "worse than before… audit every scene every frame").
+# Audit (CI, all frames decoded): the race take's only moving footage is src 0-15.2 s (frozen 3.23-5.27 and src 15.23-247.19 FOREVER);
+# momiji_p5 is frozen 28.63-29.80 (the pass-9 DRONE FULL contained it) and 21.3-22.2; the pass-9 24.23-26.27 slot was a frozen frame.
+# Pass 10 (identical concat timeline, 52.80 s, audio untouched):
+#  1) RACE SCENE 4.039 -> 11.25 s — every beat verified moving (MAD >= 4):
+#       side profile "Hana Kobayashi" (race 0.80-1.40, mad 5.7/4.3) → pack chase (race 1.40-2.90, mad ~9.5, barred beat → crop+blur-fill)
+#       → garage-bay rear smoke (race 5.27-6.83, mad 8.8/11.4, full-bleed) → Ren Takeda rock drift-in (race 6.90-7.99, mad 9.4/11.0/10.6, full-bleed)
+#       → jump launch + HANAMI DRIFT gantry charge (race 9.30-11.757, mad 10.6/8.2/10.8/8.2, full-bleed). The frozen source stretches are NOT used.
+#  2) 24.233 -> 26.267: the pass-8-approved sunset valley drone is back in its pass-8 slot (demo 16.7-18.734, slow but MOVING mad ~1.3-1.5);
+#     the frozen race aerial tail is dropped.
+#  3) AFTER the SPRING TO AUTUMN card (kept verbatim), three Momji drones mixed, ALL verified moving:
+#       DRONE FULL (p5 src 25.3-27.6 — bridge/river sweep, mad 7.8/9.9/8.6) · ROAD DRONE (p5 src 19.0-21.0, mad 9.3/8.2)
+#       · CANOPY AERIAL (p5 src 22.4-24.434 — sun-shaft diagonal, drift smoke, mad 9.3/10.0/13.5) — replaces the frozen mountains-wide hover.
+#  4) Everything else identical to pass 9. Audit re-run pre-publish; letterbox-only black flag expected/kept.
 
 on:
   push:
@@ -77,7 +75,7 @@ jobs:
             ffprobe -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate -of default=noprint_wrappers=1 momiji_p5.mkv
           } > diag.txt 2>&1
           cat diag.txt
-      - name: Rebuild (pass 9)
+      - name: Rebuild (pass 10)
         run: |
           set -uo pipefail
           ok=1
@@ -94,29 +92,26 @@ jobs:
                 [1:v]trim=start=16.7:end=18.734,setpts=PTS-STARTPTS,scale=1080:-2,fps=30[sv_fg];
                 [sv_bg][sv_fg]overlay=0:300[sv];
                 [sv]setsar=1[s12];
-                [2:v]trim=start=2.2:end=3.8,setpts=PTS-STARTPTS,fps=30,crop=1080:1490:0:215,scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=25,eq=brightness=-0.18[rc_bg];
-                [2:v]trim=start=2.2:end=3.8,setpts=PTS-STARTPTS,fps=30,crop=1080:1490:0:215[rc_fg];
+                [2:v]trim=start=1.4:end=2.9,setpts=PTS-STARTPTS,fps=30,crop=1080:1490:0:215,scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=25,eq=brightness=-0.18[rc_bg];
+                [2:v]trim=start=1.4:end=2.9,setpts=PTS-STARTPTS,fps=30,crop=1080:1490:0:215[rc_fg];
                 [rc_bg][rc_fg]overlay=0:215[rc];
                 [rc]setsar=1[s2];
-                [2:v]trim=start=4.6:end=6.2,setpts=PTS-STARTPTS,fps=30,crop=1080:1490:0:215,scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=25,eq=brightness=-0.18[rf_bg];
-                [2:v]trim=start=4.6:end=6.2,setpts=PTS-STARTPTS,fps=30,crop=1080:1490:0:215[rf_fg];
-                [rf_bg][rf_fg]overlay=0:215[rf];
-                [rf]setsar=1[s3];
                 [0:v]trim=start=0:end=4.039,setpts=PTS-STARTPTS,setsar=1,fps=30[s0];
-                [2:v]trim=start=0.8:end=1.3,setpts=PTS-STARTPTS,setsar=1,fps=30[s1];
-                [2:v]trim=start=6.6:end=7.6,setpts=PTS-STARTPTS,setsar=1,fps=30[s4];
-                [2:v]trim=start=10.2:end=12.711,setpts=PTS-STARTPTS,setsar=1,fps=30[s16];
+                [2:v]trim=start=0.8:end=1.4,setpts=PTS-STARTPTS,setsar=1,fps=30[s1];
+                [2:v]trim=start=5.27:end=6.83,setpts=PTS-STARTPTS,setsar=1,fps=30[s3];
+                [2:v]trim=start=6.9:end=7.999,setpts=PTS-STARTPTS,setsar=1,fps=30[s4];
+                [2:v]trim=start=9.3:end=11.757,setpts=PTS-STARTPTS,setsar=1,fps=30[s16];
                 [0:v]trim=start=11.250:end=15.866,setpts=PTS-STARTPTS,setsar=1,fps=30[s5];
                 [0:v]trim=start=15.866:end=18.462,setpts=PTS-STARTPTS,setsar=1,fps=30[s6];
                 [0:v]trim=start=18.462:end=24.233,setpts=PTS-STARTPTS,setsar=1,fps=30[s7];
-                [2:v]trim=start=30.0:end=32.034,setpts=PTS-STARTPTS,setsar=1,fps=30[s8];
+                [3:v]trim=start=22.4:end=24.434,setpts=PTS-STARTPTS,setsar=1,fps=30[s_canopy];
                 [0:v]trim=start=26.267:end=29.423,setpts=PTS-STARTPTS,setsar=1,fps=30[s9];
-                [3:v]trim=start=28.55:end=30.85,setpts=PTS-STARTPTS,setsar=1,fps=30[s10];
+                [3:v]trim=start=25.3:end=27.6,setpts=PTS-STARTPTS,setsar=1,fps=30[s10];
                 [3:v]trim=start=19.0:end=21.0,setpts=PTS-STARTPTS,setsar=1,fps=30[s11];
                 [0:v]trim=start=32.596:end=37.789,setpts=PTS-STARTPTS,setsar=1,fps=30[s13];
                 [0:v]trim=start=37.789:end=42.404,setpts=PTS-STARTPTS,setsar=1,fps=30[s14];
                 [0:v]trim=start=42.404:end=49.639,setpts=PTS-STARTPTS,setsar=1,fps=30[s15];
-                [s0][s1][s2][s3][s4][s16][s5][s6][s7][s8][s9][s10][s11][s12][s13][s14][s15]concat=n=17:v=1:a=0[outv]
+                [s0][s1][s2][s3][s4][s16][s5][s6][s7][s12][s9][s10][s11][s_canopy][s13][s14][s15]concat=n=17:v=1:a=0[outv]
               " \
               -map "[outv]" -map 0:a -c:a copy \
               -c:v libx264 -crf 16 -preset slow -pix_fmt yuv420p -movflags +faststart \
@@ -142,7 +137,7 @@ jobs:
         run: |
           set -euo pipefail
           rm -rf splice_check && mkdir -p splice_check
-          for t in 4.3 5.2 7.0 8.3 10.0 11.0 24.6 27.2 30.0 32.4 34.4 36.5 41.5 46.5 50.5; do
+          for t in 4.3 5.2 6.6 7.4 9.0 10.2 11.1 24.6 25.5 27.3 30.5 32.6 34.5 37.0 41.5 46.5 50.5; do
             ffmpeg -y -v error -ss "$t" -i out_hanami_drift_reel.mp4 -frames:v 1 -q:v 4 "splice_check/frame_${t}.jpg"
           done
           ls -la splice_check
