@@ -611,6 +611,14 @@ jobs:
         with:
           pattern: reel-*
           path: ${{ env.OUT }}/footage
+      - name: Download liaison from this run (marker re-films)
+        # the liaison always films in every run, marker or not — on marker runs its artifact was
+        # never fetched (pattern reel-* is gated off), which killed the cut. Fetch it here.
+        if: steps.src.outputs.race_run != '' || steps.src.outputs.hanami_run != '' || steps.src.outputs.race_keep != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: reel-liaison
+          path: ${{ env.OUT }}/footage/reel-liaison
       - name: Arrange the takes
         run: |
           set -euo pipefail

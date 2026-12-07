@@ -256,3 +256,27 @@ Build (run 47785752310, a95f7d1; four filming jobs, all passed IMPORT):
   drone 4.0 s) so no clip bleeds across a camera cut or into unrendered footage.
 
 Owner review pending — NOT final, lock requires sign-off.
+
+Addendum (2026-12-07, after owner's raw-race "stuck" report):
+
+* Diagnosis, evidence-based: the raw race take is NOT corrupt and the owner's download is NOT
+  the problem. `_ff()` sets `RenderingServer.render_loop_enabled = false` and `time_scale = 8`
+  — the movie writer keeps capturing while the game fast-forwards, so everything between cued
+  windows is a single still frame. The race take then waited for "window 1" (`racemid1`)
+  indefinitely; both takes logged `TIMEOUT waiting for racemid1` and ended at ~247 s of
+  near-still footage (contact sheets 02..10 identical; the new artifact reproduces it). The cut
+  never used that stretch — it resolves the first complete window (racemid0) only.
+* Fix (unpushed at the time; still rides with the next filming push): the race take now ends
+  after window 0; the unused `RACE_WINDOWS` / `RACE_WINDOW_GAP_S` / `BUDGET_MIN` /
+  `_race_moment` / `_over_budget` / `_until_rescue` code is gone. Expected raw: one window of
+  actual race, seconds long — no frozen stretch, ~4 min of CI saved.
+* Fix (same commit): the cut job now downloads `reel-liaison` from the current run on marker
+  re-films (`[reel-race/-hanami/race-keep <id>]`) — the liaison always films in every run, but
+  the full-run `pattern: reel-*` download is gated off markers, so marker-run cuts died with a
+  missing liaison take.
+* `TrackKeeper.reel_mode = true` is set in `_initialize()` — the calm-rivals wiring is present
+  (it was never the stuck cause; FF rendering simply records nothing new).
+* Re-film owed once run 47785752310 completes and its deliverables are audited:
+  `[reel-race 47785752310]` re-uses the hanami/momiji takes, re-films race (with the fix) and
+  liaison (always fresh, ~2 min), and cuts. Do NOT mark the reel final before the owner signs
+  off; the Release stays pass-10-fix / unreviewed until then.

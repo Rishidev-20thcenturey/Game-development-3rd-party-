@@ -53,10 +53,7 @@ const MAP_DRONE_ALT_MAX := 400.0
 const MAP_DRONE_FAR := 6000.0
 const MAP_DRONE_FOV := 74.0
 const MAP_DRONE_VIS := 1200.0 ## trees/buildings stop culling this far out for the drone
-const RACE_WINDOWS := 3
-const RACE_WINDOW_GAP_S := 20.0
 const WAIT_WALL_MIN := 20.0
-const BUDGET_MIN := 150.0
 
 ## Directed cuts: [lap progress (m), shot, side (+1 right), anchor lap progress or NAN, slow motion
 ## through the anchor]. Measured corners (the same ones the 16:9 take used).
@@ -272,13 +269,13 @@ func _momiji() -> void:
 	_ff(true)
 
 
-## A Hanami race: window 0 rides the launch unconditionally (off the grid every car is within
-## metres of a rival, so the field bunches guaranteed wheel-to-wheel footage), windows 1+2 are
-## fast-forwarded to a gap ahead and then gated on a clean close moment (rival ahead, all cars
-## upright). Our car gets a showoff autopilot at 0.80 — mid-pack, between the pole car and the
-## front car. In reel mode the rivals race with the calm upstream traffic rules (race_bot_plus
-## delegates to RaceBot) under the track keeper, so the six bots race on the road: they do not
-## fight each other off it.
+## A Hanami race: a single window rides the launch unconditionally (off the grid every car is
+## within metres of a rival, so the field bunches guaranteed wheel-to-wheel footage). Our car
+## gets a showoff autopilot at 0.80 — mid-pack, between the pole car and the front car. In reel
+## mode the rivals race with the calm upstream traffic rules (race_bot_plus drives the inline
+## copy of upstream's calm path) under the track keeper, so the six bots race on the road: they
+## do not fight each other off it. The take ends after window 0 — the edit resolves exactly one
+## race window, and waiting on a later one only fast-forwarded into minutes of frozen frames.
 func _race() -> void:
 	_mark()
 	game.request_start("hanami", game.MODE_RACE)
@@ -301,37 +298,16 @@ func _race() -> void:
 		await _race_window(car, "racemid0")
 	else:
 		print("REEL the race ended before window 0")
-	for k in range(1, RACE_WINDOWS):
-		if _over_budget():
-			print("REEL over the %d min budget: stopping the race take" % int(BUDGET_MIN))
-			break
-		if not _racing():
-			break
-		var t0 := float(main.race.elapsed) + RACE_WINDOW_GAP_S
-		await _until_rescue(car, func() -> bool:
-			return not _racing() or (float(main.race.elapsed) > t0 and _race_moment(car)), 120.0, "racemid%d" % k)
-		if not _racing():
-			print("REEL the race ended before window %d" % k)
-			break
-		if not _race_moment(car):
-			print("REEL no clean race moment for window %d" % k)
-			continue
-		await _race_window(car, "racemid%d" % k)
+	# The edit resolves a single race window (the first clean one — racemid0 off the launch).
+	# Windows 1+2 bought nothing: they fast-forwarded into minutes of frozen frames waiting on a
+	# "clean moment" that never opened (both takes logged TIMEOUT waiting for racemid1, then gave
+	# up at ~247 s of near-still raw). The take ends after window 0.
 	_ff(false)
 	_cue("race_end", car)
 
 
 func _racing() -> bool:
 	return main.race != null and int(game.state) == int(game.State.RACING)
-
-
-## Our car at speed, a rival close ahead, and every car within sight upright.
-func _race_moment(car: Car) -> bool:
-	if not is_instance_valid(car) or main.race == null:
-		return false
-	if car.speed_kmh < 70.0 or _rival_ahead(car, 16.0) == null:
-		return false
-	return _all_upright(car, 90.0)
 
 
 func _all_upright(car: Car, dist: float) -> bool:
@@ -633,10 +609,6 @@ func _expired(frame0: int, ms0: int, timeout: float) -> bool:
 			or Time.get_ticks_msec() - ms0 > int(WAIT_WALL_MIN * 60000.0)
 
 
-func _over_budget() -> bool:
-	return Time.get_ticks_msec() > int(BUDGET_MIN * 60000.0)
-
-
 func _seconds(s: float) -> void:
 	await create_timer(s, true, false, true).timeout
 
@@ -657,17 +629,6 @@ func _until_progress(car: Car, progress: float, tag: String) -> void:
 			return
 		if _expired(start, ms0, 400.0):
 			print("TIMEOUT waiting for progress %.0f (at %.0f)" % [progress, p])
-			return
-		await process_frame
-
-
-## Waits until `cond` holds (footage time). No rescue: see _until_progress.
-func _until_rescue(car: Car, cond: Callable, timeout: float, tag: String) -> void:
-	var start := Engine.get_process_frames()
-	var ms0 := Time.get_ticks_msec()
-	while not cond.call():
-		if _expired(start, ms0, timeout):
-			print("TIMEOUT waiting for %s" % tag)
 			return
 		await process_frame
 
