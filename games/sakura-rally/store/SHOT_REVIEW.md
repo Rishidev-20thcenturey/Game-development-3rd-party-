@@ -163,3 +163,62 @@ frames; the SPRING TO AUTUMN letterbox reads near-black to the detector (luma th
 prior approval.
 
 Owner review pending.
+
+---
+
+## Pass 10 — frame-by-frame audit (2026-12-07), built from owner's "every scene frame-by-frame" order
+
+Race block rebuilt full-bleed from race_A (run 47552740870) — s1 side profile "Hana Kobayashi" (0.8–1.4),
+s2 pack chase crop+blur-fill (1.4–2.9), s3 garage-bay rear (5.27–6.83), s4 "Ren Takeda" rear drift-in
+(6.9–7.999), s16 jump launch + HANAMI DRIFT gantry charge (9.3–11.757). Frozen source windows (race_A ≥15.23 s,
+momiji_p5 ≥28.6 and other frozen p5 spans) not used.
+
+Fix pass (run 47750496374, commit 6bb56b3): s13/s14/s15 CLONE the pass-9 published timeline positions
+(35.757/40.950/45.565) instead of the pass-8 positions (32.596/37.789/42.404) — pass-8 positions grabbed
+the inserted ROAD DRONE tail + sunset drone + torii head, duplicating the drones. Fix build re-published to
+Release hanami-drift-reel (owner-UNREVIEWED).
+
+**Frame-by-frame audit of the published pass-10 (fix) reel — see splice_check/ (run 47752079431 dump = peek3/):**
+
+| t (s) | Content | Verdict |
+|---|---|---|
+| 4.3 | Hana Kobayashi side profile, garage | LIVE ✓ |
+| 5.2 | top-down pack chase (Takeda/Fujimura), blur-fill bars | LIVE ✓ (bars are the intended beat) |
+| 6.6 | garage-bay rear, "Ren Takeda", SAKURA car | FULL-BLEED ✓ |
+| 7.4 | rear-view garage drift-out | LIVE ✓ |
+| 9.0 | garage launch, smoke plume | LIVE ✓ |
+| 10.2 | HANAMI DRIFT gantry charge, "Mei Sakamoto" | LIVE ✓ |
+| 11.1 | gantry charge, "Ken-An" tag | LIVE ✓ |
+| 11.5–12.5 | white #07 side profile, spring | slow pan, moving ✓ |
+| 14.5 | #07 rear 3/4 past cherry trees | LIVE ✓ |
+| 16.5 | DRIFT EVERY CORNER card (demo footage) | card, static bg |
+| 18.5 | **SUNSET VALLEY AERIAL (demo 16.7–18.734 window)** | same shot as s12 |
+| 19.5–23.5 | spring meadow top-down flyover, MAD ≈ 18/s | slow crawl — looks near-static |
+| 24.6 / 25.5 | **SUNSET VALLEY AERIAL blur-fill (s12, deliberately restored)** | REPEAT #1/#2 of the same shot |
+| 27.3 / 28.5 / 29.0 | SPRING TO AUTUMN letterbox card (blackdetect 26.37–29.43) | intentional, kept |
+| 30.5 | DRONE FULL (p5 25.3–27.6) autumn bridge aerial | LIVE ✓ |
+| 31.0 | DRONE FULL, car drifting with smoke | LIVE ✓ |
+| 32.6 | ROAD DRONE / CANOPY boundary — checkered-flag arch aerial | LIVE ✓ |
+| 33.5–35.0 | CANOPY AERIAL (p5 22.4–24.4) drift + smoke | LIVE ✓ (MAD 34.5→35.0 = 29) |
+| 36.0 | checkered-flag arch aerial (s13 clone head = ROAD DRONE tail) | LIVE |
+| 37.0 / 38.5 / 41.5 | **SUNSET VALLEY AERIAL again (s13/s14 clones)** | **REPEAT #3/#4 — MAD 4.4–9.1 vs 24.6/25.5** |
+| 39.5 / 40.0 | autumn road aerial (s13 clone tail) | LIVE, same shot family |
+| 43.0 / 44.5 | road-level side-view drive-by, sunset autumn | LIVE, distinct |
+| 46.5 | checkered-flag arch aerial (s15 clone) | REPEAT of 32.6/36.0 family |
+| 47.5 | top-down straight road + spires | LIVE |
+| 49.0 | **canopy-smoke aerial — MAD 1.8 vs 35.0** | **NEAR-IDENTICAL REPEAT of s_canopy** |
+| 50.5 | bridge aerial w/ drift car | same family as 30.5 |
+| 51.5 | bridge aerial, car mid-bridge | LIVE |
+
+Root problem found by the frame-by-frame audit: **the Release→Release clone chain (pass 8 → 9 → 10) has
+multiplied footage repeats.** The sunset-valley aerial plays at ~18.5, ~24.6, ~25.5, ~37.0, ~38.5, ~41.5 s;
+the canopy-smoke aerial plays at ~35.0 and ~49.0 s (MAD 1.8); the bridge aerial at ~30.5, ~50.5, ~51.5 s;
+the arch aerial at ~32.6, ~36.0, ~46.5 s. The pass-10 fix only re-aligned the clone windows; it does not
+remove the repeats. A source-built tail (demo + momiji_p5 + race) would eliminate them.
+
+Audit numbers: freezedetect — no frozen runs (both reels); blackdetect — only 26.37–29.43 (the SPRING TO
+AUTUMN card); luma avg 133.0, min 90.8, max 167.1 (n=1585). Audio untouched. Duration 52.80 s.
+
+**Owner-UNREVIEWED; NOT final. Lock requires owner sign-off.** The tail repetition is inherited from
+pass-8/9 (owner-approved content) — owner to rule: keep clone tail as-is, or commission a source-rebuilt
+tail (no repeats) for pass 11.
