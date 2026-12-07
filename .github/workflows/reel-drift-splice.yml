@@ -2,9 +2,12 @@ name: Reel — drift demo splice (one-off)
 
 # Pass 9 — the "final" rebuild. Surgical concat on the published reel (duration preserved at 52.80 s, reel audio untouched).
 #  1) RACE SCENE rebuilt absolutely (4.039 → 11.250 s) from race_A (run 47552740870, native 1080x1920):
-#       rival side-profile "Hana Kobayashi" (src 0.70-2.10) → top-down pack chase (src 2.20-3.80, barred → crop+blur-fill)
-#       → wheel-to-wheel vs Ren Takeda (src 4.60-6.20, barred → crop+blur-fill) → HANAMI DRIFT gantry charge (src 10.20-12.811).
+#       rival side-profile "Hana Kobayashi" (src 0.80-1.30) → top-down pack chase (src 2.20-3.80, barred → crop+blur-fill)
+#       → wheel-to-wheel vs Ren Takeda (src 4.60-6.20, barred → crop+blur-fill) → garage-bay rear smoke (src 6.60-7.60)
+#       → HANAMI DRIFT gantry charge (src 10.20-12.711).
 #     Owner: 20 s demo rejected for this scene; 6 rivals, full scene, 4-11 s, must change absolutely.
+#     Barred race beats carry ~235px letterbox bars in the source; they are cropped and blur-filled like the demo treatment.
+#     (Source bars trip blackdetect at pic_th=0.10 — raw pass-through of s1's barred tail was the pass-9 black flag at 4.67-5.47s.)
 #  2) The 24.233-26.267 slot (pre-SPRING-TO-AUTUMN, was the pass-8 sunset drone): the race take's long aerial tail (src 30.0-32.034).
 #  3) AFTER the SPRING TO AUTUMN card (momiji_intro beat kept), the village aerial is replaced by three mixed drones:
 #       DRONE FULL (momiji_p5 run 47623795315, src 28.55-30.85: bridge/river sweep → mountains-wide sunset finale)
@@ -100,8 +103,9 @@ jobs:
                 [rf_bg][rf_fg]overlay=0:215[rf];
                 [rf]setsar=1[s3];
                 [0:v]trim=start=0:end=4.039,setpts=PTS-STARTPTS,setsar=1,fps=30[s0];
-                [2:v]trim=start=0.7:end=2.1,setpts=PTS-STARTPTS,setsar=1,fps=30[s1];
-                [2:v]trim=start=10.2:end=12.811,setpts=PTS-STARTPTS,setsar=1,fps=30[s4];
+                [2:v]trim=start=0.8:end=1.3,setpts=PTS-STARTPTS,setsar=1,fps=30[s1];
+                [2:v]trim=start=6.6:end=7.6,setpts=PTS-STARTPTS,setsar=1,fps=30[s4];
+                [2:v]trim=start=10.2:end=12.711,setpts=PTS-STARTPTS,setsar=1,fps=30[s16];
                 [0:v]trim=start=11.250:end=15.866,setpts=PTS-STARTPTS,setsar=1,fps=30[s5];
                 [0:v]trim=start=15.866:end=18.462,setpts=PTS-STARTPTS,setsar=1,fps=30[s6];
                 [0:v]trim=start=18.462:end=24.233,setpts=PTS-STARTPTS,setsar=1,fps=30[s7];
@@ -112,7 +116,7 @@ jobs:
                 [0:v]trim=start=32.596:end=37.789,setpts=PTS-STARTPTS,setsar=1,fps=30[s13];
                 [0:v]trim=start=37.789:end=42.404,setpts=PTS-STARTPTS,setsar=1,fps=30[s14];
                 [0:v]trim=start=42.404:end=49.639,setpts=PTS-STARTPTS,setsar=1,fps=30[s15];
-                [s0][s1][s2][s3][s4][s5][s6][s7][s8][s9][s10][s11][s12][s13][s14][s15]concat=n=16:v=1:a=0[outv]
+                [s0][s1][s2][s3][s4][s16][s5][s6][s7][s8][s9][s10][s11][s12][s13][s14][s15]concat=n=17:v=1:a=0[outv]
               " \
               -map "[outv]" -map 0:a -c:a copy \
               -c:v libx264 -crf 16 -preset slow -pix_fmt yuv420p -movflags +faststart \
@@ -138,7 +142,7 @@ jobs:
         run: |
           set -euo pipefail
           rm -rf splice_check && mkdir -p splice_check
-          for t in 4.3 5.0 6.3 7.5 9.5 11.0 24.6 27.2 30.0 32.4 34.4 36.5 41.5 46.5 50.5; do
+          for t in 4.3 5.2 7.0 8.3 10.0 11.0 24.6 27.2 30.0 32.4 34.4 36.5 41.5 46.5 50.5; do
             ffmpeg -y -v error -ss "$t" -i out_hanami_drift_reel.mp4 -frames:v 1 -q:v 4 "splice_check/frame_${t}.jpg"
           done
           ls -la splice_check
