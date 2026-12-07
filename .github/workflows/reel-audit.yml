@@ -2,16 +2,16 @@ name: Reel — frame-by-frame audit (one-off)
 
 # Decodes the published reel and the source takes frame by frame in CI and reports:
 #   * exact/near-duplicate frame runs (stuck frames) per scene
-#   * every hard cut (scene boundaries) with a luma diff histogram per segment
+#   * every hard cut (scene boundaries)
 #   * per-second motion (mean abs diff + p99) so dead air is visible
-#   * per-segment verdicts against the reel's known concat timeline
-# Output: audit_report.md committed to the branch. Decodes nothing but video; publishes nothing.
+# Output: audit_raw.txt + audit_freeze.txt committed to the branch. Publishes nothing.
 
 on:
   push:
     branches: [arena/**]
     paths:
       - .github/workflows/reel-audit.yml
+      - games/sakura-rally/store/framediff.py
   workflow_dispatch:
 
 permissions:
@@ -31,6 +31,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Tools (ffmpeg + python numpy)
         run: |
+          set -euo pipefail
           sudo apt-get update -qq > /dev/null || true
           sudo apt-get install -y -qq ffmpeg python3-pip > /dev/null
           pip install --quiet --break-system-packages numpy || pip install --quiet numpy
@@ -54,8 +55,11 @@ jobs:
           mkdir -p takes
           gh run download 47552740870 -R "$GITHUB_REPOSITORY" -n reel-race -D takes/race_A || true
           gh run download 47623795315 -R "$GITHUB_REPOSITORY" -n reel-momiji -D takes/momiji_p5 || true
-          cp "$(find takes/race_A -name 'race.mkv' | head -1)" race_A.mkv
-          cp "$(find takes/momiji_p5 -name 'momiji.mkv' | head -1)" momiji_p5.mkv
+          RACE=$(find takes/race_A -name 'race.mkv' | head -1)
+          MOM=$(find takes/momiji_p5 -name 'momiji.mkv' | head -1)
+          test -n "$RACE" && test -n "$MOM"
+          cp "$RACE" race_A.mkv
+          cp "$MOM" momiji_p5.mkv
           fetch_release_asset hanami-drift-reel hanami_drift_reel.mp4 hanami_drift_reel.mp4
           fetch_release_asset hanami-drift-media hanami_drift_store_20s.mp4 demo_store.mp4
           ffprobe -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate,nb_frames -of default=noprint_wrappers=1 race_A.mkv
@@ -65,118 +69,31 @@ jobs:
       - name: Frame-by-frame analysis
         run: |
           set -euo pipefail
-          cat > /tmp/framediff.py <<'PYEOF'
-import subprocess, sys, json
-import numpy as np
-
-W, H = 270, 480
-
-def frames_gray(path, t0=None, t1=None):
-    cmd = ["ffmpeg", "-v", "error"]
-    if t0 is not None:
-        cmd += ["-ss", str(t0)]
-    if t1 is not None:
-        cmd += ["-t", str(t1 - t0)]
-    cmd += ["-i", path, "-vf", f"scale={W}:{H},fps=30", "-f", "rawvideo", "-pix_fmt", "gray", "-"]
-    raw = subprocess.check_output(cmd)
-    n = len(raw) // (W * H)
-    return np.frombuffer(raw, dtype=np.uint8).reshape(n, H, W).astype(np.int16)
-
-def analyze(name, path, t0=None, t1=None):
-    fr = frames_gray(path, t0, t1)
-    n = len(fr)
-    diff = np.mean(np.abs(fr[1:] - fr[:-1]), axis=(1, 2))  # len n-1
-    p99 = np.percentile(np.abs(fr[1:] - fr[:-1]).reshape(n - 1, -1), 99, axis=1)
-    out = []
-    out.append(f"## {name}")
-    out.append(f"frames={n}  duration={n/30:.3f}s  mean_diff={diff.mean():.3f}  min_diff={diff.min():.3f}")
-    # stuck runs: MAD < 0.5 for >= 0.3 s (9 frames)
-    thr, minlen = 0.5, 9
-    i = 0
-    runs = []
-    while i < len(diff):
-        if diff[i] < thr:
-            j = i
-            while j < len(diff) and diff[j] < thr:
-                j += 1
-            if j - i >= minlen:
-                runs.append((i / 30, (j + 1) / 30, j - i + 1, float(diff[i:j].mean())))
-            i = j
-        else:
-            i += 1
-    if runs:
-        out.append(f"STUCK RUNS (>0.3s, MAD<0.5): {len(runs)}")
-        for (a, b, ln, m) in runs:
-            out.append(f"   src {a:7.2f}s -> {b:7.2f}s  len {ln}f  mad {m:.3f}")
-    else:
-        out.append("STUCK RUNS: none")
-    # exact duplicate runs (MAD == 0)
-    i = 0
-    d0 = 0
-    runs0 = []
-    while i < len(diff):
-        if diff[i] == 0:
-            j = i
-            while j < len(diff) and diff[j] == 0:
-                j += 1
-            if j - i >= 6:
-                runs0.append((i / 30, (j + 1) / 30, j - i + 1))
-            i = j
-        else:
-            i += 1
-    if runs0:
-        out.append(f"EXACT DUPLICATE RUNS (>0.2s): {len(runs0)}")
-        for (a, b, ln) in runs0:
-            out.append(f"   src {a:7.2f}s -> {b:7.2f}s  len {ln}f")
-    else:
-        out.append("EXACT DUPLICATE RUNS: none")
-    # hard cuts (MAD > 30)
-    cuts = [(i + 1) / 30 for i in range(len(diff)) if diff[i] > 30]
-    out.append(f"HARD CUTS ({len(cuts)}): " + ", ".join(f"{c:.2f}" for c in cuts))
-    # per-second motion profile
-    out.append("per-second motion (MAD / p99):")
-    for s in range(int(n // 30) + 1):
-        a, b = s * 30, min((s + 1) * 30, len(diff))
-        if b <= a:
-            break
-        out.append(f"   {s:4d}s  {diff[a:b].mean():7.3f}  {p99[a:b].mean():7.2f}")
-    return "\n".join(out)
-
-print(analyze("reel out (published hanami_drift_reel.mp4)", "hanami_drift_reel.mp4"))
-print()
-print(analyze("race_A take (run 47552740870)", "race_A.mkv"))
-print()
-print(analyze("momiji_p5 take (run 47623795315)", "momiji_p5.mkv"))
-print()
-print(analyze("demo store 20s", "demo_store.mp4"))
-PYEOF
-          python3 /tmp/framediff.py > audit_raw.txt 2> audit_err.txt || { echo FAILED; tail -20 audit_err.txt; exit 1; }
+          python3 games/sakura-rally/store/framediff.py > audit_raw.txt
           wc -l audit_raw.txt
-      - name: Scan the reel per known pass-9 segment
+      - name: Segment map + freezedetect
         run: |
           set -euo pipefail
-          cat >> audit_raw.txt <<'EOF'
-
-## pass-9 reel segment map (concat order, from the pass-9 splice recipe)
-##  0.039-4.039 flyover  | 4.039-4.539 side profile (race 0.80-1.30) | 4.539-6.139 pack chase (2.20-3.80)
-##  6.139-7.739 Ren Takeda (4.60-6.20) | 7.739-8.739 garage rear (6.60-7.60) | 8.739-11.250 gantry (10.20-12.711)
-## 11.250-15.866 flyover | 15.866-18.462 DRIFT EVERY CORNER (demo 12.7-15.296) | 18.462-24.233 mapdrone
-## 24.233-26.267 race aerial tail (race 30.0-32.034) | 26.267-29.423 momiji_intro SPRING TO AUTUMN
-## 29.423-31.723 DRONE FULL (p5 28.55-30.85) | 31.723-33.723 ROAD DRONE (p5 19.0-21.0)
-## 33.723-35.757 sunset valley drone (demo 16.7-18.734) | 35.757-40.950 torii | 40.950-45.565 bridge
-## 45.565-52.800 flyover loop
-EOF
-          cat audit_raw.txt
-      - name: freezedetect with durations (published reel)
-        run: |
-          ffmpeg -v info -i hanami_drift_reel.mp4 -vf freezedetect=n=-55dB:d=0.5 -an -f null - 2>&1 | grep -E "freeze_start|freeze_end|freeze_duration" > audit_freeze.txt || true
+          {
+            echo ""
+            echo "## pass-9 reel segment map (concat order)"
+            echo "##  0.000-4.039 flyover | 4.039-4.539 side profile (race 0.80-1.30) | 4.539-6.139 pack chase (2.20-3.80)"
+            echo "##  6.139-7.739 Ren Takeda (4.60-6.20) | 7.739-8.739 garage rear (6.60-7.60) | 8.739-11.250 gantry (10.20-12.711)"
+            echo "## 11.250-15.866 flyover | 15.866-18.462 DRIFT EVERY CORNER (demo 12.7-15.296) | 18.462-24.233 mapdrone"
+            echo "## 24.233-26.267 race aerial tail (race 30.0-32.034) | 26.267-29.423 momiji_intro SPRING TO AUTUMN"
+            echo "## 29.423-31.723 DRONE FULL (p5 28.55-30.85) | 31.723-33.723 ROAD DRONE (p5 19.0-21.0)"
+            echo "## 33.723-35.757 sunset valley drone (demo 16.7-18.734) | 35.757-40.950 torii | 40.950-45.565 bridge"
+            echo "## 45.565-52.800 flyover loop"
+          } >> audit_raw.txt
+          ffmpeg -v info -i hanami_drift_reel.mp4 -vf freezedetect=n=-55dB:d=0.5 -an -f null - 2>&1 \
+            | grep -E "freeze_start|freeze_end|freeze_duration" > audit_freeze.txt || true
           wc -l audit_freeze.txt
+          cat audit_raw.txt
           cat audit_freeze.txt
       - name: Commit the audit report
         run: |
           git config user.email "ci@hanami-drift.local"
           git config user.name "reel-audit"
-          rm -f audit_err.txt
           git add -f audit_raw.txt audit_freeze.txt
           git commit -m "reel-audit: frame-by-frame motion/stuck report [skip ci]" || true
           git push origin HEAD:${GITHUB_REF_NAME}
