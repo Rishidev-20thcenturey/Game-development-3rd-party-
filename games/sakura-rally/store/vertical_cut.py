@@ -12,17 +12,20 @@ one CI job each), each with its Movie Maker file and cues.json:
     <footage_dir>/liaison/{liaison.mkv,cues.json} the open liaison: the service park (parking lot) aerial
 
 The edit (EDIT below, seconds land on the drive theme's 104 BPM grid, beat 0.577 s) — built
-from scratch (2026-12-07): intro flyover (logo) -> the Hanami race, OPENING ON the pack from
-the air and the gantry charge in slow motion (six rivals racing on the road, calm traffic
-under the keepers), then chase and alongside -> the solo drift (the hay-bale carve, end to
+from scratch (2026-12-07): intro flyover (logo) -> the Hanami race — the pack from the air
+(six rivals on the road, calm traffic under the keepers) and the gantry charge in slow motion
+(the chase/alongside shots, cars rubbing each other, were cut at the owner's request) -> the
+solo drift (the hay-bale carve, end to
 end in slow motion) -> the Senbon-torii pass -> aerial #1: the Momiji time-control service
 park from the air (the parking lot place —
 parked rally cars, TC board, SS2 board) -> the golden-hour village -> aerial #2: the stone
 bridge -> the MOMIJI x HANAMI mix (spring: the sakura village orbit -> autumn: the golden-hour
 swoop) -> the full-air drone short (the whole Hanami valley from above) -> back into the
 opening flyover: the loop point. Every source window is used at most once — no footage repeats.
-The four race shots carry 0.15 s dips (fade in/out) instead of hard cuts — a softer edge on
-the race block without touching the beat grid. ~56.8 s (14 shots).
+The two race shots carry 0.15 s dips (fade in/out) instead of hard cuts — a softer edge on
+the race block without touching the beat grid. The chase/alongside footage (cars rubbing each
+other) was cut at the owner's request — the race is the pack from the air + the gantry charge.
+~51.6 s (12 shots).
 
 Writes two deliverables to <out_dir>:
   hanami_drift_reel.mp4          the reel with the game's drive theme (music + game SFX)
@@ -56,8 +59,6 @@ EDIT = [
 	("hanami", "flyover", 0.5, 8.0),         # the intro: the menu car's lap, logo over it
 	("@race", "racemid_drone", 0.0, 6.5),    # the race OPENS on the pack from the air — the money shot
 	("@race", "racemid_front", 0.0, 4.7),    # the gantry charge in slow motion
-	("@race", "racemid_chase", 0.0, 4.0),    # chase: right behind a rival, three cars deep
-	("@race", "racemid_tracking", 0.0, 5.0), # alongside, going for the pass
 	("hanami", "hanami_haybale_kick", 0.0, 10.0), # the solo drift: the kick, the apex, the bales — sideways in slow motion
 	("hanami", "hanami_torii", 0.0, 7.0),    # the Senbon-torii tunnel
 	("liaison", "liaison_park", 0.5, 8.0),   # aerial #1: the Momiji time-control service park — the parking lot place
@@ -88,7 +89,7 @@ SHOT_VF = {
 TEXT = [
 	("logo.png", "flyover@first", 0.0, 6.6, False, True),
 	("tagline.png", "flyover@first", 0.7, 6.6, True, True),
-	("cap_race.png", "racemid_drone", 0.0, 20.2, True, True),
+	("cap_race.png", "racemid_drone", 0.0, 11.2, True, True),
 	("cap_drift.png", "hanami_haybale_kick", 0.0, 6.5, True, True),
 	("cap_garage.png", "liaison_park", 0.0, 5.2, True, True),
 	("cap_seasons.png", "momiji_village", 0.0, 16.5, True, True),
