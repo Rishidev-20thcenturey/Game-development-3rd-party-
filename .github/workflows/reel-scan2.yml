@@ -1,0 +1,73 @@
+name: Reel — fine scan (one-off)
+
+# Fine-grained contact sheets of the takes used for pass 9 (race rebuild + momiji drones).
+# Race: 47552740870 (in use) and 47549743813 (sibling) — launch beats + aerial tail.
+# Momiji: 47533025734 (430 s session), 47623795315 (pass-5 take, 30.9 s),
+#         47552740870 (39.8 s) — find the wide "drone full" and the road-tracking drone windows.
+
+on:
+  push:
+    branches: [arena/**]
+    paths:
+      - .github/workflows/reel-scan2.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: reel-scan2-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools (ffmpeg)
+        run: |
+          sudo apt-get update -qq > /dev/null || true
+          sudo apt-get install -y -qq ffmpeg > /dev/null
+      - name: Download takes
+        run: |
+          set -uo pipefail
+          mkdir -p scan
+          gh run download 47552740870 -R "$GITHUB_REPOSITORY" -n reel-race -D scan/race_47552740870 || echo FAIL-r1
+          gh run download 47549743813 -R "$GITHUB_REPOSITORY" -n reel-race -D scan/race_47549743813 || echo FAIL-r2
+          gh run download 47533025734 -R "$GITHUB_REPOSITORY" -n reel-momiji -D scan/momiji_47533025734 || echo FAIL-m1
+          gh run download 47623795315 -R "$GITHUB_REPOSITORY" -n reel-momiji -D scan/momiji_47623795315 || echo FAIL-m2
+          gh run download 47552740870 -R "$GITHUB_REPOSITORY" -n reel-momiji -D scan/momiji_47552740870 || echo FAIL-m3
+          find scan -type f | sort
+      - name: Sheets
+        run: |
+          set -uo pipefail
+          mkdir -p scan_out
+          R1=$(find scan/race_47552740870 -name 'race.mkv' | head -1)
+          R2=$(find scan/race_47549743813 -name 'race.mkv' | head -1)
+          MBig=$(find scan/momiji_47533025734 -name 'momiji.mkv' | head -1)
+          M5=$(find scan/momiji_47623795315 -name 'momiji.mkv' | head -1)
+          M4=$(find scan/momiji_47552740870 -name 'momiji.mkv' | head -1)
+          echo "R1=$R1 R2=$R2 MBig=$MBig M5=$M5 M4=$M4"
+          # race: 0-80 s at 2 fps (512px), two rows worth of context
+          ffmpeg -y -v error -ss 0 -t 80 -i "$R1" -vf "fps=2,scale=384:-2,tile=16x10" -frames:v 1 -q:v 5 scan_out/race_A.jpg
+          ffmpeg -y -v error -ss 0 -t 80 -i "$R2" -vf "fps=2,scale=384:-2,tile=16x10" -frames:v 1 -q:v 5 scan_out/race_B.jpg
+          # race: aerial tail start — 25-75 s at 1 fps
+          ffmpeg -y -v error -ss 25 -t 50 -i "$R1" -vf "fps=1,scale=384:-2,tile=10x5" -frames:v 1 -q:v 5 scan_out/race_A_tail.jpg
+          # momiji big session: 0-230 s and 215-430 s at 0.5 fps
+          ffmpeg -y -v error -ss 0 -t 230 -i "$MBig" -vf "fps=0.5,scale=320:-2,tile=12x10" -frames:v 1 -q:v 5 scan_out/momiji_big_1.jpg
+          ffmpeg -y -v error -ss 215 -t 215 -i "$MBig" -vf "fps=0.5,scale=320:-2,tile=12x10" -frames:v 1 -q:v 5 scan_out/momiji_big_2.jpg
+          # momiji pass-5 take: 0-30.9 s at 4 fps
+          ffmpeg -y -v error -ss 0 -t 31 -i "$M5" -vf "fps=4,scale=320:-2,tile=16x8" -frames:v 1 -q:v 5 scan_out/momiji_p5.jpg
+          ffmpeg -y -v error -ss 0 -t 40 -i "$M4" -vf "fps=4,scale=320:-2,tile=16x8" -frames:v 1 -q:v 5 scan_out/momiji_p4.jpg
+          ls -la scan_out
+      - name: Commit sheets
+        run: |
+          git config user.email "ci@hanami-drift.local"
+          git config user.name "reel-scan2"
+          rm -rf scan
+          git add scan_out
+          git commit -m "reel-scan2: race + momiji fine contact sheets [skip ci]" || true
+          git push origin HEAD:${GITHUB_REF_NAME}
