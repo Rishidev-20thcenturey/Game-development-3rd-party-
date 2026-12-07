@@ -1,0 +1,146 @@
+[
+  {
+    "name": "loading_1",
+    "t": 0.0
+  },
+  {
+    "name": "menu_1",
+    "t": 0.067
+  },
+  {
+    "name": "flyover",
+    "t": 1.6
+  },
+  {
+    "name": "flyover_end",
+    "t": 15.633
+  },
+  {
+    "name": "mapdrone",
+    "t": 15.633
+  },
+  {
+    "name": "mapdrone_end",
+    "t": 25.667
+  },
+  {
+    "name": "ff_on",
+    "t": 25.667
+  },
+  {
+    "name": "loading_2",
+    "t": 26.6
+  },
+  {
+    "name": "intro_1",
+    "t": 27.367
+  },
+  {
+    "name": "hanami_intro",
+    "t": 27.4
+  },
+  {
+    "name": "ff_off",
+    "t": 27.4
+  },
+  {
+    "name": "ff_on",
+    "t": 28.567
+  },
+  {
+    "name": "countdown_1",
+    "t": 30.8
+  },
+  {
+    "name": "racing_1",
+    "t": 31.167
+  },
+  {
+    "name": "ff_off",
+    "t": 34.967
+  },
+  {
+    "name": "hanami_shrine",
+    "progress": 6.1,
+    "t": 34.967
+  },
+  {
+    "name": "ff_on",
+    "t": 41.967
+  },
+  {
+    "name": "ff_off",
+    "t": 41.967
+  },
+  {
+    "name": "hanami_torii",
+    "progress": 183.8,
+    "t": 41.967
+  },
+  {
+    "name": "ff_on",
+    "t": 48.5
+  },
+  {
+    "name": "ff_off",
+    "t": 49.6
+  },
+  {
+    "name": "hanami_haybale",
+    "progress": 648.8,
+    "t": 49.6
+  },
+  {
+    "name": "hanami_haybale_kick",
+    "progress": 673.7,
+    "t": 50.6
+  },
+  {
+    "name": "hanami_haybale_pass",
+    "progress": 724.1,
+    "t": 55.7
+  },
+  {
+    "name": "ff_on",
+    "t": 56.2
+  },
+  {
+    "name": "ff_off",
+    "t": 162.867
+  },
+  {
+    "name": "hanami_bridge",
+    "progress": 1700.0,
+    "t": 162.867
+  },
+  {
+    "name": "ff_on",
+    "t": 169.867
+  },
+  {
+    "name": "ff_off",
+    "t": 173.9
+  },
+  {
+    "name": "hanami_gravel",
+    "progress": 2236.6,
+    "t": 173.9
+  },
+  {
+    "name": "hanami_end",
+    "progress": 2256.3,
+    "t": 174.9
+  },
+  {
+    "name": "ff_on",
+    "t": 174.9
+  },
+  {
+    "name": "ff_off",
+    "t": 174.9
+  },
+  {
+    "name": "end",
+    "t": 174.9
+  }
+]

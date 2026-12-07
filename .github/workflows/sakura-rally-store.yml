@@ -1,0 +1,261 @@
+name: Hanami Drift (Sakura Rally) — Play Store assets
+
+# Films the real game with Godot's Movie Maker (software Vulkan, Mobile renderer, the phone UI)
+# and makes the Play Store screenshots and the 20-second looping preview video from it.
+# games/sakura-rally/store/: store_reel.gd films, make_assets.py captions, store_cut.py edits.
+# Results are committed to games/sakura-rally/store/deliverables (and the raw stills to
+# store/stills, so captions can be re-made without filming again).
+#
+# Takes: "race" ([store-race <run id>]) films only the middle of the Hanami race (about 1 h) and
+# joins it onto that full take's footage, then cuts and keeps the joined footage like a full take;
+# "full" (a push whose message has [store-full] anywhere, body included, or a manual run) films and
+# cuts everything (~2.5 h). store/demo/ keeps the first (Sakura Rally) take; runs never touch it.
+# A full take uploads its footage (H.264 CRF 12, cues and stills) as the artifact "footage" (14 days);
+# "cut" (a message with [store-cut <run id>]) skips Godot and filming and re-edits that run's
+# footage: screenshots + video in ~10 min.
+
+on:
+  push:
+    branches: [main, arena/**]
+    paths:
+      - games/sakura-rally/store/*.gd
+      - games/sakura-rally/store/*.py
+      - .github/workflows/sakura-rally-store.yml
+  workflow_dispatch:
+    inputs:
+      take:
+        description: "full = film and cut everything (race and cut takes come from commit messages)"
+        default: full
+        type: choice
+        options: [full]
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: sakura-store-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  store:
+    # only a push whose message asks for a take ([store-full], [store-race N], [store-cut N])
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[store-')
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    env:
+      PROJ: ${{ github.workspace }}/build/sakura-rally
+      OUT: ${{ github.workspace }}/out
+      STORE: games/sakura-rally/store
+      TAKE: ${{ inputs.take || (contains(github.event.head_commit.message, '[store-cut ') && 'cut' || (contains(github.event.head_commit.message, '[store-full]') && 'full' || 'race')) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read build.env
+        run: grep -E '^[A-Z_]+=' games/sakura-rally/build.env >> "$GITHUB_ENV"
+
+      - name: Cache Godot + Android templates
+        if: env.TAKE != 'cut'
+        uses: actions/cache@v4
+        with:
+          path: ~/godot-dl
+          key: godot-${{ env.GODOT_VERSION }}-${{ env.GODOT_FLAVOR }}-android-v1
+
+      - name: Install Godot ${{ env.GODOT_VERSION }}
+        if: env.TAKE != 'cut'
+        run: |
+          set -euo pipefail
+          V="${GODOT_VERSION}-${GODOT_FLAVOR}"
+          mkdir -p ~/godot-dl && cd ~/godot-dl
+          if [ ! -x godot ]; then
+            curl -fsSL -o g.zip "https://github.com/godotengine/godot/releases/download/${V}/Godot_v${V}_linux.x86_64.zip"
+            unzip -q g.zip && mv "Godot_v${V}_linux.x86_64" godot && rm g.zip
+          fi
+          sudo ln -sf "$HOME/godot-dl/godot" /usr/local/bin/godot
+          godot --headless --version
+
+      - name: Fetch upstream ${{ env.UPSTREAM_REPO }}@${{ env.UPSTREAM_SHA }} + mobile layer
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          curl -fsSL "https://codeload.github.com/${UPSTREAM_REPO}/tar.gz/${UPSTREAM_SHA}" | tar xz -C build
+          mv build/sakura-rally-* "$PROJ"
+          rm -rf "$PROJ/docs/renders" "$PROJ/tools/audio/cache"
+          python3 games/sakura-rally/prepare.py "$PROJ"
+          mkdir -p "$PROJ/store" && cp "$STORE/store_reel.gd" "$PROJ/store/"
+
+      - name: Cache imported assets
+        if: env.TAKE != 'cut'
+        uses: actions/cache/restore@v4
+        with:
+          path: build/sakura-rally/.godot
+          key: sakura-import-${{ env.GODOT_VERSION }}-${{ env.UPSTREAM_SHA }}-${{ hashFiles('games/sakura-rally/prepare.py', 'games/sakura-rally/android/icons/**') }}
+          restore-keys: sakura-import-${{ env.GODOT_VERSION }}-${{ env.UPSTREAM_SHA }}-
+
+      - name: Import project
+        if: env.TAKE != 'cut'
+        run: |
+          set -o pipefail
+          timeout 2400 godot --headless --path "$PROJ" --import 2>&1 | tee import.log | grep -vE '^\s*$' | tail -20
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|Compile Error" import.log; then
+            echo "::error::script errors during import"; exit 1
+          fi
+
+      - name: Tools (software Vulkan, Xvfb, ffmpeg, Python)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq mesa-vulkan-drivers xvfb ffmpeg > /dev/null
+          python3 -m pip install -q --user pillow numpy scipy soundfile
+          ffmpeg -version | head -1
+
+      - name: Footage of an earlier take (cut, race)
+        if: env.TAKE == 'cut' || env.TAKE == 'race'
+        env:
+          MSG: ${{ github.event.head_commit.message }}
+        run: |
+          RUN=$(printf '%s' "$MSG" | grep -oE '\[store-(cut|race) [0-9]+\]' | head -1 | tr -dc '0-9')
+          test -n "$RUN" || { echo "::error::no run id in [store-cut N] / [store-race N]"; exit 1; }
+          echo "FOOTAGE_RUN=$RUN" >> "$GITHUB_ENV"
+          echo "::notice title=$TAKE::using the footage of run $RUN"
+
+      - name: Download that footage
+        if: env.TAKE == 'cut' || env.TAKE == 'race'
+        uses: actions/download-artifact@v4
+        with:
+          name: footage
+          path: ${{ env.TAKE == 'race' && 'out/base' || 'out' }}
+          run-id: ${{ env.FOOTAGE_RUN }}
+          github-token: ${{ github.token }}
+
+      - name: Film the game (Movie Maker, 1920x1080, 30 fps)
+        if: env.TAKE != 'cut'
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          mkdir -p "$OUT/stills"
+          # Movie Maker records at the window-override size; 30 fps halves the software render
+          cat > "$PROJ/override.cfg" <<'EOF'
+          [display]
+
+          window/size/window_width_override=1920
+          window/size/window_height_override=1080
+
+          [editor]
+
+          movie_writer/fps=30
+          movie_writer/video_quality=0.95
+          movie_writer/disable_vsync=true
+          EOF
+          sed -i 's/^ *//' "$PROJ/override.cfg"
+          START=$(date +%s)
+          timeout 17400 xvfb-run -a -s "-screen 0 1920x1080x24" godot --rendering-method mobile \
+            --fixed-fps 30 --audio-driver Dummy --disable-crash-handler --path "$PROJ" --write-movie "$OUT/raw.avi" \
+            -s res://store/store_reel.gd -- --touch "footage=$OUT" "stills=$OUT/stills" "only=${TAKE/full/}" \
+            2>&1 | tee reel.log | grep -E "CUE|REEL|TIMEOUT|ERROR|WINDOW"
+          echo "::notice title=filming::$(( ($(date +%s) - START) / 60 )) min, $(grep -c '^CUE' reel.log) cues, $(ls "$OUT/stills" | wc -l) stills, raw $(du -h "$OUT/raw.avi" | cut -f1)"
+          grep -E "^REEL|TIMEOUT" reel.log | sed 's/^/::notice title=reel::/' || true
+
+      - name: Join the race to the earlier footage (race)
+        if: env.TAKE == 'race'
+        continue-on-error: true
+        run: |
+          set -e
+          B="$OUT/base"
+          ffmpeg -v error -y -i "$OUT/raw.avi" -c:v libx264 -preset veryfast -crf 12 -pix_fmt yuvj420p -c:a pcm_s16le "$OUT/race.mkv"
+          rm "$OUT/raw.avi"
+          D=$(ffprobe -v error -select_streams v:0 -count_packets -show_entries stream=nb_read_packets -of csv=p=0 "$B/footage.mkv")
+          echo "base footage: $D frames"
+          ffmpeg -v error -y -i "$B/footage.mkv" -i "$OUT/race.mkv" \
+            -filter_complex "[0:v][0:a][1:v][1:a]concat=n=2:v=1:a=1[v][a]" -map "[v]" -map "[a]" \
+            -c:v libx264 -preset veryfast -crf 12 -pix_fmt yuvj420p -c:a pcm_s16le "$OUT/raw.mkv"
+          rm "$OUT/race.mkv"
+          python3 - "$B/cues.json" "$OUT/cues.json" "$D" "$FOOTAGE_RUN" <<'PY'
+          import json, sys
+          base, race, frames, run = json.load(open(sys.argv[1])), json.load(open(sys.argv[2])), int(sys.argv[3]), sys.argv[4]
+          off = frames / 30.0
+          cues = base + [{"name": f"base_{run}", "t": 0.0}] + [{**c, "t": round(c["t"] + off, 3)} for c in race]
+          json.dump(cues, open(sys.argv[2], "w"), indent=1)
+          print(f"joined: race cues from {off:.2f} s:", ", ".join(c["name"] for c in race if c["name"].startswith("racemid")))
+          PY
+          for f in "$B"/stills/*.jpg; do [ -e "$OUT/stills/$(basename "$f")" ] || cp "$f" "$OUT/stills/"; done
+          echo "::notice title=race::$(grep -o 'racemid[0-9]_[a-z]*' "$OUT/cues.json" | sort -u | tr '\n' ' ')"
+
+      - name: Screenshots + video overlays
+        continue-on-error: true
+        run: python3 "$STORE/make_assets.py" "$PROJ" "$OUT/stills" "$OUT"
+
+      - name: Cut the 20 s preview video
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          # stream-copy remux: Matroska indexes the MJPEG take, so each shot seeks at once
+          [ -f "$OUT/raw.avi" ] && ffmpeg -v error -y -i "$OUT/raw.avi" -c copy "$OUT/raw.mkv" && rm "$OUT/raw.avi"
+          # a cut re-edits the downloaded H.264 copy of the take
+          [ -f "$OUT/raw.mkv" ] || mv "$OUT/footage.mkv" "$OUT/raw.mkv"
+          # the footage index first (a failed cut still leaves it): a frame every 0.5 s, 8 x 6 to a sheet (sheet k, cell i = (48k + i) / 2 s)
+          mkdir -p "$OUT/index"
+          ffmpeg -v error -y -i "$OUT/raw.mkv" -vf "fps=2,scale=320:180,tile=8x6" -q:v 4 "$OUT/index/footage_%02d.jpg" || true
+          python3 "$STORE/store_cut.py" "$OUT/raw.mkv" "$OUT/cues.json" "$OUT" "$PROJ" 2>&1 | tee cut.log
+          head -1 cut.log | sed 's/^/::notice title=video::/'
+
+      - name: Keep the footage for re-edits (artifact "footage", 14 days)
+        if: always() && (env.TAKE == 'full' || env.TAKE == 'race')
+        continue-on-error: true
+        run: |
+          set -e
+          mkdir -p keep
+          # a race take's joined footage is H.264 already
+          if [ "$TAKE" = race ]; then cp "$OUT/raw.mkv" keep/footage.mkv
+          else ffmpeg -v error -y -i "$OUT/raw.mkv" -c:v libx264 -preset veryfast -crf 12 -pix_fmt yuvj420p -c:a copy keep/footage.mkv; fi
+          cp "$OUT/cues.json" keep/
+          cp -r "$OUT/stills" keep/
+          du -sh keep
+
+      - name: Upload the footage
+        if: always() && (env.TAKE == 'full' || env.TAKE == 'race')
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: footage
+          path: keep/
+          retention-days: 14
+          compression-level: 0
+          if-no-files-found: ignore
+
+      - name: Commit the assets (video uploaded to the Release, not git)
+        if: always() && github.event_name == 'push'
+        env:
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          D="$STORE/deliverables"
+          if [ -s "$OUT/hanami_drift_store_20s.mp4" ] && ls "$OUT"/screenshots/*.png > /dev/null 2>&1; then
+            rm -rf "$D" "$STORE/stills"; R=""
+            mkdir -p "$D/screenshots"
+            cp "$OUT"/screenshots/*.png "$D/screenshots/"
+          else
+            # a cancelled or failed full take: never wipe the committed assets; keep its logs only
+            echo "no new video + screenshots: keeping the committed deliverables and stills"
+            R=failed_
+          fi
+          mkdir -p "$D" "$STORE/stills"
+          if [ "$R" != failed_ ]; then
+            # The ~54 MB preview video is uploaded to the hanami-drift-media release
+            # (NOT committed) so the workspace snapshot stays small.
+            gh release upload hanami-drift-media --clobber "$OUT/hanami_drift_store_20s.mp4"
+            cp "$OUT/sheet.jpg" "$D/" 2>/dev/null || true
+            for f in "$OUT"/stills/*.jpg; do [ -f "$f" ] && cp "$f" "$STORE/stills/"; done
+          fi
+          cp "$OUT/cues.json" "$D/${R}cues.json" 2>/dev/null || true
+          grep -E "CUE|REEL|TIMEOUT|ERROR|WINDOW|WARNING" reel.log > "$D/${R}reel.log" 2>/dev/null || true
+          cp cut.log "$D/${R}cut.log" 2>/dev/null || true
+          if ls "$OUT"/index/*.jpg > /dev/null 2>&1; then rm -rf "$D/footage_index"; cp -r "$OUT/index" "$D/footage_index"; fi
+          # never commit the large video
+          rm -f "$D/hanami_drift_store_20s.mp4"
+          ls -la "$D" "$D/screenshots" "$STORE/stills" || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A "$D" "$STORE/stills"
+          git diff --cached --quiet && exit 0
+          git commit -m "Hanami Drift: Play Store screenshots (video in Release) [skip ci]"
+          for i in 1 2 3; do git pull --rebase -q && git push && break; sleep 5; done

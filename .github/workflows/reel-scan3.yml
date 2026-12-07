@@ -1,0 +1,79 @@
+name: Reel — fine scan 3 (one-off)
+
+# Final window picks for pass 9: road-drone candidates in the big momiji session (60–220 s),
+# the mountains-wide "drone full" in pass-5 take (src 27.5–31 s), race take resolution,
+# and spot frames at the race beats used in the rebuild.
+
+on:
+  push:
+    branches: [arena/**]
+    paths:
+      - .github/workflows/reel-scan3.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: reel-scan3-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools (ffmpeg)
+        run: |
+          sudo apt-get update -qq > /dev/null || true
+          sudo apt-get install -y -qq ffmpeg > /dev/null
+      - name: Download takes
+        run: |
+          set -uo pipefail
+          mkdir -p scan
+          gh run download 47552740870 -R "$GITHUB_REPOSITORY" -n reel-race -D scan/race_A || echo FAIL-r1
+          gh run download 47549743813 -R "$GITHUB_REPOSITORY" -n reel-race -D scan/race_B || echo FAIL-r2
+          gh run download 47533025734 -R "$GITHUB_REPOSITORY" -n reel-momiji -D scan/momiji_big || echo FAIL-m1
+          gh run download 47623795315 -R "$GITHUB_REPOSITORY" -n reel-momiji -D scan/momiji_p5 || echo FAIL-m2
+      - name: Stream info
+        run: |
+          set -uo pipefail
+          {
+            for f in $(find scan -name '*.mkv' | sort); do
+              echo "== $f"
+              ffprobe -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate -of default=noprint_wrappers=1 "$f" || true
+            done
+          } > scan_out_info.txt
+          cat scan_out_info.txt
+      - name: Scan sheets
+        run: |
+          set -uo pipefail
+          mkdir -p scan3
+          MBIG=$(find scan/momiji_big -name 'momiji.mkv' | head -1)
+          MP5=$(find scan/momiji_p5 -name 'momiji.mkv' | head -1)
+          RA=$(find scan/race_A -name 'race.mkv' | head -1)
+          ffmpeg -y -v error -ss 60 -t 80 -i "$MBIG" -vf "fps=2,scale=320:-2,tile=16x10" -frames:v 1 -q:v 5 scan3/momiji_60_140.jpg
+          ffmpeg -y -v error -ss 140 -t 80 -i "$MBIG" -vf "fps=2,scale=320:-2,tile=16x10" -frames:v 1 -q:v 5 scan3/momiji_140_220.jpg
+          MP5f="$MP5"
+          MBIG=$(find scan/momiji_big -name 'momiji.mkv' | head -1)
+          for t in 13.0 14.5 16.0 17.5 19.0 20.5 22.0; do
+            ffmpeg -y -v error -ss "$t" -i "$MP5f" -frames:v 1 -q:v 4 "scan3/p5t_${t}.jpg"
+          done
+          for t in 26.0 30.0 34.5 39.0; do
+            ffmpeg -y -v error -ss "$t" -i "$MBIG" -frames:v 1 -q:v 4 "scan3/mbig_${t}.jpg"
+          done
+          for t in 0.0 0.9 2.25 4.75 6.75 10.6 11.6; do
+            ffmpeg -y -v error -ss "$t" -i "$RA" -frames:v 1 -q:v 4 "scan3/raceA_${t}.jpg"
+          done
+          ls -la scan3
+      - name: Commit
+        run: |
+          git config user.email "ci@hanami-drift.local"
+          git config user.name "reel-scan3"
+          rm -rf scan
+          git add scan3 scan_out_info.txt
+          git commit -m "reel-scan3: momiji 60-220s sheets, mountains-wide check, race beat spots [skip ci]" || true
+          git push origin HEAD:${GITHUB_REF_NAME}

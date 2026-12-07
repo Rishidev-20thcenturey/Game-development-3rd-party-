@@ -1,0 +1,9 @@
+{
+  "note": "Pass 6: EDIT-only re-cut (no re-film). The hanami take re-filmed in run 47659972941 (keeper + sharpened bale carve + handbrake kick through the apex) replaces the pass-5 hanami footage; the momiji take stays the pass-5 keeper footage from run 47623795315 (owner-reviewed and liked: the bridge drift); race stays the proven take from run 47552740870. [reel-hanami 47623795315] had failed only because that run carries no reel-race artifact (the race was reused there) — hence this recipe instead.",
+  "run_id": 47659972941,
+  "takes": {
+    "hanami": 47659972941,
+    "momiji": 47623795315,
+    "race": 47552740870
+  }
+}

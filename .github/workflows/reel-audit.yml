@@ -1,0 +1,99 @@
+name: Reel — frame-by-frame audit (one-off)
+
+# Decodes the published reel and the source takes frame by frame in CI and reports:
+#   * exact/near-duplicate frame runs (stuck frames) per scene
+#   * every hard cut (scene boundaries)
+#   * per-second motion (mean abs diff + p99) so dead air is visible
+# Output: audit_raw.txt + audit_freeze.txt committed to the branch. Publishes nothing.
+
+on:
+  push:
+    branches: [arena/**]
+    paths:
+      - .github/workflows/reel-audit.yml
+      - games/sakura-rally/store/framediff.py
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: reel-audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools (ffmpeg + python numpy)
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq > /dev/null || true
+          sudo apt-get install -y -qq ffmpeg python3-pip > /dev/null
+          pip install --quiet --break-system-packages numpy || pip install --quiet numpy
+          ffmpeg -version | head -1
+          python3 -c "import numpy; print('numpy', numpy.__version__)"
+      - name: Fetch media
+        run: |
+          set -uo pipefail
+          fetch_release_asset() { # <tag> <asset name> <output>
+            local tag="$1" name="$2" out="$3" ok=0
+            if gh release download "$tag" -R "$GITHUB_REPOSITORY" -p "$name" -O "$out"; then ok=1; fi
+            if [ "$ok" != "1" ]; then
+              local id
+              id=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" --jq ".assets[] | select(.name==\"$name\") | .id")
+              curl -fL --retry 3 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/octet-stream" \
+                "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/assets/$id" -o "$out" && ok=1
+            fi
+            echo "fetch $name -> rc=$ok bytes=$(stat -c%s "$out" 2>/dev/null || echo 0)"
+            [ "$ok" = "1" ]
+          }
+          mkdir -p takes
+          gh run download 47552740870 -R "$GITHUB_REPOSITORY" -n reel-race -D takes/race_A || true
+          gh run download 47623795315 -R "$GITHUB_REPOSITORY" -n reel-momiji -D takes/momiji_p5 || true
+          RACE=$(find takes/race_A -name 'race.mkv' | head -1)
+          MOM=$(find takes/momiji_p5 -name 'momiji.mkv' | head -1)
+          test -n "$RACE" && test -n "$MOM"
+          cp "$RACE" race_A.mkv
+          cp "$MOM" momiji_p5.mkv
+          fetch_release_asset hanami-drift-reel hanami_drift_reel.mp4 hanami_drift_reel.mp4
+          fetch_release_asset hanami-drift-media hanami_drift_store_20s.mp4 demo_store.mp4
+          ffprobe -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate,nb_frames -of default=noprint_wrappers=1 race_A.mkv
+          ffprobe -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate,nb_frames -of default=noprint_wrappers=1 momiji_p5.mkv
+          ffprobe -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate,nb_frames -of default=noprint_wrappers=1 hanami_drift_reel.mp4
+          ffprobe -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate,nb_frames -of default=noprint_wrappers=1 demo_store.mp4
+      - name: Frame-by-frame analysis
+        run: |
+          set -euo pipefail
+          python3 games/sakura-rally/store/framediff.py > audit_raw.txt
+          wc -l audit_raw.txt
+      - name: Segment map + freezedetect
+        run: |
+          set -euo pipefail
+          {
+            echo ""
+            echo "## pass-9 reel segment map (concat order)"
+            echo "##  0.000-4.039 flyover | 4.039-4.539 side profile (race 0.80-1.30) | 4.539-6.139 pack chase (2.20-3.80)"
+            echo "##  6.139-7.739 Ren Takeda (4.60-6.20) | 7.739-8.739 garage rear (6.60-7.60) | 8.739-11.250 gantry (10.20-12.711)"
+            echo "## 11.250-15.866 flyover | 15.866-18.462 DRIFT EVERY CORNER (demo 12.7-15.296) | 18.462-24.233 mapdrone"
+            echo "## 24.233-26.267 race aerial tail (race 30.0-32.034) | 26.267-29.423 momiji_intro SPRING TO AUTUMN"
+            echo "## 29.423-31.723 DRONE FULL (p5 28.55-30.85) | 31.723-33.723 ROAD DRONE (p5 19.0-21.0)"
+            echo "## 33.723-35.757 sunset valley drone (demo 16.7-18.734) | 35.757-40.950 torii | 40.950-45.565 bridge"
+            echo "## 45.565-52.800 flyover loop"
+          } >> audit_raw.txt
+          ffmpeg -v info -i hanami_drift_reel.mp4 -vf freezedetect=n=-55dB:d=0.5 -an -f null - 2>&1 \
+            | grep -E "freeze_start|freeze_end|freeze_duration" > audit_freeze.txt || true
+          wc -l audit_freeze.txt
+          cat audit_raw.txt
+          cat audit_freeze.txt
+      - name: Commit the audit report
+        run: |
+          git config user.email "ci@hanami-drift.local"
+          git config user.name "reel-audit"
+          git add -f audit_raw.txt audit_freeze.txt
+          git commit -m "reel-audit: frame-by-frame motion/stuck report [skip ci]" || true
+          git push origin HEAD:${GITHUB_REF_NAME}

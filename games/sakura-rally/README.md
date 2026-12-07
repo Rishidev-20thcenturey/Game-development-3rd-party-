@@ -12,12 +12,12 @@ Upstream: [SummerEngine/sakura-rally](https://github.com/SummerEngine/sakura-ral
 
 ## ⬇️ Download
 
-**[SakuraRally-v1.0.0.apk](https://github.com/Rishidev-20thcenturey/Game-development-3rd-party-/releases/download/sakura-rally-v1.0.0/SakuraRally-v1.0.0.apk)** is on the [Sakura Rally release page](https://github.com/Rishidev-20thcenturey/Game-development-3rd-party-/releases/tag/sakura-rally-v1.0.0).
+**[HanamiDrift-v1.0.0.apk](https://github.com/Rishidev-20thcenturey/Game-development-3rd-party-/releases/download/hanami-drift-v1.0.0/HanamiDrift-v1.0.0.apk)** (package `com.rishidev.hanamidrift`) is on the [Hanami Drift release page](https://github.com/Rishidev-20thcenturey/Game-development-3rd-party-/releases/tag/hanami-drift-v1.0.0). The earlier demo under the old name, [SakuraRally-v1.0.0.apk](https://github.com/Rishidev-20thcenturey/Game-development-3rd-party-/releases/download/sakura-rally-v1.0.0/SakuraRally-v1.0.0.apk), stays on its [release page](https://github.com/Rishidev-20thcenturey/Game-development-3rd-party-/releases/tag/sakura-rally-v1.0.0); it is a separate app, so both can be installed side by side.
 GitHub Actions builds it from source on every change; the build details are in [`docs/ci/build-info.txt`](docs/ci/build-info.txt).
 
 | | |
 | --- | --- |
-| Package | `com.rishidev.sakurarally` |
+| Package | `com.rishidev.hanamidrift` |
 | Android | 7.0+ (arm64-v8a). Needs a Vulkan GPU for the Mobile renderer and falls back to OpenGL ES 3 otherwise |
 | Permissions | `VIBRATE` only (no internet) |
 | Engine | Godot 4.7.2-stable, Mobile renderer |
@@ -44,6 +44,10 @@ To install, open the APK on your phone and allow **Install unknown apps**. This 
 
 Menus work by tapping. Bluetooth or USB gamepads work too. The controls appear only while you're driving, and the speedometer moves to the bottom centre so your thumbs don't cover it.
 On first launch the game uses the **Low** quality preset and fullscreen. You can change both in Settings.
+
+## Performance on low-end phones
+
+Runs smoothly on a Snapdragon 8 Gen 1 tablet. The plan to cut CPU and GPU load on mid-range and budget phones (same look, steadier frame rate) is in [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md).
 
 ## How it's built
 

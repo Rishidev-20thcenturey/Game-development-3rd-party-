@@ -1,0 +1,86 @@
+[
+ {
+  "edit0_s": 0.0,
+  "take": "hanami",
+  "cue": "flyover",
+  "length_beats": 7.97,
+  "src0_s": 1.9
+ },
+ {
+  "edit0_s": 4.615,
+  "take": "race",
+  "cue": "racemid0_drone",
+  "length_beats": 6.53,
+  "src0_s": 14.067
+ },
+ {
+  "edit0_s": 8.365,
+  "take": "race",
+  "cue": "racemid0_front",
+  "length_beats": 4.68,
+  "src0_s": 10.833
+ },
+ {
+  "edit0_s": 11.077,
+  "take": "hanami",
+  "cue": "hanami_haybale_kick",
+  "length_beats": 10.0,
+  "src0_s": 50.6
+ },
+ {
+  "edit0_s": 16.846,
+  "take": "hanami",
+  "cue": "hanami_torii",
+  "length_beats": 7.05,
+  "src0_s": 41.967
+ },
+ {
+  "edit0_s": 20.885,
+  "take": "liaison",
+  "cue": "liaison_park",
+  "length_beats": 7.97,
+  "src0_s": 26.633
+ },
+ {
+  "edit0_s": 25.5,
+  "take": "momiji",
+  "cue": "momiji_village",
+  "length_beats": 7.97,
+  "src0_s": 10.067
+ },
+ {
+  "edit0_s": 30.116,
+  "take": "momiji",
+  "cue": "momiji_bridge",
+  "length_beats": 8.03,
+  "src0_s": 22.033
+ },
+ {
+  "edit0_s": 34.731,
+  "take": "hanami",
+  "cue": "hanami_shrine",
+  "length_beats": 3.52,
+  "src0_s": 36.133
+ },
+ {
+  "edit0_s": 36.75,
+  "take": "momiji",
+  "cue": "momiji_intro",
+  "length_beats": 3.47,
+  "src0_s": 1.933
+ },
+ {
+  "edit0_s": 38.77,
+  "take": "hanami",
+  "cue": "mapdrone",
+  "length_beats": 8.03,
+  "src0_s": 16.8
+ },
+ {
+  "edit0_s": 43.385,
+  "take": "hanami",
+  "cue": "flyover",
+  "length_beats": 14.21,
+  "src0_s": 1.6
+ }
+]

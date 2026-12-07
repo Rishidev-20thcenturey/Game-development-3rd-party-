@@ -16,7 +16,7 @@ On your phone, open the downloaded file and allow **Install unknown apps** when 
 | Game | Download | Source | License |
 | --- | --- | --- | --- |
 | 🏁 **[Turbo Kart Rally](games/turbo-kart-rally/)**: arcade 3D kart racer, 8 racers, 8 items, AI rivals, touch controls, fully offline | [**APK v1.0.0** (0.6 MB)](https://github.com/Rishidev-20thcenturey/Game-development-3rd-party-/raw/main/downloads/TurboKartRally-v1.0.0.apk) | [bridge-mind/turbo-kart-rally](https://github.com/bridge-mind/turbo-kart-rally) | MIT |
-| 🌸 **[Sakura Rally](games/sakura-rally/)**: cel-shaded Godot 4.7 rally through spring and autumn Japan, with a campaign, time trial, free roam, two cars, replays and touch controls | [**APK v1.0.0** (release)](https://github.com/Rishidev-20thcenturey/Game-development-3rd-party-/releases/download/sakura-rally-v1.0.0/SakuraRally-v1.0.0.apk) | [SummerEngine/sakura-rally](https://github.com/SummerEngine/sakura-rally) | MIT (fonts OFL; music: see notes) |
+| 🌸 **[Hanami Drift 花見](games/sakura-rally/)** (based on Sakura Rally): cel-shaded Godot 4.7 rally through spring and autumn Japan, with a campaign, races against six rivals, time trial, free roam, two cars, replays and touch controls | [**APK v1.0.0** (release)](https://github.com/Rishidev-20thcenturey/Game-development-3rd-party-/releases/download/hanami-drift-v1.0.0/HanamiDrift-v1.0.0.apk) | [SummerEngine/sakura-rally](https://github.com/SummerEngine/sakura-rally) | MIT (fonts OFL; music: see notes) |
 
 <p align="center">
   <img src="games/turbo-kart-rally/docs/mobile-race.jpg" alt="Turbo Kart Rally on a phone" width="49%">

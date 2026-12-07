@@ -10,12 +10,16 @@ extends Node
 ##     and enlarges the pause menu to finger size;
 ##   * maps the Android Back button onto the game's own flow: pause while driving, back out
 ##     of menus, resume from pause, and quit from the title hub;
-##   * pauses a drive and releases every held control when the app goes to the background.
+##   * pauses a drive and releases every held control when the app goes to the background;
+##   * runs the phone optimisations in perf_lab.gd (its fps meter and lab exist only in CI);
+##   * on every platform, adds the race director (race/race_director.gd) to each race.
 ## Upstream scripts are not modified. Everything here goes through the public Game API, the
 ## InputMap actions and ui_cancel, the same paths the keyboard and gamepad already use.
 
 const TouchControls := preload("res://mobile/touch_controls.gd")
+const PerfLab := preload("res://mobile/perf_lab.gd")
 const KeyHints := preload("res://scripts/ui/widgets/key_hints.gd")
+const RaceDirector := preload("res://mobile/race/race_director.gd")
 
 ## Tachometer scale on touch screens (the desktop gauge is 400 px).
 const TACH_SCALE := 0.62
@@ -24,6 +28,12 @@ const PAUSE_SCALE := 1.45
 
 var touch_enabled := false
 var controls: TouchControls
+## Phone optimisations (perf_lab.gd); its fps meter and lab exist only in CI / `--perf` runs.
+var perf: PerfLab
+
+## Boot timeline for CI: [label, ms since the engine started] (autoload, each world build
+## phase, the title hub). A few timestamps, nothing measured per frame.
+var load_marks: Array = []
 
 var _hud_done := false
 ## Keyboard hint strips ([W][A][S][D] Drive…): hidden on touch screens until a gamepad is used.
@@ -33,16 +43,28 @@ var _gamepad_seen := false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_mark("autoload")
+	var game := _game()
+	if game != null:
+		game.state_changed.connect(_on_first_menu)
 	var args := OS.get_cmdline_user_args()
 	touch_enabled = OS.has_feature("mobile") or args.has("--touch")
 	if OS.has_feature("mobile"):
 		get_tree().quit_on_go_back = false
 		_first_run_defaults()
+	# Race mode on every platform of this build: the director (race_director.gd) joins each race.
+	get_tree().node_added.connect(_on_race_node)
 	if not touch_enabled:
 		return
 	controls = TouchControls.new()
 	controls.name = "TouchControls"
 	add_child(controls)
+	perf = PerfLab.new()
+	perf.name = "PerfLab"
+	# The fps meter and lab are for testing only: off in the released game (phones), on in CI.
+	var with_meter := args.has("--perf") or not OS.has_feature("mobile")
+	perf.setup(self, args.has("--perf"), with_meter)
+	add_child(perf)
 	get_tree().node_added.connect(_on_node_added)
 
 
@@ -51,6 +73,28 @@ func _on_node_added(node: Node) -> void:
 		var c := node as Control
 		_hints.append(c)
 		c.self_modulate.a = 1.0 if _gamepad_seen else 0.0
+
+
+func _mark(label: String) -> void:
+	load_marks.append([label, Time.get_ticks_msec()])
+
+
+func _on_first_menu(new_state: int, _old: int) -> void:
+	var game := _game()
+	if game != null and new_state == int(game.State.MENU):
+		_mark("menu")
+		game.state_changed.disconnect(_on_first_menu)
+
+
+func _on_race_node(node: Node) -> void:
+	if node is MapWorld and load_marks.size() < 12:
+		_mark("world")
+		(node as MapWorld).build_progress.connect(func(_f: float, label: String) -> void: _mark(label))
+		return
+	if node is RaceField and not node.has_node(^"RaceDirector"):
+		var director := RaceDirector.new()
+		director.name = "RaceDirector"
+		node.add_child.call_deferred(director)
 
 
 func _input(event: InputEvent) -> void:

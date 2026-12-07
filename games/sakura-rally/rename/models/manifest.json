@@ -1,0 +1,18 @@
+{
+ "assets/models/props/banner_fence.glb": {
+  "upstream_sha256": "cc8aeef17fa2ac227def46463a6c732148efa644a147d05774770e55a976a86c",
+  "sha256": "ac53a94976a4157c793a0107937b1b496130931b4faa5322c2ef3d5047e22ea0"
+ },
+ "assets/models/props/start_arch.glb": {
+  "upstream_sha256": "086fa9d6b6cd107f837e9b694bdfdc8c29bdb720e3e39c7e12a74270a0d15c0d",
+  "sha256": "97b0a642e10754fc9f71da0f8a960813ae5939e03a2cc63d9dfbce00b9a5d150"
+ },
+ "assets/models/props/garage_workshop.glb": {
+  "upstream_sha256": "1e65053adefac2322880a3792049237c9b060c4e5803262dc47e2f594ae1aa28",
+  "sha256": "527097c179f98309b8dd76d09d27dcba4136fd3316f32d583d5b864e0edc349d"
+ },
+ "assets/models/car/rally_car.glb": {
+  "upstream_sha256": "e961783fa615db0208aff168bb55a497a9584394061914c6c4dd162904de93de",
+  "sha256": "a8540086e5431bbb19ade04b29e2e7563f0a9ad08fb1749231d47c775df9d70d"
+ }
+}

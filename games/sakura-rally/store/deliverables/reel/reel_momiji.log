@@ -1,0 +1,24 @@
+CUE    0.000 loading_1
+CUE    0.067 menu_1
+CUE    0.567 loading_2
+CUE    1.333 intro_1
+CUE    1.367 momiji_intro
+CUE    4.767 countdown_1
+CUE    7.833 racing_1
+CUE    7.867 ff_on
+CUE    8.900 ff_off
+CUE    8.900 momiji_village
+CUE   14.933 ff_on
+CUE   15.333 ff_off
+CUE   15.333 momiji_torii
+CUE   21.333 ff_on
+CUE   22.033 ff_off
+CUE   22.033 momiji_bridge
+CUE   28.533 ff_on
+CUE   29.767 ff_off
+CUE   29.767 momiji_gravel
+CUE   30.767 momiji_end
+CUE   30.767 ff_on
+CUE   30.767 ff_off
+CUE   30.767 end
+REEL done: 30.8 s of footage, 23 cues

@@ -1,0 +1,768 @@
+name: Hanami Drift — vertical reel (9:16, 1080x1920)
+
+# Films the real game with Godot's Movie Maker (software Vulkan, Mobile renderer) for the
+# 9:16 social reel and cuts hanami_drift_reel.mp4 (drive theme + SFX) and
+# hanami_drift_reel_nomusic.mp4 (game SFX only) from it.
+#
+# games/sakura-rally/store/: vertical_reel.gd films (four takes — "hanami": the title flyover,
+# the whole-map drone and a Hanami time trial under directed cuts; "momiji": a Momiji time trial
+# at golden hour; "race": a Hanami race filmed mid-race with the calm reel manners; "liaison":
+# the open liaison, the Momiji time-control service park aerial), vertical_assets.py draws the
+# 9:16 text overlays, vertical_cut.py edits (drive-theme beat grid, two deliverables).
+#
+# A push whose message contains [reel-race <run id>] re-films ONLY the race take and reuses the
+# hanami/momiji artifacts of that earlier run (use it when the hanami/momiji takes are good and
+# only the race needs another go): hanami/momiji skip, the race films, and the cut job joins the
+# reused hanami/momiji takes with the fresh race take. [reel-hanami <run id>] does the opposite:
+# hanami re-films and the momiji/race takes are reused from that run. [race-keep <run id>] keeps
+# the proven race take from that run and RE-FILMS hanami + momiji only (use it when the director
+# changed for hanami/momiji but the race footage is already good). [reel-keep <run id>] reuses
+# ALL FOUR takes of that run and re-cuts only (use it for edit-only changes to vertical_cut.py).
+# Bare pushes (no marker) film all four takes, as before.
+#
+# Triggered by pushes to arena/** that change the reel files (the paths below are the gate; the
+# deliverables commit never re-triggers it). Four filming jobs run in parallel; the cut job then
+# joins their footage, uploads both reels to the hanami-drift-reel Release and commits the small
+# review artefacts (fps=2 contact sheets of the raw footage and of the cut, cues.json, logs and
+# ONE sub-5 MB 480x854 preview) to games/sakura-rally/store/deliverables/reel/. The full .mp4s
+# are never committed.
+
+on:
+  push:
+    branches: [arena/**]
+    paths:
+      - games/sakura-rally/store/vertical_reel.gd
+      - games/sakura-rally/store/vertical_cut.py
+      - games/sakura-rally/store/vertical_assets.py
+      - .github/workflows/sakura-rally-reel.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: hanami-reel-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  hanami:
+    # [reel-race <run id>] in the commit message: this take is reused from that run, so skip
+    # [reel-race <run id>] / [reel-keep <run id>] in the commit message: this take is reused from that run, so skip
+    if: github.event_name == 'workflow_dispatch' || (!contains(github.event.head_commit.message, '[reel-race') && !contains(github.event.head_commit.message, '[recut-only]') && !contains(github.event.head_commit.message, '[reel-keep'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 320
+    env:
+      PROJ: ${{ github.workspace }}/build/sakura-rally
+      OUT: ${{ github.workspace }}/out
+      STORE: games/sakura-rally/store
+      TAKE: hanami
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read build.env
+        run: grep -E '^[A-Z_]+=' games/sakura-rally/build.env >> "$GITHUB_ENV"
+      - name: Cache Godot + Android templates
+        uses: actions/cache@v4
+        with:
+          path: ~/godot-dl
+          key: godot-${{ env.GODOT_VERSION }}-${{ env.GODOT_FLAVOR }}-android-v1
+      - name: Install Godot ${{ env.GODOT_VERSION }}
+        run: |
+          set -euo pipefail
+          V="${GODOT_VERSION}-${GODOT_FLAVOR}"
+          mkdir -p ~/godot-dl && cd ~/godot-dl
+          if [ ! -x godot ]; then
+            curl -fsSL -o g.zip "https://github.com/godotengine/godot/releases/download/${V}/Godot_v${V}_linux.x86_64.zip"
+            unzip -q g.zip && mv "Godot_v${V}_linux.x86_64" godot && rm g.zip
+          fi
+          sudo ln -sf "$HOME/godot-dl/godot" /usr/local/bin/godot
+          godot --version
+      - name: Fetch upstream ${{ env.UPSTREAM_REPO }}@${{ env.UPSTREAM_SHA }} + mobile layer
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          curl -fsSL "https://codeload.github.com/${UPSTREAM_REPO}/tar.gz/${UPSTREAM_SHA}" | tar xz -C build
+          mv build/sakura-rally-* "$PROJ"
+          rm -rf "$PROJ/docs/renders" "$PROJ/tools/audio/cache"
+          python3 games/sakura-rally/prepare.py "$PROJ"
+          mkdir -p "$PROJ/store" && cp "$STORE/vertical_reel.gd" "$PROJ/store/"
+      - name: Cache imported assets
+        uses: actions/cache/restore@v4
+        with:
+          path: build/sakura-rally/.godot
+          key: sakura-import-${{ env.GODOT_VERSION }}-${{ env.UPSTREAM_SHA }}-${{ hashFiles('games/sakura-rally/prepare.py', 'games/sakura-rally/android/icons/**') }}
+          restore-keys: sakura-import-${{ env.GODOT_VERSION }}-${{ env.UPSTREAM_SHA }}-
+      - name: Import project
+        run: |
+          set -o pipefail
+          timeout 2400 godot --headless --path "$PROJ" --import 2>&1 | tee import.log | grep -vE '^\s*$' | tail -20
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|Compile Error" import.log; then
+            echo "::error::script errors during import"; exit 1
+          fi
+      - name: Tools (software Vulkan, Xvfb, ffmpeg, Python)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq mesa-vulkan-drivers xvfb ffmpeg > /dev/null
+          python3 -m pip install -q --user pillow numpy scipy soundfile
+          ffmpeg -version | head -1
+      - name: Film the game (Movie Maker, 1080x1920, 30 fps)
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          mkdir -p "$OUT/index"
+          # Movie Maker records at the window-override size; 30 fps halves the software render
+          cat > "$PROJ/override.cfg" <<'EOF'
+          [display]
+
+          window/size/window_width_override=1080
+          window/size/window_height_override=1920
+
+          [editor]
+
+          movie_writer/fps=30
+          movie_writer/video_quality=0.95
+          movie_writer/disable_vsync=true
+          EOF
+          sed -i 's/^ *//' "$PROJ/override.cfg"
+          START=$(date +%s)
+          timeout 17400 xvfb-run -a -s "-screen 0 1080x1920x24" godot --rendering-method mobile \
+            --fixed-fps 30 --audio-driver Dummy --disable-crash-handler --path "$PROJ" --write-movie "$OUT/raw.avi" \
+            -s res://store/vertical_reel.gd -- "footage=$OUT" "only=$TAKE" \
+            2>&1 | tee reel_${TAKE}.log | grep -E "CUE|REEL|TIMEOUT|ERROR|WINDOW"
+          echo "::notice title=filming::${TAKE}: $(( ($(date +%s) - START) / 60 )) min, $(grep -c '^CUE' reel_${TAKE}.log) cues, raw $(du -h "$OUT/raw.avi" 2>/dev/null | cut -f1)"
+          grep -E "^REEL|TIMEOUT" reel_${TAKE}.log | sed 's/^/::notice title=reel::/' || true
+      - name: Raw footage -> H.264 (CRF 16) + fps=2 contact sheets
+        continue-on-error: true
+        run: |
+          set -e
+          cd "$OUT"
+          [ -f raw.avi ] && ffmpeg -v error -y -i raw.avi -c:v libx264 -preset veryfast -crf 16 -pix_fmt yuvj420p -c:a pcm_s16le "${TAKE}.mkv" && rm raw.avi
+          ls -la "$OUT"
+          if [ -f "${TAKE}.mkv" ]; then
+            ffmpeg -v error -y -i "${TAKE}.mkv" -vf "fps=2,scale=160:284,tile=8x6" -q:v 5 "index/footage_%02d.jpg" || true
+            du -sh "index" || true
+          fi
+      - name: Stage the take (single root — the artifact keeps paths relative to it)
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUT/pkg/index"
+          if [ -f "$OUT/${TAKE}.mkv" ]; then cp "$OUT/${TAKE}.mkv" "$OUT/pkg/"; fi
+          if [ -f "$OUT/cues.json" ]; then cp "$OUT/cues.json" "$OUT/pkg/"; fi
+          if [ -d "$OUT/index" ]; then cp -r "$OUT/index/." "$OUT/pkg/index/"; fi
+          if [ -f "$GITHUB_WORKSPACE/reel_${TAKE}.log" ]; then cp "$GITHUB_WORKSPACE/reel_${TAKE}.log" "$OUT/pkg/"; fi
+          ls -laR "$OUT/pkg"
+      - name: Upload the raw take (artifact, 14 days)
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: reel-${{ env.TAKE }}
+          path: ${{ env.OUT }}/pkg/
+          retention-days: 14
+          compression-level: 0
+          if-no-files-found: ignore
+
+  momiji:
+    # [reel-race <run id>] / [reel-hanami <run id>] in the commit message: this take is reused from that run, so skip
+    if: github.event_name == 'workflow_dispatch' || (!contains(github.event.head_commit.message, '[reel-race') && !contains(github.event.head_commit.message, '[reel-hanami') && !contains(github.event.head_commit.message, '[recut-only]') && !contains(github.event.head_commit.message, '[reel-keep'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 320
+    env:
+      PROJ: ${{ github.workspace }}/build/sakura-rally
+      OUT: ${{ github.workspace }}/out
+      STORE: games/sakura-rally/store
+      TAKE: momiji
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read build.env
+        run: grep -E '^[A-Z_]+=' games/sakura-rally/build.env >> "$GITHUB_ENV"
+      - name: Cache Godot + Android templates
+        uses: actions/cache@v4
+        with:
+          path: ~/godot-dl
+          key: godot-${{ env.GODOT_VERSION }}-${{ env.GODOT_FLAVOR }}-android-v1
+      - name: Install Godot ${{ env.GODOT_VERSION }}
+        run: |
+          set -euo pipefail
+          V="${GODOT_VERSION}-${GODOT_FLAVOR}"
+          mkdir -p ~/godot-dl && cd ~/godot-dl
+          if [ ! -x godot ]; then
+            curl -fsSL -o g.zip "https://github.com/godotengine/godot/releases/download/${V}/Godot_v${V}_linux.x86_64.zip"
+            unzip -q g.zip && mv "Godot_v${V}_linux.x86_64" godot && rm g.zip
+          fi
+          sudo ln -sf "$HOME/godot-dl/godot" /usr/local/bin/godot
+          godot --version
+      - name: Fetch upstream ${{ env.UPSTREAM_REPO }}@${{ env.UPSTREAM_SHA }} + mobile layer
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          curl -fsSL "https://codeload.github.com/${UPSTREAM_REPO}/tar.gz/${UPSTREAM_SHA}" | tar xz -C build
+          mv build/sakura-rally-* "$PROJ"
+          rm -rf "$PROJ/docs/renders" "$PROJ/tools/audio/cache"
+          python3 games/sakura-rally/prepare.py "$PROJ"
+          mkdir -p "$PROJ/store" && cp "$STORE/vertical_reel.gd" "$PROJ/store/"
+      - name: Cache imported assets
+        uses: actions/cache/restore@v4
+        with:
+          path: build/sakura-rally/.godot
+          key: sakura-import-${{ env.GODOT_VERSION }}-${{ env.UPSTREAM_SHA }}-${{ hashFiles('games/sakura-rally/prepare.py', 'games/sakura-rally/android/icons/**') }}
+          restore-keys: sakura-import-${{ env.GODOT_VERSION }}-${{ env.UPSTREAM_SHA }}-
+      - name: Import project
+        run: |
+          set -o pipefail
+          timeout 2400 godot --headless --path "$PROJ" --import 2>&1 | tee import.log | grep -vE '^\s*$' | tail -20
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|Compile Error" import.log; then
+            echo "::error::script errors during import"; exit 1
+          fi
+      - name: Tools (software Vulkan, Xvfb, ffmpeg, Python)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq mesa-vulkan-drivers xvfb ffmpeg > /dev/null
+          python3 -m pip install -q --user pillow numpy scipy soundfile
+          ffmpeg -version | head -1
+      - name: Film the game (Movie Maker, 1080x1920, 30 fps)
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          mkdir -p "$OUT/index"
+          cat > "$PROJ/override.cfg" <<'EOF'
+          [display]
+
+          window/size/window_width_override=1080
+          window/size/window_height_override=1920
+
+          [editor]
+
+          movie_writer/fps=30
+          movie_writer/video_quality=0.95
+          movie_writer/disable_vsync=true
+          EOF
+          sed -i 's/^ *//' "$PROJ/override.cfg"
+          START=$(date +%s)
+          timeout 17400 xvfb-run -a -s "-screen 0 1080x1920x24" godot --rendering-method mobile \
+            --fixed-fps 30 --audio-driver Dummy --disable-crash-handler --path "$PROJ" --write-movie "$OUT/raw.avi" \
+            -s res://store/vertical_reel.gd -- "footage=$OUT" "only=$TAKE" \
+            2>&1 | tee reel_${TAKE}.log | grep -E "CUE|REEL|TIMEOUT|ERROR|WINDOW"
+          echo "::notice title=filming::${TAKE}: $(( ($(date +%s) - START) / 60 )) min, $(grep -c '^CUE' reel_${TAKE}.log) cues, raw $(du -h "$OUT/raw.avi" 2>/dev/null | cut -f1)"
+          grep -E "^REEL|TIMEOUT" reel_${TAKE}.log | sed 's/^/::notice title=reel::/' || true
+      - name: Raw footage -> H.264 (CRF 16) + fps=2 contact sheets
+        continue-on-error: true
+        run: |
+          set -e
+          cd "$OUT"
+          [ -f raw.avi ] && ffmpeg -v error -y -i raw.avi -c:v libx264 -preset veryfast -crf 16 -pix_fmt yuvj420p -c:a pcm_s16le "${TAKE}.mkv" && rm raw.avi
+          if [ -f "${TAKE}.mkv" ]; then
+            ffmpeg -v error -y -i "${TAKE}.mkv" -vf "fps=2,scale=160:284,tile=8x6" -q:v 5 "index/footage_%02d.jpg" || true
+          fi
+      - name: Stage the take (single root — the artifact keeps paths relative to it)
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUT/pkg/index"
+          if [ -f "$OUT/${TAKE}.mkv" ]; then cp "$OUT/${TAKE}.mkv" "$OUT/pkg/"; fi
+          if [ -f "$OUT/cues.json" ]; then cp "$OUT/cues.json" "$OUT/pkg/"; fi
+          if [ -d "$OUT/index" ]; then cp -r "$OUT/index/." "$OUT/pkg/index/"; fi
+          if [ -f "$GITHUB_WORKSPACE/reel_${TAKE}.log" ]; then cp "$GITHUB_WORKSPACE/reel_${TAKE}.log" "$OUT/pkg/"; fi
+          ls -laR "$OUT/pkg"
+      - name: Upload the raw take (artifact, 14 days)
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: reel-${{ env.TAKE }}
+          path: ${{ env.OUT }}/pkg/
+          retention-days: 14
+          compression-level: 0
+          if-no-files-found: ignore
+
+  liaison:
+    # films every run, even on [reel-race <id>] re-films: the liaison take is short and cheap
+    # (only [reel-keep <id>] / [recut-only] skip it — edit-only changes reuse all four takes)
+    if: github.event_name == 'workflow_dispatch' || (!contains(github.event.head_commit.message, '[reel-keep') && !contains(github.event.head_commit.message, '[recut-only]'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 320
+    env:
+      PROJ: ${{ github.workspace }}/build/sakura-rally
+      OUT: ${{ github.workspace }}/out
+      STORE: games/sakura-rally/store
+      TAKE: liaison
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read build.env
+        run: grep -E '^[A-Z_]+=' games/sakura-rally/build.env >> "$GITHUB_ENV"
+      - name: Cache Godot + Android templates
+        uses: actions/cache@v4
+        with:
+          path: ~/godot-dl
+          key: godot-${{ env.GODOT_VERSION }}-${{ env.GODOT_FLAVOR }}-android-v1
+      - name: Install Godot ${{ env.GODOT_VERSION }}
+        run: |
+          set -euo pipefail
+          V="${GODOT_VERSION}-${GODOT_FLAVOR}"
+          mkdir -p ~/godot-dl && cd ~/godot-dl
+          if [ ! -x godot ]; then
+            curl -fsSL -o g.zip "https://github.com/godotengine/godot/releases/download/${V}/Godot_v${V}_linux.x86_64.zip"
+            unzip -q g.zip && mv "Godot_v${V}_linux.x86_64" godot && rm g.zip
+          fi
+          sudo ln -sf "$HOME/godot-dl/godot" /usr/local/bin/godot
+          godot --version
+      - name: Fetch upstream ${{ env.UPSTREAM_REPO }}@${{ env.UPSTREAM_SHA }} + mobile layer
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          curl -fsSL "https://codeload.github.com/${UPSTREAM_REPO}/tar.gz/${UPSTREAM_SHA}" | tar xz -C build
+          mv build/sakura-rally-* "$PROJ"
+          rm -rf "$PROJ/docs/renders" "$PROJ/tools/audio/cache"
+          python3 games/sakura-rally/prepare.py "$PROJ"
+          mkdir -p "$PROJ/store" && cp "$STORE/vertical_reel.gd" "$PROJ/store/"
+      - name: Cache imported assets
+        uses: actions/cache/restore@v4
+        with:
+          path: build/sakura-rally/.godot
+          key: sakura-import-${{ env.GODOT_VERSION }}-${{ env.UPSTREAM_SHA }}-${{ hashFiles('games/sakura-rally/prepare.py', 'games/sakura-rally/android/icons/**') }}
+          restore-keys: sakura-import-${{ env.GODOT_VERSION }}-${{ env.UPSTREAM_SHA }}-
+      - name: Import project
+        run: |
+          set -o pipefail
+          timeout 2400 godot --headless --path "$PROJ" --import 2>&1 | tee import.log | grep -vE '^\s*$' | tail -20
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|Compile Error" import.log; then
+            echo "::error::script errors during import"; exit 1
+          fi
+      - name: Tools (software Vulkan, Xvfb, ffmpeg, Python)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq mesa-vulkan-drivers xvfb ffmpeg > /dev/null
+          python3 -m pip install -q --user pillow numpy scipy soundfile
+          ffmpeg -version | head -1
+      - name: Film the game (Movie Maker, 1080x1920, 30 fps)
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          mkdir -p "$OUT/index"
+          cat > "$PROJ/override.cfg" <<'EOF'
+          [display]
+
+          window/size/window_width_override=1080
+          window/size/window_height_override=1920
+
+          [editor]
+
+          movie_writer/fps=30
+          movie_writer/video_quality=0.95
+          movie_writer/disable_vsync=true
+          EOF
+          sed -i 's/^ *//' "$PROJ/override.cfg"
+          START=$(date +%s)
+          timeout 17400 xvfb-run -a -s "-screen 0 1080x1920x24" godot --rendering-method mobile \
+            --fixed-fps 30 --audio-driver Dummy --disable-crash-handler --path "$PROJ" --write-movie "$OUT/raw.avi" \
+            -s res://store/vertical_reel.gd -- "footage=$OUT" "only=$TAKE" \
+            2>&1 | tee reel_${TAKE}.log | grep -E "CUE|REEL|TIMEOUT|ERROR|WINDOW"
+          echo "::notice title=filming::${TAKE}: $(( ($(date +%s) - START) / 60 )) min, $(grep -c '^CUE' reel_${TAKE}.log) cues, raw $(du -h "$OUT/raw.avi" 2>/dev/null | cut -f1)"
+          grep -E "^REEL|TIMEOUT" reel_${TAKE}.log | sed 's/^/::notice title=reel::/' || true
+      - name: Raw footage -> H.264 (CRF 16) + fps=2 contact sheets
+        continue-on-error: true
+        run: |
+          set -e
+          cd "$OUT"
+          [ -f raw.avi ] && ffmpeg -v error -y -i raw.avi -c:v libx264 -preset veryfast -crf 16 -pix_fmt yuvj420p -c:a pcm_s16le "${TAKE}.mkv" && rm raw.avi
+          if [ -f "${TAKE}.mkv" ]; then
+            ffmpeg -v error -y -i "${TAKE}.mkv" -vf "fps=2,scale=160:284,tile=8x6" -q:v 5 "index/footage_%02d.jpg" || true
+          fi
+      - name: Stage the take (single root — the artifact keeps paths relative to it)
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUT/pkg/index"
+          if [ -f "$OUT/${TAKE}.mkv" ]; then cp "$OUT/${TAKE}.mkv" "$OUT/pkg/"; fi
+          if [ -f "$OUT/cues.json" ]; then cp "$OUT/cues.json" "$OUT/pkg/"; fi
+          if [ -d "$OUT/index" ]; then cp -r "$OUT/index/." "$OUT/pkg/index/"; fi
+          if [ -f "$GITHUB_WORKSPACE/reel_${TAKE}.log" ]; then cp "$GITHUB_WORKSPACE/reel_${TAKE}.log" "$OUT/pkg/"; fi
+          ls -laR "$OUT/pkg"
+      - name: Upload the raw take (artifact, 14 days)
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: reel-${{ env.TAKE }}
+          path: ${{ env.OUT }}/pkg/
+          retention-days: 14
+          compression-level: 0
+          if-no-files-found: ignore
+
+  race:
+    # [reel-hanami <run id>] / [race-keep <run id>] in the commit message: this take is reused from that run, so skip
+    if: github.event_name == 'workflow_dispatch' || (!contains(github.event.head_commit.message, '[reel-hanami') && !contains(github.event.head_commit.message, '[race-keep') && !contains(github.event.head_commit.message, '[recut-only]') && !contains(github.event.head_commit.message, '[reel-keep'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 320
+    env:
+      PROJ: ${{ github.workspace }}/build/sakura-rally
+      OUT: ${{ github.workspace }}/out
+      STORE: games/sakura-rally/store
+      TAKE: race
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read build.env
+        run: grep -E '^[A-Z_]+=' games/sakura-rally/build.env >> "$GITHUB_ENV"
+      - name: Cache Godot + Android templates
+        uses: actions/cache@v4
+        with:
+          path: ~/godot-dl
+          key: godot-${{ env.GODOT_VERSION }}-${{ env.GODOT_FLAVOR }}-android-v1
+      - name: Install Godot ${{ env.GODOT_VERSION }}
+        run: |
+          set -euo pipefail
+          V="${GODOT_VERSION}-${GODOT_FLAVOR}"
+          mkdir -p ~/godot-dl && cd ~/godot-dl
+          if [ ! -x godot ]; then
+            curl -fsSL -o g.zip "https://github.com/godotengine/godot/releases/download/${V}/Godot_v${V}_linux.x86_64.zip"
+            unzip -q g.zip && mv "Godot_v${V}_linux.x86_64" godot && rm g.zip
+          fi
+          sudo ln -sf "$HOME/godot-dl/godot" /usr/local/bin/godot
+          godot --version
+      - name: Fetch upstream ${{ env.UPSTREAM_REPO }}@${{ env.UPSTREAM_SHA }} + mobile layer
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          curl -fsSL "https://codeload.github.com/${UPSTREAM_REPO}/tar.gz/${UPSTREAM_SHA}" | tar xz -C build
+          mv build/sakura-rally-* "$PROJ"
+          rm -rf "$PROJ/docs/renders" "$PROJ/tools/audio/cache"
+          python3 games/sakura-rally/prepare.py "$PROJ"
+          mkdir -p "$PROJ/store" && cp "$STORE/vertical_reel.gd" "$PROJ/store/"
+      - name: Cache imported assets
+        uses: actions/cache/restore@v4
+        with:
+          path: build/sakura-rally/.godot
+          key: sakura-import-${{ env.GODOT_VERSION }}-${{ env.UPSTREAM_SHA }}-${{ hashFiles('games/sakura-rally/prepare.py', 'games/sakura-rally/android/icons/**') }}
+          restore-keys: sakura-import-${{ env.GODOT_VERSION }}-${{ env.UPSTREAM_SHA }}-
+      - name: Import project
+        run: |
+          set -o pipefail
+          timeout 2400 godot --headless --path "$PROJ" --import 2>&1 | tee import.log | grep -vE '^\s*$' | tail -20
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|Compile Error" import.log; then
+            echo "::error::script errors during import"; exit 1
+          fi
+      - name: Tools (software Vulkan, Xvfb, ffmpeg, Python)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq mesa-vulkan-drivers xvfb ffmpeg > /dev/null
+          python3 -m pip install -q --user pillow numpy scipy soundfile
+          ffmpeg -version | head -1
+      - name: Film the game (Movie Maker, 1080x1920, 30 fps)
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          mkdir -p "$OUT/index"
+          cat > "$PROJ/override.cfg" <<'EOF'
+          [display]
+
+          window/size/window_width_override=1080
+          window/size/window_height_override=1920
+
+          [editor]
+
+          movie_writer/fps=30
+          movie_writer/video_quality=0.95
+          movie_writer/disable_vsync=true
+          EOF
+          sed -i 's/^ *//' "$PROJ/override.cfg"
+          START=$(date +%s)
+          timeout 17400 xvfb-run -a -s "-screen 0 1080x1920x24" godot --rendering-method mobile \
+            --fixed-fps 30 --audio-driver Dummy --disable-crash-handler --path "$PROJ" --write-movie "$OUT/raw.avi" \
+            -s res://store/vertical_reel.gd -- "footage=$OUT" "only=$TAKE" \
+            2>&1 | tee reel_${TAKE}.log | grep -E "CUE|REEL|TIMEOUT|ERROR|WINDOW"
+          echo "::notice title=filming::${TAKE}: $(( ($(date +%s) - START) / 60 )) min, $(grep -c '^CUE' reel_${TAKE}.log) cues, raw $(du -h "$OUT/raw.avi" 2>/dev/null | cut -f1)"
+          grep -E "^REEL|TIMEOUT" reel_${TAKE}.log | sed 's/^/::notice title=reel::/' || true
+      - name: Raw footage -> H.264 (CRF 16) + fps=2 contact sheets
+        continue-on-error: true
+        run: |
+          set -e
+          cd "$OUT"
+          [ -f raw.avi ] && ffmpeg -v error -y -i raw.avi -c:v libx264 -preset veryfast -crf 16 -pix_fmt yuvj420p -c:a pcm_s16le "${TAKE}.mkv" && rm raw.avi
+          if [ -f "${TAKE}.mkv" ]; then
+            ffmpeg -v error -y -i "${TAKE}.mkv" -vf "fps=2,scale=160:284,tile=8x6" -q:v 5 "index/footage_%02d.jpg" || true
+          fi
+      - name: Stage the take (single root — the artifact keeps paths relative to it)
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUT/pkg/index"
+          if [ -f "$OUT/${TAKE}.mkv" ]; then cp "$OUT/${TAKE}.mkv" "$OUT/pkg/"; fi
+          if [ -f "$OUT/cues.json" ]; then cp "$OUT/cues.json" "$OUT/pkg/"; fi
+          if [ -d "$OUT/index" ]; then cp -r "$OUT/index/." "$OUT/pkg/index/"; fi
+          if [ -f "$GITHUB_WORKSPACE/reel_${TAKE}.log" ]; then cp "$GITHUB_WORKSPACE/reel_${TAKE}.log" "$OUT/pkg/"; fi
+          ls -laR "$OUT/pkg"
+      - name: Upload the raw take (artifact, 14 days)
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: reel-${{ env.TAKE }}
+          path: ${{ env.OUT }}/pkg/
+          retention-days: 14
+          compression-level: 0
+          if-no-files-found: ignore
+
+  cut:
+    needs: [hanami, momiji, race, liaison]
+    if: always() && !contains(github.event.head_commit.message, '[recut-only]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env:
+      PROJ: ${{ github.workspace }}/build/sakura-rally
+      OUT: ${{ github.workspace }}/out
+      STORE: games/sakura-rally/store
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read build.env
+        run: grep -E '^[A-Z_]+=' games/sakura-rally/build.env >> "$GITHUB_ENV"
+      - name: Fetch upstream ${{ env.UPSTREAM_REPO }}@${{ env.UPSTREAM_SHA }} (fonts + drive theme)
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          curl -fsSL "https://codeload.github.com/${UPSTREAM_REPO}/tar.gz/${UPSTREAM_SHA}" | tar xz -C build
+          mv build/sakura-rally-* "$PROJ"
+          rm -rf "$PROJ/docs/renders" "$PROJ/tools/audio/cache"
+          python3 games/sakura-rally/prepare.py "$PROJ"
+      - name: Tools (ffmpeg, Python)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg > /dev/null
+          python3 -m pip install -q --user pillow numpy scipy soundfile
+          ffmpeg -version | head -1
+      - name: Source run id (take-only re-films)
+        id: src
+        env:
+          MSG: ${{ github.event.head_commit.message }}
+        run: |
+          set -euo pipefail
+          RACE_RUN=$(printf '%s' "$MSG" | grep -oE '\[reel-race [0-9]+\]' | head -1 | tr -dc '0-9' || true)
+          HANAMI_RUN=$(printf '%s' "$MSG" | grep -oE '\[reel-hanami [0-9]+\]' | head -1 | tr -dc '0-9' || true)
+          RACE_KEEP=$(printf '%s' "$MSG" | grep -oE '\[race-keep [0-9]+\]' | head -1 | tr -dc '0-9' || true)
+          REEL_KEEP=$(printf '%s' "$MSG" | grep -oE '\[reel-keep [0-9]+\]' | head -1 | tr -dc '0-9' || true)
+          echo "race_run=$RACE_RUN" >> "$GITHUB_OUTPUT"
+          echo "hanami_run=$HANAMI_RUN" >> "$GITHUB_OUTPUT"
+          echo "race_keep=$RACE_KEEP" >> "$GITHUB_OUTPUT"
+          echo "reel_keep=$REEL_KEEP" >> "$GITHUB_OUTPUT"
+          if [ -n "$RACE_RUN" ]; then echo "::notice title=reel-race::reusing the hanami/momiji takes of run $RACE_RUN"; fi
+          if [ -n "$HANAMI_RUN" ]; then echo "::notice title=reel-hanami::reusing the momiji/race takes of run $HANAMI_RUN"; fi
+          if [ -n "$RACE_KEEP" ]; then echo "::notice title=race-keep::reusing the race take of run $RACE_KEEP (hanami + momiji film fresh)"; fi
+          if [ -n "$REEL_KEEP" ]; then echo "::notice title=reel-keep::reusing ALL FOUR takes of run $REEL_KEEP (edit-only re-cut, nothing films)"; fi
+      - name: Download hanami from the source run (race-only re-film)
+        if: steps.src.outputs.race_run != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: reel-hanami
+          path: ${{ env.OUT }}/footage/reel-hanami
+          run-id: ${{ steps.src.outputs.race_run }}
+          github-token: ${{ github.token }}
+      - name: Download momiji from the source run (race-only re-film)
+        if: steps.src.outputs.race_run != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: reel-momiji
+          path: ${{ env.OUT }}/footage/reel-momiji
+          run-id: ${{ steps.src.outputs.race_run }}
+          github-token: ${{ github.token }}
+      - name: Download the race take (race-only re-film)
+        if: steps.src.outputs.race_run != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: reel-race
+          path: ${{ env.OUT }}/footage/reel-race
+      - name: Download hanami from this run (hanami-only re-film)
+        if: steps.src.outputs.hanami_run != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: reel-hanami
+          path: ${{ env.OUT }}/footage/reel-hanami
+      - name: Download momiji from the source run (hanami-only re-film)
+        if: steps.src.outputs.hanami_run != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: reel-momiji
+          path: ${{ env.OUT }}/footage/reel-momiji
+          run-id: ${{ steps.src.outputs.hanami_run }}
+          github-token: ${{ github.token }}
+      - name: Download race from the source run (hanami-only re-film)
+        if: steps.src.outputs.hanami_run != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: reel-race
+          path: ${{ env.OUT }}/footage/reel-race
+          run-id: ${{ steps.src.outputs.hanami_run }}
+          github-token: ${{ github.token }}
+      - name: Download hanami from this run (race kept)
+        if: steps.src.outputs.race_keep != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: reel-hanami
+          path: ${{ env.OUT }}/footage/reel-hanami
+      - name: Download momiji from this run (race kept)
+        if: steps.src.outputs.race_keep != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: reel-momiji
+          path: ${{ env.OUT }}/footage/reel-momiji
+      - name: Download race from the kept run (race kept)
+        if: steps.src.outputs.race_keep != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: reel-race
+          path: ${{ env.OUT }}/footage/reel-race
+          run-id: ${{ steps.src.outputs.race_keep }}
+          github-token: ${{ github.token }}
+      - name: Download all four takes from the source run (edit-only re-cut)
+        if: steps.src.outputs.reel_keep != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: reel-hanami
+          path: ${{ env.OUT }}/footage/reel-hanami
+          run-id: ${{ steps.src.outputs.reel_keep }}
+          github-token: ${{ github.token }}
+      - name: Download momiji from the source run (edit-only re-cut)
+        if: steps.src.outputs.reel_keep != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: reel-momiji
+          path: ${{ env.OUT }}/footage/reel-momiji
+          run-id: ${{ steps.src.outputs.reel_keep }}
+          github-token: ${{ github.token }}
+      - name: Download race from the source run (edit-only re-cut)
+        if: steps.src.outputs.reel_keep != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: reel-race
+          path: ${{ env.OUT }}/footage/reel-race
+          run-id: ${{ steps.src.outputs.reel_keep }}
+          github-token: ${{ github.token }}
+      - name: Download liaison from the source run (edit-only re-cut)
+        if: steps.src.outputs.reel_keep != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: reel-liaison
+          path: ${{ env.OUT }}/footage/reel-liaison
+          run-id: ${{ steps.src.outputs.reel_keep }}
+          github-token: ${{ github.token }}
+      - name: Download the four takes (full run)
+        if: steps.src.outputs.race_run == '' && steps.src.outputs.hanami_run == '' && steps.src.outputs.race_keep == '' && steps.src.outputs.reel_keep == ''
+        uses: actions/download-artifact@v4
+        with:
+          pattern: reel-*
+          path: ${{ env.OUT }}/footage
+      - name: Download liaison from this run (marker re-films)
+        # the liaison always films in every run, marker or not — on marker runs its artifact was
+        # never fetched (pattern reel-* is gated off), which killed the cut. Fetch it here.
+        if: steps.src.outputs.race_run != '' || steps.src.outputs.hanami_run != '' || steps.src.outputs.race_keep != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: reel-liaison
+          path: ${{ env.OUT }}/footage/reel-liaison
+      - name: Arrange the takes
+        run: |
+          set -euo pipefail
+          cd "$OUT/footage"
+          for d in reel-*; do
+            take="${d#reel-}"
+            mkdir -p "$take"
+            mv "$d"/* "$take"/ 2>/dev/null || true
+            rmdir "$d" 2>/dev/null || true
+            # normalize the nested layout of pre-fix artifacts (out/<files> inside) into the take root
+            while [ -d "$take/out" ]; do
+              mv "$take"/out/* "$take"/ 2>/dev/null || true
+              rmdir "$take"/out 2>/dev/null || true
+            done
+          done
+          for t in hanami momiji race liaison; do
+            echo "== $t =="; ls -la "$t" 2>/dev/null || echo "MISSING $t"
+          done
+      - name: Text overlays (9:16)
+        run: python3 "$STORE/vertical_assets.py" "$PROJ" "$OUT"
+      - name: Cut the reel (music + no-music)
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          python3 "$STORE/vertical_cut.py" "$OUT/footage" "$OUT" "$PROJ" 2>&1 | tee cut.log
+          head -3 cut.log | sed 's/^/::notice title=reel::/' || true
+      - name: fps=2 contact sheets of the final cut
+        if: always()
+        run: |
+          mkdir -p "$OUT/cut_index"
+          if [ -s "$OUT/hanami_drift_reel.mp4" ]; then
+            ffmpeg -v error -y -i "$OUT/hanami_drift_reel.mp4" -vf "fps=2,scale=180:320,tile=8x6" -q:v 5 "$OUT/cut_index/cut_%02d.jpg" || true
+          fi
+      - name: Upload the reels to the Release (never git)
+        if: always()
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          MSG: ${{ github.event.head_commit.message }}
+        run: |
+          if printf '%s' "$MSG" | grep -q '\[no-release\]'; then
+            echo "::notice title=release::[no-release] in the commit message — keeping the full-size reels as the reel-final artifact for review; not touching the Release"
+          elif [ -s "$OUT/hanami_drift_reel.mp4" ] && [ -s "$OUT/hanami_drift_reel_nomusic.mp4" ]; then
+            gh release upload hanami-drift-reel --clobber "$OUT/hanami_drift_reel.mp4" "$OUT/hanami_drift_reel_nomusic.mp4"
+            echo "::notice title=release::hanami_drift_reel.mp4 + hanami_drift_reel_nomusic.mp4 uploaded to hanami-drift-reel"
+          else
+            echo "::warning::reel(s) missing — not uploading to the release"
+          fi
+      - name: Stage the full-size reels as an artifact (only with [no-release])
+        if: always() && contains(github.event.head_commit.message, '[no-release]')
+        uses: actions/upload-artifact@v4
+        with:
+          name: reel-final
+          path: |
+            ${{ env.OUT }}/hanami_drift_reel.mp4
+            ${{ env.OUT }}/hanami_drift_reel_nomusic.mp4
+          retention-days: 14
+          if-no-files-found: ignore
+      - name: Commit the small review artefacts (reels themselves are NOT committed)
+        if: always()
+        run: |
+          set -euo pipefail
+          D="$STORE/deliverables/reel"
+          if [ -s "$OUT/hanami_drift_reel.mp4" ]; then
+            rm -rf "$D"
+            mkdir -p "$D/reel_raw_index" "$D/reel_cut_index"
+            for t in hanami momiji race liaison; do
+              for f in "$OUT/footage/$t/index/"*.jpg; do
+                [ -e "$f" ] || continue
+                cp "$f" "$D/reel_raw_index/${t}_$(basename "$f")"
+              done
+            done
+            cp "$OUT/cut_index/"*.jpg "$D/reel_cut_index/" 2>/dev/null || true
+            cp "$OUT/sheet.jpg" "$D/sheet.jpg" 2>/dev/null || true
+            cp "$OUT/reel_cues.json" "$D/reel_cues.json" 2>/dev/null || true
+            for t in hanami momiji race liaison; do cp "$OUT/footage/$t/cues.json" "$D/cues_${t}.json" 2>/dev/null || true; done
+            cp cut.log "$D/cut.log" 2>/dev/null || true
+            # the ONE small preview: 480x854, hard-capped under 5 MB
+            ffmpeg -v error -y -i "$OUT/hanami_drift_reel.mp4" -vf "scale=480:854" -c:v libx264 -preset slow \
+              -b:v 640k -maxrate 700k -bufsize 1400k -c:a aac -b:a 48k -ac 1 -movflags +faststart "$D/reel_preview.mp4"
+            if [ "$(stat -c%s "$D/reel_preview.mp4")" -gt 5242880 ]; then
+              ffmpeg -v error -y -i "$OUT/hanami_drift_reel.mp4" -vf "scale=480:854" -c:v libx264 -preset slow \
+                -b:v 430k -maxrate 500k -bufsize 1000k -c:a aac -b:a 48k -ac 1 -movflags +faststart "$D/reel_preview.mp4"
+            fi
+            if [ "$(stat -c%s "$D/reel_preview.mp4")" -ge 5242880 ]; then
+              echo "::warning::preview still >= 5 MB after re-encode; trimming audio bitrate"
+              ffmpeg -v error -y -i "$OUT/hanami_drift_reel.mp4" -vf "scale=360:640" -c:v libx264 -preset slow \
+                -b:v 380k -maxrate 450k -bufsize 900k -c:a aac -b:a 32k -ac 1 -movflags +faststart "$D/reel_preview.mp4"
+            fi
+            echo "preview: $(du -h "$D/reel_preview.mp4" | cut -f1)"
+          else
+            echo "reel missing: keeping the committed artefacts, saving logs only"
+            mkdir -p "$D"
+            cp cut.log "$D/failed_cut.log" 2>/dev/null || true
+          fi
+          for t in hanami momiji race liaison; do
+            if [ -f "$OUT/footage/$t/reel_${t}.log" ]; then
+              grep -E "CUE|REEL|TIMEOUT|ERROR|WINDOW|WARNING" "$OUT/footage/$t/reel_${t}.log" > "$D/reel_${t}.log" || true
+            fi
+          done
+          mkdir -p "$D"
+          ls -la "$D"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A "$D"
+          git diff --cached --quiet && { echo "nothing to commit"; exit 0; }
+          git commit -m "Hanami Drift: vertical reel deliverables [skip ci]"
+          for i in 1 2 3; do git pull --rebase -q && git push && break; sleep 5; done

@@ -1,0 +1,77 @@
+name: Reel — footage inventory (one-off)
+
+# Downloads candidate race + momiji run artifacts and dumps (a) a file listing with ffprobe info and
+# (b) a 1 fps contact sheet per video file, committed back to the branch for review.
+# Race runs: 47552740870 (in use), 47549743813, 47533025734, 47539894330
+# Momiji runs: 47623795315 (pass-5), 47611748026, 47599747045, 47552740870, 47533025734
+
+on:
+  push:
+    branches: [arena/**]
+    paths:
+      - .github/workflows/reel-inventory.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: reel-inventory-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools (ffmpeg)
+        run: |
+          sudo apt-get update -qq > /dev/null || true
+          sudo apt-get install -y -qq ffmpeg > /dev/null
+      - name: Download race artifacts
+        run: |
+          set -uo pipefail
+          mkdir -p inv
+          for run in 47552740870 47549743813 47533025734 47539894330; do
+            echo "== race run $run"
+            gh run download "$run" -R "$GITHUB_REPOSITORY" -n reel-race -D "inv/race_$run" && echo "OK $run" || echo "FAIL $run"
+          done
+      - name: Download momiji artifacts
+        run: |
+          set -uo pipefail
+          for run in 47623795315 47611748026 47599747045 47552740870 47533025734; do
+            echo "== momiji run $run"
+            gh run download "$run" -R "$GITHUB_REPOSITORY" -n reel-momiji -D "inv/momiji_$run" && echo "OK $run" || echo "FAIL $run"
+          done
+      - name: File listing + ffprobe info
+        run: |
+          set -uo pipefail
+          {
+            find inv -type f | sort
+            echo "====="
+            for f in $(find inv -type f \( -iname '*.mkv' -o -iname '*.mp4' -o -iname '*.avi' \) | sort); do
+              echo "== $f"
+              ffprobe -v error -show_entries format=duration,size,bit_rate -of default=noprint_wrappers=1 "$f" || true
+            done
+          } > listing.txt
+          cat listing.txt
+      - name: Contact sheets (1 fps, 320px)
+        run: |
+          set -uo pipefail
+          mkdir -p sheets
+          for f in $(find inv -type f \( -iname '*.mkv' -o -iname '*.mp4' -o -iname '*.avi' \) | sort); do
+            rel=$(echo "$f" | sed 's|inv/||; s|[/.]|_|g')
+            ffmpeg -y -v error -i "$f" -vf "fps=1,scale=320:-2,tile=10x6" -frames:v 1 -q:v 5 "sheets/${rel%.*}.jpg" || echo "sheet fail $f"
+          done
+          ls sheets | head -80
+      - name: Commit inventory
+        run: |
+          git config user.email "ci@hanami-drift.local"
+          git config user.name "reel-inventory"
+          rm -rf inv
+          git add listing.txt sheets
+          git commit -m "reel-inventory: race + momiji take contact sheets [skip ci]" || true
+          git push origin HEAD:${GITHUB_REF_NAME}

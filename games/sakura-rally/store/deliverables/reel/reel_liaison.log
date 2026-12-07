@@ -1,0 +1,16 @@
+CUE    0.000 loading_1
+CUE    0.067 menu_1
+CUE    0.567 loading_2
+CUE    1.333 intro_1
+CUE    4.767 liaison_1
+CUE    4.800 liaison_start
+CUE    4.800 ff_on
+CUE   26.333 ff_off
+CUE   26.333 liaison_park_approach
+CUE   26.333 liaison_park
+CUE   32.633 liaison_park_end
+CUE   32.633 liaison_end
+CUE   32.633 end
+REEL done: 32.6 s of footage, 13 cues
+WARNING: 22 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+ERROR: 11 resources still in use at exit (run with --verbose for details).
