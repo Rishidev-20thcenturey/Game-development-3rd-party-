@@ -1,24 +1,17 @@
 CUE    0.000 loading_1
 CUE    0.067 menu_1
-CUE    0.567 ff_on
 CUE    0.567 loading_2
 CUE    1.333 intro_1
 CUE    1.367 car_intro
-CUE    1.367 ff_off
-CUE    1.867 ff_on
 CUE    4.767 countdown_1
-CUE    5.133 racing_1
-CUE    8.100 car_tire
-CUE   15.567 ff_off
-CUE   15.567 car_orbit
-CUE   25.067 ff_on
-CUE   25.067 ff_off
-CUE   25.067 car_drone
-CUE   30.100 ff_on
-CUE   30.333 ff_off
-CUE   30.333 car_drift
-CUE   31.900 car_drift_kick
-CUE   36.167 car_drift_pass
-CUE   36.967 car_end
-CUE   36.967 end
-CAR done: 37.0 s of footage, 23 cues
+CUE    7.833 racing_1
+CUE   11.333 car_tire
+CUE   17.333 car_orbit
+CUE   26.867 car_drone
+CUE   33.267 car_drift
+CUE   38.233 car_drift_kick
+TIMEOUT waiting for progress 726 (at 679)
+CUE   39.367 car_drift_pass
+CUE   40.167 car_end
+CUE   40.167 end
+CAR done: 40.2 s of footage, 15 cues

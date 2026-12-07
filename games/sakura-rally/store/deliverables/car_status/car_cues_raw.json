@@ -8,10 +8,6 @@
     "t": 0.067
   },
   {
-    "name": "ff_on",
-    "t": 0.567
-  },
-  {
     "name": "loading_2",
     "t": 0.567
   },
@@ -24,78 +20,50 @@
     "t": 1.367
   },
   {
-    "name": "ff_off",
-    "t": 1.367
-  },
-  {
-    "name": "ff_on",
-    "t": 1.867
-  },
-  {
     "name": "countdown_1",
     "t": 4.767
   },
   {
     "name": "racing_1",
-    "t": 5.133
+    "t": 7.833
   },
   {
     "name": "car_tire",
-    "progress": 45.1,
-    "t": 8.1
-  },
-  {
-    "name": "ff_off",
-    "t": 15.567
+    "progress": 45.8,
+    "t": 11.333
   },
   {
     "name": "car_orbit",
-    "progress": 121.0,
-    "t": 15.567
-  },
-  {
-    "name": "ff_on",
-    "t": 25.067
-  },
-  {
-    "name": "ff_off",
-    "t": 25.067
+    "progress": 120.2,
+    "t": 17.333
   },
   {
     "name": "car_drone",
-    "progress": 473.0,
-    "t": 25.067
-  },
-  {
-    "name": "ff_on",
-    "t": 30.1
-  },
-  {
-    "name": "ff_off",
-    "t": 30.333
+    "progress": 485.6,
+    "t": 26.867
   },
   {
     "name": "car_drift",
-    "progress": 648.6,
-    "t": 30.333
+    "progress": 648.3,
+    "t": 33.267
   },
   {
     "name": "car_drift_kick",
-    "progress": 673.7,
-    "t": 31.9
+    "progress": 673.6,
+    "t": 38.233
   },
   {
     "name": "car_drift_pass",
-    "progress": 726.4,
-    "t": 36.167
+    "progress": 678.9,
+    "t": 39.367
   },
   {
     "name": "car_end",
-    "progress": 739.7,
-    "t": 36.967
+    "progress": 685.7,
+    "t": 40.167
   },
   {
     "name": "end",
-    "t": 36.967
+    "t": 40.167
   }
 ]
