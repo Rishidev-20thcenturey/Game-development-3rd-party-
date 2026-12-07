@@ -296,3 +296,15 @@ Addendum (2026-12-07, owner's two asks, applied as an edit-only re-cut):
   re-downloading all four takes FROM THAT RUN — edit-only re-cuts without touching film.
 * Re-cut published via push with [reel-keep 47785752310]: pass-11 subject unchanged; awaits the
   owner's final verdict, then lock. Never lock before explicit approval.
+
+Addendum (2026-12-07, owner's swap + trim + softer cuts, edit-only):
+
+* Owner: "opening the race on the very first" — the race now OPENS on the pack from the air
+  (racemid_drone) and the gantry charge in slow motion (racemid_front), then chase/alongside.
+  The 10-16 s block moved ahead of the 4.6-9.8 s block; beat grid unchanged (same lengths,
+  shuffled order). cap_race re-anchored to the drone (the new race opener), 20.2 beats.
+* Closing flyover 16.0 -> 14.25 beats: ~1 s off the end (57.8 -> ~56.8 s), as asked.
+* The four race shots now dip (fade in/out 0.15 s, in render()) — softer cuts in the race
+  block, no beat shift, no source lost.
+* Note for the owner: the take holds ~12.9 s of rival footage and it's all used; a longer
+  opening needs a fresh race take (quick) if he wants it.

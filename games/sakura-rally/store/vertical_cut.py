@@ -12,15 +12,17 @@ one CI job each), each with its Movie Maker file and cues.json:
     <footage_dir>/liaison/{liaison.mkv,cues.json} the open liaison: the service park (parking lot) aerial
 
 The edit (EDIT below, seconds land on the drive theme's 104 BPM grid, beat 0.577 s) — built
-from scratch (2026-12-07): intro flyover (logo) -> the Hanami race (six rivals racing on the road,
-calm traffic under the keepers: chase, alongside, the pack from the air, the slow-motion gantry
-charge) -> the solo drift (the hay-bale carve, end to end in slow motion) -> the Senbon-torii
-pass -> aerial #1: the Momiji time-control service park from the air (the parking lot place —
+from scratch (2026-12-07): intro flyover (logo) -> the Hanami race, OPENING ON the pack from
+the air and the gantry charge in slow motion (six rivals racing on the road, calm traffic
+under the keepers), then chase and alongside -> the solo drift (the hay-bale carve, end to
+end in slow motion) -> the Senbon-torii pass -> aerial #1: the Momiji time-control service
+park from the air (the parking lot place —
 parked rally cars, TC board, SS2 board) -> the golden-hour village -> aerial #2: the stone
 bridge -> the MOMIJI x HANAMI mix (spring: the sakura village orbit -> autumn: the golden-hour
 swoop) -> the full-air drone short (the whole Hanami valley from above) -> back into the
 opening flyover: the loop point. Every source window is used at most once — no footage repeats.
-~57.5 s (14 shots).
+The four race shots carry 0.15 s dips (fade in/out) instead of hard cuts — a softer edge on
+the race block without touching the beat grid. ~56.8 s (14 shots).
 
 Writes two deliverables to <out_dir>:
   hanami_drift_reel.mp4          the reel with the game's drive theme (music + game SFX)
@@ -52,10 +54,10 @@ TARGET_LUFS = -14.0
 # (source, cue(s), offset from the cue in beats, length in beats)
 EDIT = [
 	("hanami", "flyover", 0.5, 8.0),         # the intro: the menu car's lap, logo over it
-	("@race", "racemid_chase", 0.0, 4.0),    # the race: right behind a rival, three cars deep
-	("@race", "racemid_tracking", 0.0, 5.0), # alongside, going for the pass
-	("@race", "racemid_drone", 0.0, 6.5),    # the pack from the air
+	("@race", "racemid_drone", 0.0, 6.5),    # the race OPENS on the pack from the air — the money shot
 	("@race", "racemid_front", 0.0, 4.7),    # the gantry charge in slow motion
+	("@race", "racemid_chase", 0.0, 4.0),    # chase: right behind a rival, three cars deep
+	("@race", "racemid_tracking", 0.0, 5.0), # alongside, going for the pass
 	("hanami", "hanami_haybale_kick", 0.0, 10.0), # the solo drift: the kick, the apex, the bales — sideways in slow motion
 	("hanami", "hanami_torii", 0.0, 7.0),    # the Senbon-torii tunnel
 	("liaison", "liaison_park", 0.5, 8.0),   # aerial #1: the Momiji time-control service park — the parking lot place
@@ -64,7 +66,7 @@ EDIT = [
 	("hanami", "hanami_shrine", 2.0, 3.5),  # MOMIJI x HANAMI mix 1/2: spring — the sakura village orbit from above
 	("momiji", "momiji_intro", 1.0, 3.5),  # MOMIJI x HANAMI mix 2/2: autumn — the golden-hour swoop
 	("hanami", "mapdrone", 2.0, 8.0),      # the full-air drone short: the whole valley from above
-	("hanami", "flyover", 0.0, 16.0),        # back into the opening shot: the loop point
+	("hanami", "flyover", 0.0, 14.25),      # back into the opening shot: the loop point (~1 s trimmed)
 ]
 # Every source window sits inside the rendered (non-fast-forwarded) stretch of its take — the
 # haybale shot used to open ~1 s inside a fast-forward (a frozen frame) and the momiji gravel
@@ -86,7 +88,7 @@ SHOT_VF = {
 TEXT = [
 	("logo.png", "flyover@first", 0.0, 6.6, False, True),
 	("tagline.png", "flyover@first", 0.7, 6.6, True, True),
-	("cap_race.png", "racemid_chase", 0.0, 21.0, True, True),
+	("cap_race.png", "racemid_drone", 0.0, 20.2, True, True),
 	("cap_drift.png", "hanami_haybale_kick", 0.0, 6.5, True, True),
 	("cap_garage.png", "liaison_park", 0.0, 5.2, True, True),
 	("cap_seasons.png", "momiji_village", 0.0, 16.5, True, True),
@@ -260,6 +262,10 @@ def render(footage: dict[str, Path], shots: list[dict], audio: np.ndarray, overl
 	graph = []
 	for i, s in enumerate(shots):
 		vf_extra = SHOT_VF.get((s["take"], s["cue"]), "")
+		if re.fullmatch(r"racemid\d+_(chase|tracking|drone|front)", s["cue"]):
+			d = 0.15
+			st = max(s["frames"] / FPS - d, 0.0)
+			vf_extra = (vf_extra + "," if vf_extra else "") + f"fade=t=in:st=0:d={d},fade=t=out:st={st:.3f}:d={d}"
 		cmd += ["-ss", f"{max(s['src0'] - 0.25, 0) / FPS:.6f}", "-t", f"{(s['frames'] + 2) / FPS:.6f}",
 				"-i", str(footage[s["take"]])]
 		graph.append(f"[{i}:v]fps={FPS},trim=end_frame={s['frames']},setpts=PTS-STARTPTS,"
