@@ -17,7 +17,7 @@ GitHub Actions builds it from source on every change; the build details are in [
 
 | | |
 | --- | --- |
-| Package | `com.rishidev.sakurarally` |
+| Package | `com.rishidev.hanamidrift` |
 | Android | 7.0+ (arm64-v8a). Needs a Vulkan GPU for the Mobile renderer and falls back to OpenGL ES 3 otherwise |
 | Permissions | `VIBRATE` only (no internet) |
 | Engine | Godot 4.7.2-stable, Mobile renderer |
