@@ -9,30 +9,30 @@
  {
   "edit0_s": 4.615,
   "take": "race",
-  "cue": "racemid0_chase",
-  "length_beats": 4.04,
-  "src0_s": 5.233
- },
- {
-  "edit0_s": 6.923,
-  "take": "race",
-  "cue": "racemid0_tracking",
-  "length_beats": 4.97,
-  "src0_s": 7.6
- },
- {
-  "edit0_s": 9.808,
-  "take": "race",
   "cue": "racemid0_drone",
   "length_beats": 6.53,
   "src0_s": 14.067
  },
  {
-  "edit0_s": 13.558,
+  "edit0_s": 8.365,
   "take": "race",
   "cue": "racemid0_front",
   "length_beats": 4.68,
   "src0_s": 10.833
+ },
+ {
+  "edit0_s": 11.077,
+  "take": "race",
+  "cue": "racemid0_chase",
+  "length_beats": 4.04,
+  "src0_s": 5.233
+ },
+ {
+  "edit0_s": 13.385,
+  "take": "race",
+  "cue": "racemid0_tracking",
+  "length_beats": 4.97,
+  "src0_s": 7.6
  },
  {
   "edit0_s": 16.269,
@@ -94,7 +94,7 @@
   "edit0_s": 48.577,
   "take": "hanami",
   "cue": "flyover",
-  "length_beats": 16.0,
+  "length_beats": 14.27,
   "src0_s": 1.6
  }
 ]
