@@ -116,3 +116,50 @@ Audit: duration 52.80 s both files; Release `hanami-drift-reel` re-clobbered 202
 Check frames: games/sakura-rally/store/splice_review/pass8/
 
 Owner review pending.
+
+## Pass 9 — 6-rivals race rebuild + Momji Valley drones, 2026-12-07
+
+Owner on pass 8 (approved): "the whole 6 rivals race scene 4–11 s has to change absolutely — don't add
+more same scene, we already added the drift scene". Decision for this pass: the 20 s demo is **banned** for
+the rebuild; the scene is re-cut from race_A (run 47552740870, reel "race" take, 1080x1920 native).
+Momji Valley (24 s→): the sunset valley drone is relocated and mixed with the new drones, all AFTER the
+SPRING TO AUTUMN card — "u can add drone full shot and road drone short together with current drone short
+after the spring to autumn". Flyover loop trimmed to hold 52.80 s exactly; reel audio untouched.
+Deliverables re-clobbered pre-approval as the review vehicle (pass 8 pattern) — **not final until the
+owner signs off**.
+
+Race block (4.039 → 11.250 s), five beats, all verified on-frame:
+
+| Reel | Beat | Source |
+|---|---|---|
+| 4.04–4.54 | rival side profile, "Hana Kobayashi" | race_A src 0.80–1.30 (full-bleed) |
+| 4.54–6.14 | top-down pack chase (Takeda, Fujimura) | race_A src 2.20–3.80 (barred beat → crop y=215, blur-fill) |
+| 6.14–7.74 | wheel-to-wheel vs Ren Takeda | race_A src 4.60–6.20 (barred beat → crop y=215, blur-fill) |
+| 7.74–8.74 | garage-bay rear smoke, "桜 整備" | race_A src 6.60–7.60 (full-bleed) |
+| 8.74–11.25 | HANAMI DRIFT gantry charge | race_A src 10.20–12.71 (full-bleed) |
+
+- The barred beats carry a ~235/200 px letterbox in the source take; cropped to 1080x1490 and blur-filled
+  (same treatment as the demo scenes). Raw pass-through tripped blackdetect (≥10% black rows) — fixed in
+  the second publish; pass-through beats are now full-bleed only.
+- 24.233 → 26.267 (was the pass-8 sunset drone): race take's long sakura aerial tail (src 30.0–32.03) —
+  the "long aerial tail" the owner asked for; pairs with the spring tour right before the letterbox.
+- 26.267 → 29.423: momiji_intro + SPRING TO AUTUMN letterbox kept verbatim (owner likes it).
+- The old village aerial (29.423–32.596) is dropped; in its place, after the card, three drones mixed:
+  **DRONE FULL** = momiji_p5 (run 47623795315) src 28.55–30.85 — bridge/river sweep into the
+  mountains-wide sunset finale; **ROAD DRONE** = momiji_p5 src 19.0–21.0 — high rail-side aerial over
+  the autumn S-curve; **SUNSET VALLEY DRONE** = the pass-8 demo 16.7–18.734, relocated here.
+- Torii pass, stone-bridge aerial, flyover loop + title/loop card unchanged; flyover tail trimmed
+  10.40 → 7.24 s to hold 52.80 s exactly.
+
+Audit (out_* before publish): no black runs except the SPRING TO AUTUMN letterbox (26.37–29.47 s,
+owner-approved content); freeze starts at 5.6 s (pack chase, cars move), 24.27 s (sakura aerial, mostly
+static by design) and 29.53 s (mountains-wide hover) — no dead air, luma min 90.8 avg 136.6, n=1587
+frames @30 fps. Publish: Release `hanami-drift-reel` re-clobbered 2026-12-07T04:1xZ (pass 9, run
+47744755765). Check frames: games/sakura-rally/store/splice_review/pass9/
+
+Known flags for the owner's eye: frame at 11.0 s catches the 07 sliding wide onto the grass apron
+(gantry overshoot — kept, it's the take's real moment); freeze flags are static-aerial beats, not dead
+frames; the SPRING TO AUTUMN letterbox reads near-black to the detector (luma threshold) and is kept per
+prior approval.
+
+Owner review pending.
