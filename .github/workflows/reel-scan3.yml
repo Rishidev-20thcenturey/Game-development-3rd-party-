@@ -1,4 +1,4 @@
-name: Reel — fine scan 2 (one-off)
+name: Reel — fine scan 3 (one-off)
 
 # Final window picks for pass 9: road-drone candidates in the big momiji session (60–220 s),
 # the mountains-wide "drone full" in pass-5 take (src 27.5–31 s), race take resolution,
@@ -57,8 +57,13 @@ jobs:
           RA=$(find scan/race_A -name 'race.mkv' | head -1)
           ffmpeg -y -v error -ss 60 -t 80 -i "$MBIG" -vf "fps=2,scale=320:-2,tile=16x10" -frames:v 1 -q:v 5 scan3/momiji_60_140.jpg
           ffmpeg -y -v error -ss 140 -t 80 -i "$MBIG" -vf "fps=2,scale=320:-2,tile=16x10" -frames:v 1 -q:v 5 scan3/momiji_140_220.jpg
-          for t in 27.5 29.0 30.5; do
-            ffmpeg -y -v error -ss "$t" -i "$MP5" -frames:v 1 -q:v 4 "scan3/p5_${t}.jpg"
+          MP5f="$MP5"
+          MBIG=$(find scan/momiji_big -name 'momiji.mkv' | head -1)
+          for t in 13.0 14.5 16.0 17.5 19.0 20.5 22.0; do
+            ffmpeg -y -v error -ss "$t" -i "$MP5f" -frames:v 1 -q:v 4 "scan3/p5t_${t}.jpg"
+          done
+          for t in 26.0 30.0 34.5 39.0; do
+            ffmpeg -y -v error -ss "$t" -i "$MBIG" -frames:v 1 -q:v 4 "scan3/mbig_${t}.jpg"
           done
           for t in 0.0 0.9 2.25 4.75 6.75 10.6 11.6; do
             ffmpeg -y -v error -ss "$t" -i "$RA" -frames:v 1 -q:v 4 "scan3/raceA_${t}.jpg"
