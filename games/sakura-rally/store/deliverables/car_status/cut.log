@@ -1,8 +1,8 @@
-game SFX -21.8 LUFS -> -14.0 LUFS
-/home/runner/work/Game-development-3rd-party-/Game-development-3rd-party-/out/hanami_drift_car_status.mp4: 36.9 MB
-/home/runner/work/Game-development-3rd-party-/Game-development-3rd-party-/out/hanami_drift_car_status_nomusic.mp4: 36.8 MB
-hanami_drift_car_status.mp4: 19.90 s, 4 shots, music gain +4.0 dB, 36.9 MB / no-music 36.8 MB
-    0.00s  beat   0.0  car   car_tire        src   27.97s
-    3.47s  beat   6.0  car   car_orbit       src   34.37s
-    7.50s  beat  13.0  car   car_drone       src   43.87s
-   12.10s  beat  21.0  car   car_drift_kick  src   49.67s
+game SFX -22.0 LUFS -> -14.0 LUFS
+/home/runner/work/Game-development-3rd-party-/Game-development-3rd-party-/out/hanami_drift_car_status.mp4: 38.0 MB
+/home/runner/work/Game-development-3rd-party-/Game-development-3rd-party-/out/hanami_drift_car_status_nomusic.mp4: 38.0 MB
+hanami_drift_car_status.mp4: 19.90 s, 4 shots, music gain +4.0 dB, 38.0 MB / no-music 38.0 MB
+    0.00s  beat   0.0  car   car_tire        src    9.27s
+    3.47s  beat   6.0  car   car_orbit       src   15.87s
+    7.50s  beat  13.0  car   car_drone       src   25.37s
+   12.10s  beat  21.0  car   car_drift_kick  src   31.90s

@@ -4,27 +4,27 @@
   "take": "car",
   "cue": "car_tire",
   "length_beats": 6.01,
-  "src0_s": 27.967
+  "src0_s": 9.267
  },
  {
   "edit0_s": 3.462,
   "take": "car",
   "cue": "car_orbit",
   "length_beats": 6.99,
-  "src0_s": 34.367
+  "src0_s": 15.867
  },
  {
   "edit0_s": 7.5,
   "take": "car",
   "cue": "car_drone",
   "length_beats": 7.97,
-  "src0_s": 43.867
+  "src0_s": 25.367
  },
  {
   "edit0_s": 12.116,
   "take": "car",
   "cue": "car_drift_kick",
   "length_beats": 13.52,
-  "src0_s": 49.667
+  "src0_s": 31.9
  }
 ]
