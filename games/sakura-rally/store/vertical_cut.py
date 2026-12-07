@@ -17,8 +17,10 @@ calm traffic under the keepers: chase, alongside, the pack from the air, the slo
 charge) -> the solo drift (the hay-bale carve, end to end in slow motion) -> the Senbon-torii
 pass -> aerial #1: the Momiji time-control service park from the air (the parking lot place —
 parked rally cars, TC board, SS2 board) -> the golden-hour village -> aerial #2: the stone
-bridge -> back into the opening flyover: the loop point. Every source window is used at most
-once — no footage repeats. ~49.2 s.
+bridge -> the MOMIJI x HANAMI mix (spring: the sakura village orbit -> autumn: the golden-hour
+swoop) -> the full-air drone short (the whole Hanami valley from above) -> back into the
+opening flyover: the loop point. Every source window is used at most once — no footage repeats.
+~57.5 s (14 shots).
 
 Writes two deliverables to <out_dir>:
   hanami_drift_reel.mp4          the reel with the game's drive theme (music + game SFX)
@@ -59,6 +61,9 @@ EDIT = [
 	("liaison", "liaison_park", 0.5, 8.0),   # aerial #1: the Momiji time-control service park — the parking lot place
 	("momiji", "momiji_village", 2.0, 8.0),  # the golden-hour village, from above
 	("momiji", "momiji_bridge", 0.0, 8.0),   # aerial #2: the stone bridge, from above
+	("hanami", "hanami_shrine", 2.0, 3.5),  # MOMIJI x HANAMI mix 1/2: spring — the sakura village orbit from above
+	("momiji", "momiji_intro", 1.0, 3.5),  # MOMIJI x HANAMI mix 2/2: autumn — the golden-hour swoop
+	("hanami", "mapdrone", 2.0, 8.0),      # the full-air drone short: the whole valley from above
 	("hanami", "flyover", 0.0, 16.0),        # back into the opening shot: the loop point
 ]
 # Every source window sits inside the rendered (non-fast-forwarded) stretch of its take — the
@@ -72,6 +77,8 @@ EDIT = [
 SHOT_VF = {
 	("liaison", "liaison_park"): "zoompan=z='min(zoom+0.0011,1.14)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:fps=30:s=1080x1920",
 	("momiji", "momiji_bridge"): "zoompan=z='min(zoom+0.0012,1.15)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:fps=30:s=1080x1920",
+	("hanami", "hanami_shrine"): "zoompan=z='min(zoom+0.0012,1.16)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:fps=30:s=1080x1920",
+	("hanami", "mapdrone"): "zoompan=z='min(zoom+0.0011,1.13)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:fps=30:s=1080x1920",
 }
 
 # (overlay png, anchor shot cue [+ @first/@last, default @first], beat offset, length in beats,

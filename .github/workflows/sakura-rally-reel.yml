@@ -16,8 +16,9 @@ name: Hanami Drift — vertical reel (9:16, 1080x1920)
 # reused hanami/momiji takes with the fresh race take. [reel-hanami <run id>] does the opposite:
 # hanami re-films and the momiji/race takes are reused from that run. [race-keep <run id>] keeps
 # the proven race take from that run and RE-FILMS hanami + momiji only (use it when the director
-# changed for hanami/momiji but the race footage is already good). Bare pushes (no marker)
-# film all four takes, as before.
+# changed for hanami/momiji but the race footage is already good). [reel-keep <run id>] reuses
+# ALL FOUR takes of that run and re-cuts only (use it for edit-only changes to vertical_cut.py).
+# Bare pushes (no marker) film all four takes, as before.
 #
 # Triggered by pushes to arena/** that change the reel files (the paths below are the gate; the
 # deliverables commit never re-triggers it). Four filming jobs run in parallel; the cut job then
@@ -47,7 +48,8 @@ concurrency:
 jobs:
   hanami:
     # [reel-race <run id>] in the commit message: this take is reused from that run, so skip
-    if: github.event_name == 'workflow_dispatch' || (!contains(github.event.head_commit.message, '[reel-race') && !contains(github.event.head_commit.message, '[recut-only]'))
+    # [reel-race <run id>] / [reel-keep <run id>] in the commit message: this take is reused from that run, so skip
+    if: github.event_name == 'workflow_dispatch' || (!contains(github.event.head_commit.message, '[reel-race') && !contains(github.event.head_commit.message, '[recut-only]') && !contains(github.event.head_commit.message, '[reel-keep'))
     runs-on: ubuntu-latest
     timeout-minutes: 320
     env:
@@ -163,7 +165,7 @@ jobs:
 
   momiji:
     # [reel-race <run id>] / [reel-hanami <run id>] in the commit message: this take is reused from that run, so skip
-    if: github.event_name == 'workflow_dispatch' || (!contains(github.event.head_commit.message, '[reel-race') && !contains(github.event.head_commit.message, '[reel-hanami') && !contains(github.event.head_commit.message, '[recut-only]'))
+    if: github.event_name == 'workflow_dispatch' || (!contains(github.event.head_commit.message, '[reel-race') && !contains(github.event.head_commit.message, '[reel-hanami') && !contains(github.event.head_commit.message, '[recut-only]') && !contains(github.event.head_commit.message, '[reel-keep'))
     runs-on: ubuntu-latest
     timeout-minutes: 320
     env:
@@ -276,6 +278,8 @@ jobs:
 
   liaison:
     # films every run, even on [reel-race <id>] re-films: the liaison take is short and cheap
+    # (only [reel-keep <id>] / [recut-only] skip it — edit-only changes reuse all four takes)
+    if: github.event_name == 'workflow_dispatch' || (!contains(github.event.head_commit.message, '[reel-keep') && !contains(github.event.head_commit.message, '[recut-only]'))
     runs-on: ubuntu-latest
     timeout-minutes: 320
     env:
@@ -388,7 +392,7 @@ jobs:
 
   race:
     # [reel-hanami <run id>] / [race-keep <run id>] in the commit message: this take is reused from that run, so skip
-    if: github.event_name == 'workflow_dispatch' || (!contains(github.event.head_commit.message, '[reel-hanami') && !contains(github.event.head_commit.message, '[race-keep') && !contains(github.event.head_commit.message, '[recut-only]'))
+    if: github.event_name == 'workflow_dispatch' || (!contains(github.event.head_commit.message, '[reel-hanami') && !contains(github.event.head_commit.message, '[race-keep') && !contains(github.event.head_commit.message, '[recut-only]') && !contains(github.event.head_commit.message, '[reel-keep'))
     runs-on: ubuntu-latest
     timeout-minutes: 320
     env:
@@ -535,12 +539,15 @@ jobs:
           RACE_RUN=$(printf '%s' "$MSG" | grep -oE '\[reel-race [0-9]+\]' | head -1 | tr -dc '0-9' || true)
           HANAMI_RUN=$(printf '%s' "$MSG" | grep -oE '\[reel-hanami [0-9]+\]' | head -1 | tr -dc '0-9' || true)
           RACE_KEEP=$(printf '%s' "$MSG" | grep -oE '\[race-keep [0-9]+\]' | head -1 | tr -dc '0-9' || true)
+          REEL_KEEP=$(printf '%s' "$MSG" | grep -oE '\[reel-keep [0-9]+\]' | head -1 | tr -dc '0-9' || true)
           echo "race_run=$RACE_RUN" >> "$GITHUB_OUTPUT"
           echo "hanami_run=$HANAMI_RUN" >> "$GITHUB_OUTPUT"
           echo "race_keep=$RACE_KEEP" >> "$GITHUB_OUTPUT"
+          echo "reel_keep=$REEL_KEEP" >> "$GITHUB_OUTPUT"
           if [ -n "$RACE_RUN" ]; then echo "::notice title=reel-race::reusing the hanami/momiji takes of run $RACE_RUN"; fi
           if [ -n "$HANAMI_RUN" ]; then echo "::notice title=reel-hanami::reusing the momiji/race takes of run $HANAMI_RUN"; fi
           if [ -n "$RACE_KEEP" ]; then echo "::notice title=race-keep::reusing the race take of run $RACE_KEEP (hanami + momiji film fresh)"; fi
+          if [ -n "$REEL_KEEP" ]; then echo "::notice title=reel-keep::reusing ALL FOUR takes of run $REEL_KEEP (edit-only re-cut, nothing films)"; fi
       - name: Download hanami from the source run (race-only re-film)
         if: steps.src.outputs.race_run != ''
         uses: actions/download-artifact@v4
@@ -605,8 +612,40 @@ jobs:
           path: ${{ env.OUT }}/footage/reel-race
           run-id: ${{ steps.src.outputs.race_keep }}
           github-token: ${{ github.token }}
+      - name: Download all four takes from the source run (edit-only re-cut)
+        if: steps.src.outputs.reel_keep != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: reel-hanami
+          path: ${{ env.OUT }}/footage/reel-hanami
+          run-id: ${{ steps.src.outputs.reel_keep }}
+          github-token: ${{ github.token }}
+      - name: Download momiji from the source run (edit-only re-cut)
+        if: steps.src.outputs.reel_keep != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: reel-momiji
+          path: ${{ env.OUT }}/footage/reel-momiji
+          run-id: ${{ steps.src.outputs.reel_keep }}
+          github-token: ${{ github.token }}
+      - name: Download race from the source run (edit-only re-cut)
+        if: steps.src.outputs.reel_keep != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: reel-race
+          path: ${{ env.OUT }}/footage/reel-race
+          run-id: ${{ steps.src.outputs.reel_keep }}
+          github-token: ${{ github.token }}
+      - name: Download liaison from the source run (edit-only re-cut)
+        if: steps.src.outputs.reel_keep != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: reel-liaison
+          path: ${{ env.OUT }}/footage/reel-liaison
+          run-id: ${{ steps.src.outputs.reel_keep }}
+          github-token: ${{ github.token }}
       - name: Download the four takes (full run)
-        if: steps.src.outputs.race_run == '' && steps.src.outputs.hanami_run == '' && steps.src.outputs.race_keep == ''
+        if: steps.src.outputs.race_run == '' && steps.src.outputs.hanami_run == '' && steps.src.outputs.race_keep == '' && steps.src.outputs.reel_keep == ''
         uses: actions/download-artifact@v4
         with:
           pattern: reel-*

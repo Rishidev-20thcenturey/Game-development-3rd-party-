@@ -280,3 +280,19 @@ Addendum (2026-12-07, after owner's raw-race "stuck" report):
   `[reel-race 47785752310]` re-uses the hanami/momiji takes, re-films race (with the fix) and
   liaison (always fresh, ~2 min), and cuts. Do NOT mark the reel final before the owner signs
   off; the Release stays pass-10-fix / unreviewed until then.
+
+Addendum (2026-12-07, owner's two asks, applied as an edit-only re-cut):
+
+* Owner: "add mix drone short of MOMIJI x HANAMI + a full air drone short so we can cover the
+  space of time" (after he loved the pass-11 cut). Both are BUILT FROM FOOTAGE ALREADY IN THE
+  47785752310 TAKES — nothing re-films:
+  - The MOMIJI x HANAMI mix (beats 69.2-76.2): hanami_shrine (spring: the sakura village
+    orbit from above, src +2.0 beats, 3.5 beats) -> momiji_intro (autumn: the golden-hour
+    swoop, src +1.0 beat, 3.5 beats). Back-to-back spring/autumn aerials on the beat grid.
+  - The full-air drone short (beats 76.2-84.2): hanami mapdrone (whole valley from above,
+    src +2.0 beats, 8 beats, Ken Burns). Was filmed pass-11, unused until now.
+  - Closing flyover moved 69.2 -> 84.2; total 100.2 beats = 57.8 s (14 shots).
+* New workflow marker [reel-keep <run id>]: all four filming jobs skip and the cut re-runs
+  re-downloading all four takes FROM THAT RUN — edit-only re-cuts without touching film.
+* Re-cut published via push with [reel-keep 47785752310]: pass-11 subject unchanged; awaits the
+  owner's final verdict, then lock. Never lock before explicit approval.
