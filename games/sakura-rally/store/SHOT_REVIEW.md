@@ -154,8 +154,8 @@ Race block (4.039 → 11.250 s), five beats, all verified on-frame:
 Audit (out_* before publish): no black runs except the SPRING TO AUTUMN letterbox (26.37–29.47 s,
 owner-approved content); freeze starts at 5.6 s (pack chase, cars move), 24.27 s (sakura aerial, mostly
 static by design) and 29.53 s (mountains-wide hover) — no dead air, luma min 90.8 avg 136.6, n=1587
-frames @30 fps. Publish: Release `hanami-drift-reel` re-clobbered 2026-12-07T04:1xZ (pass 9, run
-47744755765). Check frames: games/sakura-rally/store/splice_review/pass9/
+frames @30 fps. Publish: Release `hanami-drift-reel` re-clobbered 2026-12-07T03:55Z (pass 9, run
+47744755765; assets 152,921,647 B / 153,670,878 B). Check frames: games/sakura-rally/store/splice_review/pass9/
 
 Known flags for the owner's eye: frame at 11.0 s catches the 07 sliding wide onto the grass apron
 (gantry overshoot — kept, it's the take's real moment); freeze flags are static-aerial beats, not dead
