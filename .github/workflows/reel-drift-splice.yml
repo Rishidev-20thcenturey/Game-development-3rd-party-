@@ -108,9 +108,9 @@ jobs:
                 [0:v]trim=start=26.267:end=29.423,setpts=PTS-STARTPTS,setsar=1,fps=30[s9];
                 [3:v]trim=start=25.3:end=27.6,setpts=PTS-STARTPTS,setsar=1,fps=30[s10];
                 [3:v]trim=start=19.0:end=21.0,setpts=PTS-STARTPTS,setsar=1,fps=30[s11];
-                [0:v]trim=start=32.596:end=37.789,setpts=PTS-STARTPTS,setsar=1,fps=30[s13];
-                [0:v]trim=start=37.789:end=42.404,setpts=PTS-STARTPTS,setsar=1,fps=30[s14];
-                [0:v]trim=start=42.404:end=49.639,setpts=PTS-STARTPTS,setsar=1,fps=30[s15];
+                [0:v]trim=start=35.757:end=40.950,setpts=PTS-STARTPTS,setsar=1,fps=30[s13];
+                [0:v]trim=start=40.950:end=45.565,setpts=PTS-STARTPTS,setsar=1,fps=30[s14];
+                [0:v]trim=start=45.565:end=52.800,setpts=PTS-STARTPTS,setsar=1,fps=30[s15];
                 [s0][s1][s2][s3][s4][s16][s5][s6][s7][s12][s9][s10][s11][s_canopy][s13][s14][s15]concat=n=17:v=1:a=0[outv]
               " \
               -map "[outv]" -map 0:a -c:a copy \
