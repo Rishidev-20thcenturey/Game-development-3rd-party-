@@ -1,15 +1,18 @@
 name: Reel — drift demo splice (one-off)
 
-# Pass 8, two surgical swaps on the published 9:16 reel (duration preserved, reel audio untouched):
-#  A) drift beat 15.866 → 18.462 s (was: pass-7 splice of demo 10.6–13.2 s, a weak nose-in slide;
-#     owner: "still same little drift") — now demo 12.7 → 15.296 s: DEEP SIDEWAYS slide with the
-#     smoke plume, "走 DRIFT" card fades out in the first second.
-#  B) the gantry-donut aerial 24.233 → 26.267 s (mapdrone tail → SPRING TO AUTUMN letterbox slot;
-#     car circles in the start plaza — owner: "24-27sc had unwanted scene also get rid of it") —
-#     now demo 16.7 → 18.734 s: the sunset golden-hour valley drone with the car on the S-curve,
-#     a spring→autumn bridge before the SPRING TO AUTUMN card.
-# 16:9 demo fitted to 1080×1920 with a blurred, dimmed fill (strip at y=300). Demo audio discarded.
-# Publishes both deliverables to the hanami-drift-reel Release (clobber).
+# Pass 9 — the "final" rebuild. Surgical concat on the published reel (duration preserved at 52.80 s, reel audio untouched).
+#  1) RACE SCENE rebuilt absolutely (4.039 → 11.250 s) from race_A (run 47552740870, native 1080x1920):
+#       rival side-profile "Hana Kobayashi" (src 0.70-2.10) → top-down pack chase (src 2.20-3.80, barred → crop+blur-fill)
+#       → wheel-to-wheel vs Ren Takeda (src 4.60-6.20, barred → crop+blur-fill) → HANAMI DRIFT gantry charge (src 10.20-12.811).
+#     Owner: 20 s demo rejected for this scene; 6 rivals, full scene, 4-11 s, must change absolutely.
+#  2) The 24.233-26.267 slot (pre-SPRING-TO-AUTUMN, was the pass-8 sunset drone): the race take's long aerial tail (src 30.0-32.034).
+#  3) AFTER the SPRING TO AUTUMN card (momiji_intro beat kept), the village aerial is replaced by three mixed drones:
+#       DRONE FULL (momiji_p5 run 47623795315, src 28.55-30.85: bridge/river sweep → mountains-wide sunset finale)
+#       ROAD DRONE (momiji_p5, src 19.0-21.0: high rail-side aerial over autumn)
+#       CURRENT SUNSET VALLEY DRONE (demo 16.7-18.734, relocated from 24.233, same crop+blur-fill treatment)
+#     Old village aerial (reel 29.423-32.596) is dropped. Torii / bridge / flyover loop stay; flyover tail trimmed to keep 52.80 s.
+# Full-reel audit (blackdetect / freezedetect / signalstats) runs on the encoded files pre-publish.
+# Pass-8 approved: drift 15.866-18.462 (demo 12.7-15.296), gantry-slot sunset drone relocated here per pass-9 order.
 
 on:
   push:
@@ -38,7 +41,7 @@ jobs:
           sudo apt-get update -qq > /dev/null || true
           sudo apt-get install -y -qq ffmpeg > /dev/null
           ffmpeg -version | head -1
-      - name: Download the 20 s demo and the published reels
+      - name: Download demo, reels, and the race/momiji takes
         run: |
           set -uo pipefail
           fetch_release_asset() { # <release tag> <asset name> <output>
@@ -54,19 +57,24 @@ jobs:
             echo "fetch $name -> $out rc=$ok bytes=$(stat -c%s "$out" 2>/dev/null || echo 0)"
             [ "$ok" = "1" ]
           }
+          mkdir -p take_race take_momiji
+          gh run download 47552740870 -R "$GITHUB_REPOSITORY" -n reel-race -D take_race
+          gh run download 47623795315 -R "$GITHUB_REPOSITORY" -n reel-momiji -D take_momiji
+          RACE=$(find take_race -name 'race.mkv' | head -1)
+          MOMIJI=$(find take_momiji -name 'momiji.mkv' | head -1)
+          cp "$RACE" race_A.mkv
+          cp "$MOMIJI" momiji_p5.mkv
           {
             fetch_release_asset hanami-drift-media hanami_drift_store_20s.mp4 demo_store.mp4
             fetch_release_asset hanami-drift-reel hanami_drift_reel.mp4 hanami_drift_reel.mp4
             fetch_release_asset hanami-drift-reel hanami_drift_reel_nomusic.mp4 hanami_drift_reel_nomusic.mp4
             ls -la
-            test "$(stat -c%s demo_store.mp4)" -gt 40000000
-            test "$(stat -c%s hanami_drift_reel.mp4)" -gt 100000000
-            test "$(stat -c%s hanami_drift_reel_nomusic.mp4)" -gt 100000000
-            ffprobe -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate -of default=noprint_wrappers=1 demo_store.mp4
+            test -s demo_store.mp4 && test -s hanami_drift_reel.mp4 && test -s hanami_drift_reel_nomusic.mp4 && test -s race_A.mkv && test -s momiji_p5.mkv
+            ffprobe -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate -of default=noprint_wrappers=1 race_A.mkv
+            ffprobe -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate -of default=noprint_wrappers=1 momiji_p5.mkv
           } > diag.txt 2>&1
           cat diag.txt
-          test -s demo_store.mp4 && test -s hanami_drift_reel.mp4 && test -s hanami_drift_reel_nomusic.mp4
-      - name: Splice both scenes into the reel
+      - name: Rebuild (pass 9)
         run: |
           set -uo pipefail
           ok=1
@@ -76,20 +84,35 @@ jobs:
             if ! ffmpeg -y -v info \
               -i "$REEL" \
               -i demo_store.mp4 \
+              -i race_A.mkv \
+              -i momiji_p5.mkv \
               -filter_complex "
-                [1:v]split=4[bgA][fgA][bgB][fgB];
-                [bgA]trim=start=12.7:end=15.296,setpts=PTS-STARTPTS,fps=30,scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=25,eq=brightness=-0.18[bgA];
-                [fgA]trim=start=12.7:end=15.296,setpts=PTS-STARTPTS,scale=1080:-2,fps=30[fgA];
-                [bgA][fgA]overlay=0:300[splicedA];
-                [splicedA]setsar=1,fps=30[sA];
-                [bgB]trim=start=16.7:end=18.734,setpts=PTS-STARTPTS,fps=30,scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=25,eq=brightness=-0.18[bgB];
-                [fgB]trim=start=16.7:end=18.734,setpts=PTS-STARTPTS,scale=1080:-2,fps=30[fgB];
-                [bgB][fgB]overlay=0:300[splicedB];
-                [splicedB]setsar=1,fps=30[sB];
-                [0:v]trim=start=0:end=15.866,setpts=PTS-STARTPTS,setsar=1,fps=30[v0];
-                [0:v]trim=start=18.462:end=24.233,setpts=PTS-STARTPTS,setsar=1,fps=30[v2];
-                [0:v]trim=start=26.267,setpts=PTS-STARTPTS,setsar=1,fps=30[v3];
-                [v0][sA][v2][sB][v3]concat=n=5:v=1:a=0[outv]
+                [1:v]trim=start=16.7:end=18.734,setpts=PTS-STARTPTS,fps=30,scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=25,eq=brightness=-0.18[sv_bg];
+                [1:v]trim=start=16.7:end=18.734,setpts=PTS-STARTPTS,scale=1080:-2,fps=30[sv_fg];
+                [sv_bg][sv_fg]overlay=0:300[sv];
+                [sv]setsar=1[s12];
+                [2:v]trim=start=2.2:end=3.8,setpts=PTS-STARTPTS,fps=30,crop=1080:1490:0:215,scale=1080:1920:force_original_aspect_ratio=increase,boxblur=25,eq=brightness=-0.18[rc_bg];
+                [2:v]trim=start=2.2:end=3.8,setpts=PTS-STARTPTS,fps=30,crop=1080:1490:0:215[rc_fg];
+                [rc_bg][rc_fg]overlay=0:215[rc];
+                [rc]setsar=1[s2];
+                [2:v]trim=start=4.6:end=6.2,setpts=PTS-STARTPTS,fps=30,crop=1080:1490:0:215,scale=1080:1920:force_original_aspect_ratio=increase,boxblur=25,eq=brightness=-0.18[rf_bg];
+                [2:v]trim=start=4.6:end=6.2,setpts=PTS-STARTPTS,fps=30,crop=1080:1490:0:215[rf_fg];
+                [rf_bg][rf_fg]overlay=0:215[rf];
+                [rf]setsar=1[s3];
+                [0:v]trim=start=0:end=4.039,setpts=PTS-STARTPTS,setsar=1,fps=30[s0];
+                [2:v]trim=start=0.7:end=2.1,setpts=PTS-STARTPTS,setsar=1,fps=30[s1];
+                [2:v]trim=start=10.2:end=12.811,setpts=PTS-STARTPTS,setsar=1,fps=30[s4];
+                [0:v]trim=start=11.250:end=15.866,setpts=PTS-STARTPTS,setsar=1,fps=30[s5];
+                [0:v]trim=start=15.866:end=18.462,setpts=PTS-STARTPTS,setsar=1,fps=30[s6];
+                [0:v]trim=start=18.462:end=24.233,setpts=PTS-STARTPTS,setsar=1,fps=30[s7];
+                [2:v]trim=start=30.0:end=32.034,setpts=PTS-STARTPTS,setsar=1,fps=30[s8];
+                [0:v]trim=start=26.267:end=29.423,setpts=PTS-STARTPTS,setsar=1,fps=30[s9];
+                [3:v]trim=start=28.55:end=30.85,setpts=PTS-STARTPTS,setsar=1,fps=30[s10];
+                [3:v]trim=start=19.0:end=21.0,setpts=PTS-STARTPTS,setsar=1,fps=30[s11];
+                [0:v]trim=start=32.596:end=37.789,setpts=PTS-STARTPTS,setsar=1,fps=30[s13];
+                [0:v]trim=start=37.789:end=42.404,setpts=PTS-STARTPTS,setsar=1,fps=30[s14];
+                [0:v]trim=start=42.404:end=49.639,setpts=PTS-STARTPTS,setsar=1,fps=30[s15];
+                [s0][s1][s2][s3][s4][s5][s6][s7][s8][s9][s10][s11][s12][s13][s14][s15]concat=n=16:v=1:a=0[outv]
               " \
               -map "[outv]" -map 0:a -c:a copy \
               -c:v libx264 -crf 16 -preset slow -pix_fmt yuv420p -movflags +faststart \
@@ -100,21 +123,32 @@ jobs:
             ffprobe -v error -show_entries format=duration,size,bit_rate -of default=noprint_wrappers=1 "out_$REEL" 2>&1 | tee -a splice.log || ok=0
           done
           exit $([ "$ok" = "1" ] && echo 0 || echo 1)
+      - name: Audit (black / freeze / luma)
+        run: |
+          set -uo pipefail
+          : > splice_audit.txt
+          for REEL in out_hanami_drift_reel.mp4 out_hanami_drift_reel_nomusic.mp4; do
+            echo "== $REEL" | tee -a splice_audit.txt
+            ffmpeg -v info -i "$REEL" -vf "blackdetect=d=0.15:pic_th=0.10" -an -f null - 2>&1 | grep -E "black_start" | tee -a splice_audit.txt || echo "no black runs" | tee -a splice_audit.txt
+            ffmpeg -v info -i "$REEL" -vf "freezedetect=n=-55dB:d=0.6" -an -f null - 2>&1 | grep -E "freeze_start" | tee -a splice_audit.txt || echo "no frozen runs" | tee -a splice_audit.txt
+            ffmpeg -v info -i "$REEL" -vf "signalstats,metadata=print:file=-:key=lavfi.signalstats.YAVG" -f null - 2>&1 | grep -oE "YAVG=[0-9.]+" | awk -F= '{s+=$2; n++; if(n==1||$2<min)min=$2; if(n==1||$2>max)max=$2} END {print "luma avg="s/n" min="min" max="max" (n="n")"}' | tee -a splice_audit.txt
+          done
+          cat splice_audit.txt
       - name: Extract splice check frames
         run: |
           set -euo pipefail
           rm -rf splice_check && mkdir -p splice_check
-          for t in 15.6 16.3 17.0 17.7 18.3 23.9 24.5 25.0 25.5 26.0; do
+          for t in 4.3 5.0 6.3 7.5 9.5 11.0 24.6 27.2 30.0 32.4 34.4 36.5 41.5 46.5 50.5; do
             ffmpeg -y -v error -ss "$t" -i out_hanami_drift_reel.mp4 -frames:v 1 -q:v 4 "splice_check/frame_${t}.jpg"
           done
           ls -la splice_check
-      - name: Commit splice check frames
+      - name: Commit check frames + audit
         run: |
           git config user.email "ci@hanami-drift.local"
           git config user.name "reel-splice-frames"
           rm -f splice.log diag.txt
-          git add -A splice_check
-          git commit -m "reel-splice: pass-8 check frames [skip ci]" || true
+          git add -A splice_check splice_audit.txt
+          git commit -m "reel-splice: pass-9 check frames + audit [skip ci]" || true
           git push origin HEAD:${GITHUB_REF_NAME}
       - name: Publish to the Release (clobber)
         run: |
