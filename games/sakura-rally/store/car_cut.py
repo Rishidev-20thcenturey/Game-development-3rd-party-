@@ -43,8 +43,8 @@ TARGET_LUFS = -14.0
 # (source, cue, offset from the cue in beats, length in beats)
 EDIT = [
 	("car", "car_tire", 2.0, 6.0),          # the tire: low and close, already rolling
-	("car", "car_orbit", 0.5, 7.0),         # the whole car, turning around it
-	("car", "car_drone", 0.5, 8.0),         # high behind, the road ahead
+	("car", "car_orbit", 1.2, 7.0),         # the whole car, turning around it
+	("car", "car_drone", 1.0, 8.0),         # high behind, the road ahead
 	("car", "car_drift_kick", 0.0, 13.5),   # the carve at the bales, in slow motion
 ]
 

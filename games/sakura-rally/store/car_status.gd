@@ -98,16 +98,14 @@ func _finish() -> void:
 # ---------------------------------------------------------------- the take
 
 func _car() -> void:
-	# --- Hanami time trial: the car is launched, then handed to the showoff autopilot
-	_ff(true)
+	# --- Hanami time trial: the car is launched, then handed to the showoff autopilot.
+	# No fast-forward anywhere: movie frames == process frames, so cues seek exactly.
 	_mark()
 	game.request_start("hanami", game.MODE_TIME_TRIAL)
 	await _until_state(&"INTRO", 60.0)
 	game.set(&"ai_drove", true)
 	_cue("car_intro")
-	_ff(false)
 	await _seconds(0.5)
-	_ff(true)
 	await _until_state(&"COUNTDOWN", 60.0)
 	var car := await _launch()
 	# --- shot 1, the tire: reach speed first, then slow-mo while the wheel fills the frame
@@ -118,16 +116,12 @@ func _car() -> void:
 	await _seconds(6.0)
 	_slowmo(1.0, 0.5)
 	# --- shot 2, the full 360° orbit (prog ~130..330)
-	_ff(true)
 	await _until_progress(car, 120.0, "approach_orbit")
-	_ff(false)
 	_orbit_cam(car, ORBIT_DUR)
 	_cue("car_orbit", car)
 	await _seconds(ORBIT_DUR + 0.5)
 	# --- shot 3, the upstream drone cut, high behind the car (prog ~400..520)
-	_ff(true)
 	await _until_progress(car, 400.0, "approach_drone")
-	_ff(false)
 	var track: Track = main.map.track
 	main.cine.cut_to(car, track, "drone", 1.0, NAN)
 	main.cine.fov = DRONE_FOV
@@ -135,13 +129,11 @@ func _car() -> void:
 	_cue("car_drone", car)
 	await _seconds(5.0)
 	# --- shot 4, the hay-bale hairpin: sideways, in slow motion (prog ~648..730)
-	_ff(true)
 	await _until_progress(car, HAY_PROGRESS, "approach_hay")
 	_slowmo(SLOWMO, 0.4)
-	_ff(false)
 	main.cine.make_current()
 	_swerve(car, HANAMI_SWERVE)
-	main.cine.cut_to(car, track, "roadside", 1.0, track.start_s + 680.8)
+	main.cine.cut_to(car, track, "roadside", -1.0, track.start_s + 680.8)
 	main.cine.fov = ROADSIDE_FOV
 	main.ui.set_ui_visible(false)
 	_cue("car_drift", car)
