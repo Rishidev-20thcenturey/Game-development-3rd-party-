@@ -91,11 +91,11 @@ jobs:
                 [1:v]trim=start=16.7:end=18.734,setpts=PTS-STARTPTS,scale=1080:-2,fps=30[sv_fg];
                 [sv_bg][sv_fg]overlay=0:300[sv];
                 [sv]setsar=1[s12];
-                [2:v]trim=start=2.2:end=3.8,setpts=PTS-STARTPTS,fps=30,crop=1080:1490:0:215,scale=1080:1920:force_original_aspect_ratio=increase,boxblur=25,eq=brightness=-0.18[rc_bg];
+                [2:v]trim=start=2.2:end=3.8,setpts=PTS-STARTPTS,fps=30,crop=1080:1490:0:215,scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=25,eq=brightness=-0.18[rc_bg];
                 [2:v]trim=start=2.2:end=3.8,setpts=PTS-STARTPTS,fps=30,crop=1080:1490:0:215[rc_fg];
                 [rc_bg][rc_fg]overlay=0:215[rc];
                 [rc]setsar=1[s2];
-                [2:v]trim=start=4.6:end=6.2,setpts=PTS-STARTPTS,fps=30,crop=1080:1490:0:215,scale=1080:1920:force_original_aspect_ratio=increase,boxblur=25,eq=brightness=-0.18[rf_bg];
+                [2:v]trim=start=4.6:end=6.2,setpts=PTS-STARTPTS,fps=30,crop=1080:1490:0:215,scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=25,eq=brightness=-0.18[rf_bg];
                 [2:v]trim=start=4.6:end=6.2,setpts=PTS-STARTPTS,fps=30,crop=1080:1490:0:215[rf_fg];
                 [rf_bg][rf_fg]overlay=0:215[rf];
                 [rf]setsar=1[s3];
