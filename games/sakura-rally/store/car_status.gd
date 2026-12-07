@@ -25,13 +25,13 @@ const FF_SCALE := 8.0
 const SLOWMO := 0.3
 const WAIT_WALL_MIN := 20.0
 ## landscape lens: wide enough to own the road, tight enough to keep the car big
-const TIRE_FOV := 46.0
+const TIRE_FOV := 48.0
 const ORBIT_FOV := 56.0
 const DRONE_FOV := 52.0
 const ROADSIDE_FOV := 58.0
-const ORBIT_RADIUS := 6.5
-const ORBIT_HEIGHT := 1.7
-const ORBIT_DUR := 10.0
+const ORBIT_RADIUS := 6.0
+const ORBIT_HEIGHT := 1.55
+const ORBIT_DUR := 9.0
 
 const HANAMI_SWERVE := [691.0, 24.0, 3.0, 11.0]
 const KICK_AT := -0.6
@@ -102,39 +102,38 @@ func _car() -> void:
 	_ff(true)
 	_mark()
 	game.request_start("hanami", game.MODE_TIME_TRIAL)
-	_ff(true)
 	await _until_state(&"INTRO", 60.0)
 	game.set(&"ai_drove", true)
 	_cue("car_intro")
 	_ff(false)
-	await _seconds(1.0) # keep the intro whoosh brief
+	await _seconds(0.5)
 	_ff(true)
 	await _until_state(&"COUNTDOWN", 60.0)
 	var car := await _launch()
-	# --- shot 1, the tire: pick up the car already rolling at speed
-	_ff(true)
-	await _until_progress(car, 55.0, "approach_tire")
-	_ff(false)
-	_tire_cam(car, 9.0)
+	# --- shot 1, the tire: slow-mo so the car barely covers track while we stare at the wheel
+	_slowmo(0.35, 0.4)
+	await _until_progress(car, 25.0, "approach_tire")
+	_tire_cam(car)
 	_cue("car_tire", car)
-	await _seconds(9.0)
-	# --- shot 2, the full 360° orbit (prog ~140..380)
+	await _seconds(6.0)
+	_slowmo(1.0, 0.5)
+	# --- shot 2, the full 360° orbit (prog ~130..330)
 	_ff(true)
-	await _until_progress(car, 130.0, "approach_orbit")
+	await _until_progress(car, 120.0, "approach_orbit")
 	_ff(false)
 	_orbit_cam(car, ORBIT_DUR)
 	_cue("car_orbit", car)
-	await _until(func() -> bool: return _now() - _cue_t("car_orbit") >= ORBIT_DUR, ORBIT_DUR + 5.0)
-	# --- shot 3, the upstream drone cut, high behind the car (prog ~380..520)
+	await _seconds(ORBIT_DUR + 0.5)
+	# --- shot 3, the upstream drone cut, high behind the car (prog ~400..520)
 	_ff(true)
-	await _until_progress(car, 380.0, "approach_drone")
+	await _until_progress(car, 400.0, "approach_drone")
 	_ff(false)
 	var track: Track = main.map.track
 	main.cine.cut_to(car, track, "drone", 1.0, NAN)
 	main.cine.fov = DRONE_FOV
 	main.ui.set_ui_visible(false)
 	_cue("car_drone", car)
-	await _seconds(7.0)
+	await _seconds(5.0)
 	# --- shot 4, the hay-bale hairpin: sideways, in slow motion (prog ~648..730)
 	_ff(true)
 	await _until_progress(car, HAY_PROGRESS, "approach_hay")
@@ -149,36 +148,33 @@ func _car() -> void:
 	await _until_progress(car, 726.0, "car_drift_pass")
 	_cue("car_drift_pass", car)
 	_slowmo(1.0, 0.6)
-	await _seconds(0.5)
+	await _seconds(0.8)
 	_cue("car_end", car)
 
 
 # ---------------------------------------------------------------- custom cameras
 
-## Low, close, on the rear wheels: behind and to the right of the car, belly-height.
-func _tire_cam(car: Car, dur: float) -> void:
+## Low, close, on the rear wheels: behind-right of the car, bumper height. Rigidly attached to
+## the car (re-parented, world pose set once) so it can never drift or look at a degenerate point.
+func _tire_cam(car: Car) -> void:
 	var cam := Camera3D.new()
 	cam.name = "TireCam"
 	cam.fov = TIRE_FOV
 	cam.near = 0.08
 	cam.far = 400.0
-	main.add_child(cam)
+	var vd := car.linear_velocity
+	if vd.length_squared() < 1.0:
+		vd = -car.global_transform.basis.z
+	vd = vd.normalized()
+	var right := vd.cross(Vector3.UP).normalized()
+	var cp := car.global_position
+	var cam_world := cp - vd * 2.0 + right * 1.78 + Vector3(0.0, 0.42, 0.0)
+	var tgt_world := cp - vd * 1.30 + right * 0.82 + Vector3(0.0, 0.22, 0.0)
+	car.add_child(cam)
+	cam.global_position = cam_world
+	cam.look_at(tgt_world, Vector3.UP)
 	cam.make_current()
 	main.ui.set_ui_visible(false)
-	var cam_t := 0.0
-	var last_fwd := Vector3(0.0, 0.0, -1.0)
-	while cam_t < dur and is_instance_valid(car):
-		var d: float = root.get_process_delta_time() / maxf(Engine.time_scale, 0.001)
-		cam_t += d
-		var fwd := car.linear_velocity
-		if fwd.length_squared() > 9.0:
-			last_fwd = fwd.normalized()
-		var f := last_fwd
-		var right := f.cross(Vector3.UP).normalized()
-		var cp := car.global_position
-		cam.global_position = cp - f * 1.15 + right * 1.32 + Vector3(0.0, 0.46, 0.0)
-		cam.look_at(cp - f * 1.60 + right * 0.80 + Vector3(0.0, 0.26, 0.0), Vector3.UP)
-		await process_frame
 
 
 ## One full turn around the car, nose-to-tail, at walking height — the "360" shot.
