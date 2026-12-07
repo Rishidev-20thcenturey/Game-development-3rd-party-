@@ -1,0 +1,16 @@
+== scan/momiji_big/out/momiji.mkv
+width=1080
+height=1920
+r_frame_rate=30/1
+== scan/momiji_p5/momiji.mkv
+width=1080
+height=1920
+r_frame_rate=30/1
+== scan/race_A/race.mkv
+width=1080
+height=1920
+r_frame_rate=30/1
+== scan/race_B/race.mkv
+width=1080
+height=1920
+r_frame_rate=30/1
