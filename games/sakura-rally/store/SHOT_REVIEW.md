@@ -222,3 +222,37 @@ AUTUMN card); luma avg 133.0, min 90.8, max 167.1 (n=1585). Audio untouched. Dur
 **Owner-UNREVIEWED; NOT final. Lock requires owner sign-off.** The tail repetition is inherited from
 pass-8/9 (owner-approved content) — owner to rule: keep clone tail as-is, or commission a source-rebuilt
 tail (no repeats) for pass 11.
+
+---
+
+## Pass 11 — from scratch (2026-12-07, owner order after pass-10 frame-by-frame audit)
+
+Owner (2026-12-07): pass 10 "well cutted but same scene ... i didn't like that so let's make it
+from scratch all again", "all ai improved", "6bots race scene ... perfect they don't fight each
+other outside track instead of raceing on road", "the alone drift scene should be look like drift
+scene this time", two aerial drone shots with "the parking lot place" one of them, length 30-60 s
+(my call).
+
+Build (run 47785752310, a95f7d1; four filming jobs, all passed IMPORT):
+
+* Calm rivals in reel mode: `race_bot_plus.gd` delegates to an inline copy of upstream's calm
+  decision path (lift 1.5 s, brake 1.0 s, FOLLOW_M + 0.35 s, no attack/tow/defend) when
+  `TrackKeeper.reel_mode` is set (reel only). Normal races untouched. Hero car at 0.80
+  (mid-pack), keepers on every AI car, soft zone 0.45, edge margin 1.2, SOFT_FORCE 9.
+* Solo drift that reads as a drift: swerve bump widened (24 m half), offset 11 m, handbrake kick
+  earlier (x > -0.6), held to x > 0.3, kicks below 30 m/s. New cue `hanami_haybale_kick` fires
+  when the handbrake engages; the cut opens the drift shot ON the sideways moment.
+* Liaison take added: `liaison` (L1 "On to Momiji Valley" / 紅葉谷, Natsu's summer leg) —
+  fast-forward to the Momiji time control, then a slow aerial orbit over the service park at
+  s ~1600-1665 (the parking lot from the owner's screenshots: three parked rally cars, the TC
+  board, the SS2 "紅葉谷 stage start 230 m" board, tents, flags). 9:16 framed wide (RADIUS 29 m,
+  height 17 m).
+* From-scratch edit (~49 s, 85.2 beats @104 BPM): intro flyover -> race (chase / alongside /
+  pack from the air / slow-motion gantry charge) -> the hay-bale drift -> Senbon-torii ->
+  aerial #1 liaison service park (cap_garage "PIT STOP / MOMIJI VALLEY SERVICE PARK") ->
+  golden-hour village -> aerial #2 stone bridge -> loop into the flyover. Every source window
+  used at most once (flyover bookends are the loop point). Ken-burns zoom on both aerials.
+* Race clips are capped to their rendered segments (chase 2.4 s, tracking 3.2 s, front 2.8 s,
+  drone 4.0 s) so no clip bleeds across a camera cut or into unrendered footage.
+
+Owner review pending — NOT final, lock requires sign-off.
