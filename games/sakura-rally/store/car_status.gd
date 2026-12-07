@@ -110,9 +110,9 @@ func _car() -> void:
 	_ff(true)
 	await _until_state(&"COUNTDOWN", 60.0)
 	var car := await _launch()
-	# --- shot 1, the tire: slow-mo so the car barely covers track while we stare at the wheel
+	# --- shot 1, the tire: reach speed first, then slow-mo while the wheel fills the frame
+	await _until_progress(car, 45.0, "approach_tire")
 	_slowmo(0.35, 0.4)
-	await _until_progress(car, 25.0, "approach_tire")
 	_tire_cam(car)
 	_cue("car_tire", car)
 	await _seconds(6.0)
