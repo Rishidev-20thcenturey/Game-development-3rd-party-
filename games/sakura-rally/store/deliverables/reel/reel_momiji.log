@@ -12,13 +12,13 @@ CUE   14.933 ff_on
 CUE   15.333 ff_off
 CUE   15.333 momiji_torii
 CUE   21.333 ff_on
-CUE   22.167 ff_off
-CUE   22.167 momiji_bridge
-CUE   28.667 ff_on
-CUE   29.800 ff_off
-CUE   29.800 momiji_gravel
-CUE   30.800 momiji_end
-CUE   30.800 ff_on
-CUE   30.800 ff_off
-CUE   30.800 end
+CUE   22.033 ff_off
+CUE   22.033 momiji_bridge
+CUE   28.533 ff_on
+CUE   29.767 ff_off
+CUE   29.767 momiji_gravel
+CUE   30.767 momiji_end
+CUE   30.767 ff_on
+CUE   30.767 ff_off
+CUE   30.767 end
 REEL done: 30.8 s of footage, 23 cues

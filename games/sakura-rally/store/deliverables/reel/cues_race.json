@@ -13,82 +13,82 @@
   },
   {
     "name": "intro_1",
-    "t": 1.267
+    "t": 1.233
   },
   {
     "name": "race_intro",
-    "t": 1.3
+    "t": 1.267
   },
   {
     "name": "ff_on",
-    "t": 3.267
+    "t": 3.233
   },
   {
     "name": "countdown_1",
-    "t": 4.7
+    "t": 4.667
   },
   {
     "name": "racing_1",
-    "t": 5.067
+    "t": 5.033
   },
   {
     "name": "race_wheel",
-    "progress": 2910.0,
-    "t": 5.1
+    "progress": 2915.6,
+    "t": 5.067
   },
   {
     "name": "ff_off",
-    "t": 5.267
+    "t": 5.233
   },
   {
     "name": "racemid0_flip",
-    "progress": 2910.5,
-    "t": 5.267
+    "progress": 2913.7,
+    "t": 5.233
   },
   {
     "name": "racemid0_chase",
-    "progress": 2910.5,
-    "t": 5.267
+    "progress": 2913.7,
+    "t": 5.233
   },
   {
     "name": "racemid0_tracking",
-    "progress": 2912.0,
-    "t": 6.833
+    "progress": 2926.9,
+    "t": 7.6
   },
   {
     "name": "racemid0_front",
-    "progress": 2944.4,
-    "t": 9.233
+    "progress": 2931.1,
+    "t": 10.833
   },
   {
     "name": "racemid0_drone",
-    "progress": 25.0,
-    "t": 12.467
+    "progress": 2938.0,
+    "t": 14.067
   },
   {
     "name": "racemid0_end",
-    "progress": 87.7,
-    "t": 15.267
+    "progress": 88.2,
+    "t": 18.1
   },
   {
     "name": "ff_on",
-    "t": 15.267
+    "t": 18.1
   },
   {
     "name": "finished_1",
-    "t": 247.133
+    "t": 116.433
   },
   {
     "name": "ff_off",
-    "t": 247.133
+    "t": 116.433
   },
   {
     "name": "race_end",
-    "progress": 1.5,
-    "t": 247.133
+    "progress": 3.9,
+    "t": 116.433
   },
   {
     "name": "end",
-    "t": 247.133
+    "t": 116.433
   }
 ]

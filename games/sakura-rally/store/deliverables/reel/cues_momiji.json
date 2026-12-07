@@ -50,7 +50,7 @@
   },
   {
     "name": "momiji_torii",
-    "progress": 300.5,
+    "progress": 301.6,
     "t": 15.333
   },
   {
@@ -59,41 +59,41 @@
   },
   {
     "name": "ff_off",
-    "t": 22.167
+    "t": 22.033
   },
   {
     "name": "momiji_bridge",
-    "progress": 694.6,
-    "t": 22.167
+    "progress": 697.4,
+    "t": 22.033
   },
   {
     "name": "ff_on",
-    "t": 28.667
+    "t": 28.533
   },
   {
     "name": "ff_off",
-    "t": 29.8
+    "t": 29.767
   },
   {
     "name": "momiji_gravel",
-    "progress": 1011.8,
-    "t": 29.8
+    "progress": 1010.5,
+    "t": 29.767
   },
   {
     "name": "momiji_end",
-    "progress": 1036.4,
-    "t": 30.8
+    "progress": 1029.1,
+    "t": 30.767
   },
   {
     "name": "ff_on",
-    "t": 30.8
+    "t": 30.767
   },
   {
     "name": "ff_off",
-    "t": 30.8
+    "t": 30.767
   },
   {
     "name": "end",
-    "t": 30.8
+    "t": 30.767
   }
 ]

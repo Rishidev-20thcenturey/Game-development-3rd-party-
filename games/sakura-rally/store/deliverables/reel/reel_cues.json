@@ -3,91 +3,77 @@
   "edit0_s": 0.0,
   "take": "hanami",
   "cue": "flyover",
-  "length_beats": 6.99,
-  "src0_s": 1.6
+  "length_beats": 7.97,
+  "src0_s": 1.9
  },
  {
-  "edit0_s": 4.039,
+  "edit0_s": 4.615,
   "take": "race",
   "cue": "racemid0_chase",
-  "length_beats": 4.51,
-  "src0_s": 5.433
+  "length_beats": 4.04,
+  "src0_s": 5.233
  },
  {
-  "edit0_s": 6.635,
+  "edit0_s": 6.923,
   "take": "race",
   "cue": "racemid0_tracking",
-  "length_beats": 4.51,
-  "src0_s": 6.933
+  "length_beats": 4.97,
+  "src0_s": 7.6
  },
  {
-  "edit0_s": 9.231,
+  "edit0_s": 9.808,
+  "take": "race",
+  "cue": "racemid0_drone",
+  "length_beats": 6.53,
+  "src0_s": 14.067
+ },
+ {
+  "edit0_s": 13.558,
   "take": "race",
   "cue": "racemid0_front",
-  "length_beats": 3.52,
-  "src0_s": 9.4
+  "length_beats": 4.68,
+  "src0_s": 10.833
  },
  {
-  "edit0_s": 11.25,
+  "edit0_s": 16.269,
   "take": "hanami",
-  "cue": "flyover",
-  "length_beats": 7.97,
-  "src0_s": 3.9
- },
- {
-  "edit0_s": 15.866,
-  "take": "hanami",
-  "cue": "hanami_haybale",
-  "length_beats": 4.51,
-  "src0_s": 50.833
- },
- {
-  "edit0_s": 18.462,
-  "take": "hanami",
-  "cue": "mapdrone",
+  "cue": "hanami_haybale_kick",
   "length_beats": 10.0,
-  "src0_s": 15.933
+  "src0_s": 50.6
  },
  {
-  "edit0_s": 24.231,
+  "edit0_s": 22.039,
   "take": "hanami",
-  "cue": "hanami_shrine",
-  "length_beats": 3.52,
-  "src0_s": 34.967
+  "cue": "hanami_torii",
+  "length_beats": 6.99,
+  "src0_s": 41.967
  },
  {
-  "edit0_s": 26.25,
-  "take": "momiji",
-  "cue": "momiji_intro",
-  "length_beats": 5.49,
-  "src0_s": 1.533
+  "edit0_s": 26.077,
+  "take": "liaison",
+  "cue": "liaison_park",
+  "length_beats": 8.03,
+  "src0_s": 26.633
  },
  {
-  "edit0_s": 29.423,
+  "edit0_s": 30.693,
   "take": "momiji",
   "cue": "momiji_village",
-  "length_beats": 5.49,
-  "src0_s": 11.367
+  "length_beats": 7.97,
+  "src0_s": 10.067
  },
  {
-  "edit0_s": 32.596,
-  "take": "momiji",
-  "cue": "momiji_torii",
-  "length_beats": 9.01,
-  "src0_s": 15.333
- },
- {
-  "edit0_s": 37.789,
+  "edit0_s": 35.308,
   "take": "momiji",
   "cue": "momiji_bridge",
-  "length_beats": 7.97,
-  "src0_s": 22.167
+  "length_beats": 8.03,
+  "src0_s": 22.033
  },
  {
-  "edit0_s": 42.404,
+  "edit0_s": 39.923,
   "take": "hanami",
   "cue": "flyover",
-  "length_beats": 18.03,
+  "length_beats": 16.0,
   "src0_s": 1.6
  }
 ]

@@ -1,0 +1,56 @@
+[
+  {
+    "name": "loading_1",
+    "t": 0.0
+  },
+  {
+    "name": "menu_1",
+    "t": 0.067
+  },
+  {
+    "name": "loading_2",
+    "t": 0.567
+  },
+  {
+    "name": "intro_1",
+    "t": 1.333
+  },
+  {
+    "name": "liaison_1",
+    "t": 4.767
+  },
+  {
+    "name": "liaison_start",
+    "t": 4.8
+  },
+  {
+    "name": "ff_on",
+    "t": 4.8
+  },
+  {
+    "name": "ff_off",
+    "t": 26.333
+  },
+  {
+    "name": "liaison_park_approach",
+    "progress": 1501.7,
+    "t": 26.333
+  },
+  {
+    "name": "liaison_park",
+    "t": 26.333
+  },
+  {
+    "name": "liaison_park_end",
+    "t": 32.633
+  },
+  {
+    "name": "liaison_end",
+    "progress": 1665.6,
+    "t": 32.633
+  },
+  {
+    "name": "end",
+    "t": 32.633
+  }
+]

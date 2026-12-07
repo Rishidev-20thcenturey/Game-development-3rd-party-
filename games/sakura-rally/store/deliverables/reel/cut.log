@@ -1,19 +1,17 @@
 no clean race window: window 0 carries a flip cue (launch wheelie) and is used anyway
 using race window 0 for the race section
-game SFX -24.3 LUFS -> -14.0 LUFS
-/home/runner/work/Game-development-3rd-party-/Game-development-3rd-party-/out/hanami_drift_reel.mp4: 133.9 MB
-/home/runner/work/Game-development-3rd-party-/Game-development-3rd-party-/out/hanami_drift_reel_nomusic.mp4: 133.6 MB
-hanami_drift_reel.mp4: 52.80 s, 13 shots, music gain +4.6 dB, 133.9 MB / no-music 133.6 MB
-    0.00s  beat   0.0  hanami flyover                src    1.60s
-    4.03s  beat   7.0  race   racemid0_chase         src    5.43s
-    6.63s  beat  11.5  race   racemid0_tracking      src    6.93s
-    9.23s  beat  16.0  race   racemid0_front         src    9.40s
-   11.27s  beat  19.5  hanami flyover                src    3.90s
-   15.87s  beat  27.5  hanami hanami_haybale         src   50.83s
-   18.47s  beat  32.0  hanami mapdrone               src   15.93s
-   24.23s  beat  42.0  hanami hanami_shrine          src   34.97s
-   26.27s  beat  45.5  momiji momiji_intro           src    1.53s
-   29.43s  beat  51.0  momiji momiji_village         src   11.37s
-   32.60s  beat  56.5  momiji momiji_torii           src   15.33s
-   37.80s  beat  65.5  momiji momiji_bridge          src   22.17s
-   42.40s  beat  73.5  hanami flyover                src    1.60s
+game SFX -23.5 LUFS -> -14.0 LUFS
+/home/runner/work/Game-development-3rd-party-/Game-development-3rd-party-/out/hanami_drift_reel.mp4: 125.5 MB
+/home/runner/work/Game-development-3rd-party-/Game-development-3rd-party-/out/hanami_drift_reel_nomusic.mp4: 125.6 MB
+hanami_drift_reel.mp4: 49.17 s, 11 shots, music gain +4.4 dB, 125.5 MB / no-music 125.6 MB
+    0.00s  beat   0.0  hanami flyover                src    1.90s
+    4.60s  beat   8.0  race   racemid0_chase         src    5.23s
+    6.93s  beat  12.0  race   racemid0_tracking      src    7.60s
+    9.80s  beat  17.0  race   racemid0_drone         src   14.07s
+   13.57s  beat  23.5  race   racemid0_front         src   10.83s
+   16.27s  beat  28.2  hanami hanami_haybale_kick    src   50.60s
+   22.03s  beat  38.2  hanami hanami_torii           src   41.97s
+   26.07s  beat  45.2  liaison liaison_park           src   26.63s
+   30.70s  beat  53.2  momiji momiji_village         src   10.07s
+   35.30s  beat  61.2  momiji momiji_bridge          src   22.03s
+   39.93s  beat  69.2  hanami flyover                src    1.60s
