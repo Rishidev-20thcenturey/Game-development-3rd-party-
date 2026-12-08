@@ -10,9 +10,9 @@ run by .github/workflows/sakura-rally-car-status.yml), with its Movie Maker file
     <footage_dir>/car/{car.mkv,cues.json}
 
 The edit (EDIT below, beats on the drive theme's 104 BPM grid, beat 0.577 s) — the car and
-nothing else, for a feed cut: the tire close-up already rolling at speed -> the full 360° orbit
--> the upstream drone cut high behind -> the hay-bale hairpin, sideways, in slow motion. No
-frames of the world without the car, no text, no overlays.
+nothing else, for a feed cut: the menu flyover (the valley's money shot) -> the tire close-up in slow motion
+-> the Senbon-torii gates rush-by -> the full 360° orbit -> the hay-bale hairpin, sideways,
+in slow motion. No text, no overlays.
 
 Writes two deliverables to <out_dir>:
   hanami_drift_car_status.mp4          the status with the game's drive theme (music + game SFX)
@@ -42,10 +42,11 @@ TARGET_LUFS = -14.0
 
 # (source, cue, offset from the cue in beats, length in beats)
 EDIT = [
-	("car", "car_tire", 2.0, 6.0),          # the tire: low and close, already rolling
+	("car", "car_flyover", 1.0, 14.0),      # the menu swoop: the village, the mountains, the valley
+	("car", "car_tire", 2.0, 5.0),          # the tire: low and close, already rolling in slow motion
+	("car", "car_torii", 1.0, 6.0),         # through the thousand vermilion gates
 	("car", "car_orbit", 1.2, 7.0),         # the whole car, turning around it
-	("car", "car_drone", 1.0, 8.0),         # high behind, the road ahead
-	("car", "car_drift", 0.8, 13.5),       # the bales rush-by at slow motion, side -1 roadside
+	("car", "car_drift", 0.8, 16.0),        # the bales rush-by at slow motion, side -1 roadside
 ]
 
 
@@ -217,7 +218,7 @@ def main() -> None:
 	# a frame of every shot, tiled (the cut's own contact sheet)
 	mids = "+".join(f"eq(n\\,{s['edit0'] + s['frames'] // 2})" for s in shots)
 	run(["ffmpeg", "-v", "error", "-y", "-i", str(out / "hanami_drift_car_status.mp4"), "-vf",
-		f"select={mids},scale=480:270,tile=2x2", "-frames:v", "1", "-fps_mode", "passthrough",
+		f"select={mids},scale=384:216,tile=5x1", "-frames:v", "1", "-fps_mode", "passthrough",
 		str(out / "sheet.jpg")])
 
 	combined = []

@@ -9,8 +9,9 @@
 ##        slow-mo for the hay-bale carve), three custom cameras and one CineCamera shot:
 ##          car_tire     a low, close side camera hugging the rear wheels (starts underway)
 ##          car_orbit    a 360° orbit around the car at 1.7 m, ten seconds
-##          car_drone    the upstream "drone" CineCamera cut (high behind, follows the car)
-##          car_drift    the hay-bale hairpin, sideways, in slow motion (speed-matched Swerve)
+##          car_torii    the Senbon-torii gates, through the vermilion arches
+##          car_flyover  the menu swoop over the village (the scenery opener)
+##          car_drift    the hay-bale hairpin rush-by, in slow motion (roadside, side -1)
 ##
 ## Cues (footage seconds) go to <footage>/cues.json; the cut reads them. Landscape frame, so the
 ## car always owns the width of the frame. Every AI car drives under a track keeper; our car
@@ -84,6 +85,10 @@ func _run() -> void:
 	if absf(measured - fps) > 0.5:
 		print("CAR footage runs at %.0f fps (setting said %.0f)" % [measured, fps])
 		fps = measured
+	# --- shot 0, the flyover: the menu swoop over the village and the gantry (the scenery opener)
+	await _seconds(1.0)
+	_cue("car_flyover")
+	await _seconds(9.0)
 	await _car()
 	_finish()
 
@@ -115,19 +120,19 @@ func _car() -> void:
 	_cue("car_tire", car)
 	await _seconds(6.0)
 	_slowmo(1.0, 0.5)
-	# --- shot 2, the full 360° orbit (prog ~130..330)
-	await _until_progress(car, 120.0, "approach_orbit")
+	var track: Track = main.map.track
+	# --- shot 2, the Senbon-torii gates: the car through the thousand vermilion arches (prog ~200..300)
+	await _until_progress(car, 150.0, "approach_torii")
+	main.cine.cut_to(car, track, "roadside", 1.0, track.start_s + 235.0)
+	main.cine.fov = ROADSIDE_FOV
+	main.ui.set_ui_visible(false)
+	_cue("car_torii", car)
+	await _seconds(5.0)
+	# --- shot 3, the full 360° orbit (prog ~320..600)
+	await _until_progress(car, 320.0, "approach_orbit")
 	_orbit_cam(car, ORBIT_DUR)
 	_cue("car_orbit", car)
 	await _seconds(ORBIT_DUR + 0.5)
-	# --- shot 3, the upstream drone cut, high behind the car (prog ~400..520)
-	await _until_progress(car, 400.0, "approach_drone")
-	var track: Track = main.map.track
-	main.cine.cut_to(car, track, "drone", 1.0, NAN)
-	main.cine.fov = DRONE_FOV
-	main.ui.set_ui_visible(false)
-	_cue("car_drone", car)
-	await _seconds(5.0)
 	# --- shot 4, the hay-bale hairpin: sideways, in slow motion (prog ~648..730)
 	await _until_progress(car, HAY_PROGRESS, "approach_hay")
 	_slowmo(SLOWMO, 0.4)
