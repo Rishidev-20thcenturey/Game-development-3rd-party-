@@ -2,29 +2,36 @@
  {
   "edit0_s": 0.0,
   "take": "car",
-  "cue": "car_tire",
-  "length_beats": 6.01,
-  "src0_s": 12.5
+  "cue": "car_flyover",
+  "length_beats": 13.98,
+  "src0_s": 2.167
  },
  {
-  "edit0_s": 3.462,
+  "edit0_s": 8.077,
+  "take": "car",
+  "cue": "car_tire",
+  "length_beats": 5.03,
+  "src0_s": 23.5
+ },
+ {
+  "edit0_s": 10.962,
+  "take": "car",
+  "cue": "car_torii",
+  "length_beats": 6.01,
+  "src0_s": 29.833
+ },
+ {
+  "edit0_s": 14.423,
   "take": "car",
   "cue": "car_orbit",
   "length_beats": 6.99,
-  "src0_s": 18.033
+  "src0_s": 34.967
  },
  {
-  "edit0_s": 7.5,
-  "take": "car",
-  "cue": "car_drone",
-  "length_beats": 7.97,
-  "src0_s": 27.433
- },
- {
-  "edit0_s": 12.116,
+  "edit0_s": 18.462,
   "take": "car",
   "cue": "car_drift",
-  "length_beats": 13.52,
-  "src0_s": 33.733
+  "length_beats": 16.0,
+  "src0_s": 44.733
  }
 ]
