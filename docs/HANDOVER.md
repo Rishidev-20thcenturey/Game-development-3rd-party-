@@ -9,6 +9,15 @@ Read this first. It is the quick index; the details live in the linked files.
   footage (11–16 s) was deleted at the owner's verdict; race = pack drone (4.60 s) → slow-mo
   gantry charge (8.37 s) → haybale drift (11.07 s). Owner locked it ("That's it complete",
   "Good work"). Do not re-add or re-film that block.
+- **Car status (16:9) FINAL + published** — `hanami-drift-car-status` Release (round 6, commits
+  `41c28ca` / `1609906`). 27.70 s (48 beats @ 103.999 BPM, 1920×1080), 5 shots: `car_flyover`
+  (0.00–8.07 s, village & shrine sweep) → `car_tire` (8.07–10.97 s, slow-mo rear wheel) →
+  `car_torii` (10.97–14.43 s, valley curve & sakura grove aerial) → `car_orbit` (14.43–18.47 s,
+  360° orbit) → `car_drift` (18.47–27.70 s, slow-mo hay-bale hairpin pass). Both
+  `hanami_drift_car_status.mp4` (71.4 MB, drive theme +4.1 dB + SFX −14 LUFS) and
+  `hanami_drift_car_status_nomusic.mp4` (71.6 MB, SFX only) are uploaded to the Release; preview
+  + contact sheets at `games/sakura-rally/store/deliverables/car_status/`. Locked by owner
+  ("The is unexpectedly very amazing i can't want more than this").
 - **Game v1.0.0** — `hanami-drift-v1.0.0` Release, package `com.rishidev.hanamidrift`, Godot
   4.7.2-stable, arm64-v8a, Android 7.0+, VIBRATE only (no internet). Installed and working on the
   owner's phone. Build env: `games/sakura-rally/build.env` (upstream `SummerEngine/sakura-rally`
