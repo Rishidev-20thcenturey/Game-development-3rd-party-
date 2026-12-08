@@ -23,8 +23,8 @@
  {
   "edit0_s": 12.116,
   "take": "car",
-  "cue": "car_drift_kick",
+  "cue": "car_drift",
   "length_beats": 13.52,
-  "src0_s": 38.233
+  "src0_s": 33.733
  }
 ]

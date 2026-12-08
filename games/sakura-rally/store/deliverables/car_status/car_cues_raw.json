@@ -48,22 +48,17 @@
     "t": 33.267
   },
   {
-    "name": "car_drift_kick",
-    "progress": 673.6,
-    "t": 38.233
-  },
-  {
     "name": "car_drift_pass",
-    "progress": 678.9,
-    "t": 39.367
+    "progress": 708.2,
+    "t": 45.1
   },
   {
     "name": "car_end",
-    "progress": 685.7,
-    "t": 40.167
+    "progress": 718.0,
+    "t": 45.9
   },
   {
     "name": "end",
-    "t": 40.167
+    "t": 45.9
   }
 ]

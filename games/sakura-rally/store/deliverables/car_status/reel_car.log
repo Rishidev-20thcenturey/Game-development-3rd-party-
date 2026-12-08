@@ -9,9 +9,8 @@ CUE   11.333 car_tire
 CUE   17.333 car_orbit
 CUE   26.867 car_drone
 CUE   33.267 car_drift
-CUE   38.233 car_drift_kick
-TIMEOUT waiting for progress 726 (at 679)
-CUE   39.367 car_drift_pass
-CUE   40.167 car_end
-CUE   40.167 end
-CAR done: 40.2 s of footage, 15 cues
+TIMEOUT waiting for progress 726 (at 708)
+CUE   45.100 car_drift_pass
+CUE   45.900 car_end
+CUE   45.900 end
+CAR done: 45.9 s of footage, 14 cues
