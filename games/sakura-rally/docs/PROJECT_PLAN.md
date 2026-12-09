@@ -1,14 +1,14 @@
 # Hanami Drift — project plan (saved 2026-12-07 from the owner's brief)
-# Read this FIRST, before touching anything in this repo.
+# Current overview: see ../../../docs/HANDOVER.md; this is the Hanami-specific plan.
 
 === PROJECT ===
 - Game: HANAMI DRIFT (花見), package com.rishidev.hanamidrift, version 1.0.0 (code 1).
   "Sakura Rally" is the old demo name; the car is still called "Sakura".
-- 3rd-party port workflow: upstream SummerEngine/sakura-rally @4c2da60c (MIT code/assets, fonts OFL; keep the © Summer Engine notice).
+- 3rd-party port workflow: upstream SummerEngine/sakura-rally @4c2da60c (MIT upstream, fonts OFL; keep the © Summer Engine notice; music commercial rights remain to be verified separately).
   - CI fetches upstream fresh, then games/sakura-rally/prepare.py patches in our mobile layer (touch controls, perf, race mode with 6 rivals) + rename/GLBs (HANAMI DRIFT signs).
-  - Then Godot 4.7.2 exports via .github/workflows/sakura-rally-android.yml and publishes a GitHub Release (tag hanami-drift-v*).
+  - Godot 4.7.2 exports via .github/workflows/sakura-rally-android.yml. Its old public-release behavior must be changed before running paid builds.
   - prepare.py is not re-runnable; it always needs a fresh upstream copy.
-- The current APK is the hanami-drift-v1.0.0 release (installed and works on the owner's phone).
+- Hanami Drift is live at https://reyzora.itch.io/hanami-drift for $4.99, with four platform builds uploaded directly behind purchase. The temporary GitHub release was deleted; the owner previously tested the Android APK on their phone.
 - Rules: don't change race tuning or performance; no FPS meter in releases; free tools only; ask before cancelling runs; videos go to Releases, never into git.
 
 === PHASE 1: LAUNCH ON GOOGLE PLAY (NEXT) ===
@@ -19,7 +19,7 @@
    - Use Play App Signing.
    - Check Play's current target API level requirement for new apps and make sure the export meets it.
    - Bump versionCode on every upload.
-   - Keep the APK build too, for GitHub/sideload.
+   - Keep test builds separate and do not publish paid APKs on public GitHub releases.
 2. Play Console setup (owner does the clicking, agent guides and prepares the files):
    - developer account + identity verification
    - payments profile: PAN, W-8BEN (15% withholding), opt in to the 15% service fee
@@ -30,13 +30,13 @@
    - TODO: 512x512 icon PNG + 1024x500 feature graphic
    - TODO: privacy policy URL (simple page, e.g. GitHub Pages, stating no data collected — verify that's true)
    - TODO: Data safety form answers, content rating questionnaire, target audience 13+ (not kids)
-4. Pricing plan: paid $2.99 (India ₹129–199), launch sale $1.99.
+4. Previous Play pricing proposal: $2.99, launch sale $1.99; pending owner confirmation. Itch.io price is $4.99.
    - IMPORTANT: a free app can never be changed to paid later. Confirm with the owner before publishing.
    - Check how closed-test testers install a paid app.
 5. After launch: post the 50 s reel (locked FINAL) on Instagram/YouTube.
 
 === PHASE 2: WINTER UPDATE (ONLY AFTER LAUNCH, WHEN THE OWNER SAYS GO) ===
-- Timeline: launch around late December → winter update around mid-January.
+- Timeline is not fixed; wait for launch and the owner’s explicit GO.
 - Medium tier:
   - snow version of a map (spring → autumn → winter)
   - rain with wet roads

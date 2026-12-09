@@ -1,0 +1,99 @@
+name: Twelve Fate Android test
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/twelve-fate-test.yml'
+      - 'games/twelve-fate/**'
+
+permissions:
+  contents: read
+
+jobs:
+  android-test:
+    runs-on: windows-2022
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Fetch the exact upstream source
+        shell: pwsh
+        run: |
+          git clone https://github.com/windy341524-glitch/twelve-fate-cocos.git "$env:RUNNER_TEMP/twelve-fate"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git -C "$env:RUNNER_TEMP/twelve-fate" checkout --detach f97bb71aa326e52d347151bb1c683c623e9b18ad
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Install Cocos Creator 3.8.8
+        shell: pwsh
+        run: |
+          $zip = "$env:RUNNER_TEMP/cocos.zip"
+          Invoke-WebRequest -Uri 'https://download.cocos.com/CocosCreator/v3.8.8/CocosCreator-v3.8.8-win-121518.zip' -OutFile $zip
+          Expand-Archive -Path $zip -DestinationPath "$env:RUNNER_TEMP/cocos" -Force
+          $editor = Get-ChildItem "$env:RUNNER_TEMP/cocos" -Filter CocosCreator.exe -Recurse | Select-Object -First 1
+          if (!$editor) { throw 'CocosCreator.exe not found in official archive' }
+          "COCOS_EDITOR=$($editor.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
+      - name: Install Android dependencies
+        shell: pwsh
+        run: |
+          $sdkmanager = Get-ChildItem "$env:ANDROID_HOME/cmdline-tools" -Filter sdkmanager.bat -Recurse | Select-Object -First 1
+          if (!$sdkmanager) { throw 'Android sdkmanager not found' }
+          & $sdkmanager.FullName 'platforms;android-33' 'build-tools;33.0.2' 'ndk;23.1.7779620' 'cmake;3.22.1'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "NDK_ROOT=$env:ANDROID_HOME/ndk/23.1.7779620" | Out-File -FilePath $env:GITHUB_ENV -Append
+      - name: Build Android project
+        shell: pwsh
+        run: |
+          $project = "$env:RUNNER_TEMP/twelve-fate"
+          $config = @{
+            name = 'Twelve Fate Test'
+            platform = 'android'
+            outputName = 'android-test'
+            debug = $true
+            packages = @{ android = @{
+              packageName = 'com.reyzora.twelvefatetest'
+              apiLevel = 33
+              appABIs = @('arm64-v8a')
+              useDebugKeystore = $true
+              appBundle = $false
+              orientation = @{ portrait = $true; landscapeLeft = $false; landscapeRight = $false; upsideDown = $false }
+              sdkPath = $env:ANDROID_HOME
+              ndkPath = $env:NDK_ROOT
+              javaHome = $env:JAVA_HOME
+            } }
+          }
+          $config | ConvertTo-Json -Depth 10 | Set-Content -Encoding UTF8 "$env:RUNNER_TEMP/build-config.json"
+          $args = "platform=android;configPath=$env:RUNNER_TEMP/build-config.json;logDest=$env:RUNNER_TEMP/cocos-build.log"
+          $proc = Start-Process -FilePath $env:COCOS_EDITOR -ArgumentList @('--project', "`"$project`"", '--build', "`"$args`"") -Wait -PassThru
+          if (Test-Path "$env:RUNNER_TEMP/cocos-build.log") { Get-Content "$env:RUNNER_TEMP/cocos-build.log" -Tail 150 }
+          if ($proc.ExitCode -ne 36 -and $proc.ExitCode -ne 0) { throw "Cocos build failed: $($proc.ExitCode)" }
+          $gradle = Get-ChildItem "$project/build" -Filter gradlew.bat -Recurse | Select-Object -First 1
+          if (!$gradle) { throw 'Cocos did not generate an Android Gradle project' }
+          Push-Location $gradle.DirectoryName
+          & $gradle.FullName assembleDebug --no-daemon
+          $code = $LASTEXITCODE
+          Pop-Location
+          if ($code -ne 0) { exit $code }
+          $apk = Get-ChildItem "$project/build" -Filter '*debug*.apk' -Recurse | Select-Object -First 1
+          if (!$apk) { throw 'Debug APK not found' }
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP/test-output" | Out-Null
+          Copy-Item $apk.FullName "$env:RUNNER_TEMP/test-output/TwelveFate-test.apk"
+          Get-FileHash "$env:RUNNER_TEMP/test-output/TwelveFate-test.apk" -Algorithm SHA256 | Format-List | Out-File "$env:RUNNER_TEMP/test-output/SHA256.txt"
+      - name: Upload test APK (not a public release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: twelve-fate-test-android
+          path: ${{ runner.temp }}/test-output/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: twelve-fate-build-log
+          path: ${{ runner.temp }}/cocos-build.log
+          if-no-files-found: ignore
+          retention-days: 7

@@ -1,12 +1,13 @@
-# STUDIO PLAYBOOK — publishing many MIT-licensed games on Play
+# STUDIO PLAYBOOK — adapting and publishing licensed games
 
 Saved 2026-12-07 from the owner's brief, for every future session. Scope: we publish
-multiple open-source games, not just one or two.
+multiple appropriately licensed games, not just one or two, for itch.io and potentially Google Play.
+Prioritize meaningful customization and commercial redistribution rights, not sheer volume.
 
 **Studio hub (where Hanami Drift and the other ported games live, and future games
 land): https://github.com/Rishidev-20thcenturey/awesome-opus-5.5-games**
-**Second candidate game: Turbo Kart Rally (MIT, already built) — decided after Hanami
-Drift is live.**
+**Hanami Drift is live on itch.io at $4.99.** Twelve Fate is being evaluated for a
+mobile test only; Turbo Kart Rally remains another future candidate.
 
 ## LICENCE CHECK (per game)
 
@@ -20,7 +21,9 @@ Drift is live.**
   "Based on Sakura Rally © 2026 Summer Engine, MIT Licence" plus the licence text.
 - Never use the original name or logo; rename and rebrand.
 - "Public on GitHub" ≠ free to use: no LICENSE file = all rights reserved.
-- Apache 2.0: fine, needs a NOTICE file. MIT: keep copyright + licence text.
+- Apache 2.0: include the licence, mark modified files, and preserve applicable
+  attribution and upstream NOTICE contents if supplied. MIT: retain copyright and
+  licence text. Check all separate asset and dependency terms before commercial use.
 - Nice extra: email or tag the original developer when a game goes on Play —
   goodwill and it tells them their credits screen exists.
 
@@ -35,8 +38,19 @@ Drift is live.**
 - Check the game isn't already on Play (by the author or someone else).
 - Launch roughly 1 game every 1–2 months, quality over quantity.
 - One developer account only. Never make extra accounts to dodge rules.
-- Later, with several games: an organisation account (needs a registered business +
-  a D-U-N-S number) skips the 12-tester rule and looks more professional.
+- Account and testing requirements can change; check the applicable Play Console
+  guidance for the specific account and app rather than assuming an exemption.
+
+## ITCH.IO AND PAID BUILDS
+
+- Hanami Drift: https://reyzora.itch.io/hanami-drift, $4.99, four platforms
+  directly uploaded behind purchase. Its temporary public GitHub binary release
+  was deleted. Do not use public release links as External files for paid builds.
+- Test builds and paid builds are distinct. Use access-controlled artifacts for
+  paid builds and share a test only in a way the owner approves. Do not assert an
+  Actions artifact is publicly downloadable without verifying its access policy.
+- User manages the page by phone. Preserve upstream attribution, accurate AI and
+  asset disclosures, and the agreed price. Do not publish without owner approval.
 
 ## PIPELINE
 
@@ -86,9 +100,10 @@ For every game:
 
 ## ORDER
 
-1. **Hanami Drift launch** (AAB first)
-2. **Winter update**
-3. **Next game** — Turbo Kart Rally candidate (MIT, already built)
+1. **Hanami Drift:** itch.io is live; Play launch remains pending.
+2. **Winter update:** only after launch and owner GO.
+3. **Future releases:** Turbo Kart Rally is a candidate; Twelve Fate may be tested
+   now at the owner’s request, without deciding to publish it.
 
 ## NOTES
 

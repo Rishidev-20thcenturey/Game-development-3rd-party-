@@ -1,52 +1,18 @@
-# Hanami Drift — itch.io Setup & Listing Copy
+# Hanami Drift — itch.io listing and status
 
-Everything below is ready to copy-paste on your phone in ~10 minutes.
+**Live:** https://reyzora.itch.io/hanami-drift · **Paid: $4.99**.
+The owner uploaded Windows, Android, macOS and Linux files directly to itch.io
+behind purchase. Do not use public GitHub releases as external download links for
+paid files; the temporary `hanami-drift-v1.0.0` release was deleted.
 
----
+The live page uses a gameplay-based banner, an AI-generated cherry-flower
+background, and the YouTube video https://youtu.be/WTkEPA7gCPo. AI graphics
+were disclosed. Centering the screenshots/video was postponed. Announcement
+blog publication is unconfirmed. Preserve original creator and licence attribution.
 
-## Step 1 — Create Account & Enable "Payouts by itch.io" (No Card Needed Today)
-
-1. Go to **https://itch.io/register**
-   - Pick your username (this becomes your studio URL: `https://<username>.itch.io/hanami-drift`).
-   - Check **"I'm interested in distributing content on itch.io"**.
-2. Go to **https://itch.io/user/settings/payment** (Creator Settings → Payment / Seller):
-   - Choose **"Collected by itch.io, paid out later (Payouts)"**.
-   - *(With this mode, itch.io collects buyer payments for you and holds your balance safely — you do NOT need to connect a debit card, Stripe, or PayPal today. You only connect PayPal/Payoneer + PAN later when you want to withdraw money.)*
-   - Under **Revenue sharing**, you can set itch.io's open revenue share to **`10%`** (default) or **`0%`–`5%`**.
-
----
-
-## Step 2 — Create the Game Page (`https://itch.io/game/new`)
-
-### Top Fields
-- **Title:**
-  ```text
-  Hanami Drift
-  ```
-- **Project URL:**
-  ```text
-  hanami-drift
-  ```
-- **Short description or tagline** *(max 120 chars)*:
-  ```text
-  A stylized rally through Japan's mountain roads — race six rivals, drift every hairpin, spring to autumn.
-  ```
-- **Cover Image (`630×500`):**
-  Upload `games/sakura-rally/store/deliverables/itch_cover_630x500.png`
-- **Gameplay Video / Trailer URL:**
-  *(Optional — once you upload your 20s preview or 27.7s status video to YouTube, paste the YouTube link here)*
-- **Classification:** `Games`
-- **Kind of project:** `Downloadable`
-- **Release status:** `Released`
-
-### Pricing
-- Select **"$0 or donate"** OR **"Paid"**:
-  - **Recommended for paid launch:** Select **Paid** → Minimum price **`$1.99`** (Suggested price **`$2.99`**).
-
-### Uploads
-1. Download your signed APK from your GitHub Release:
-   - https://github.com/Rishidev-20thcenturey/Game-development-3rd-party-/releases/download/hanami-drift-v1.0.0/HanamiDrift-v1.0.0.apk
-2. Tap **"Upload files"** on itch.io, select `HanamiDrift-v1.0.0.apk`, and check the **Android** checkbox (`[x] Android`).
+The text below is reference copy, not necessarily the exact current live page;
+verify claims and asset licences before reuse. Do not change the price without
+owner approval. For current operational context see `docs/HANDOVER.md`.
 
 ---
 
@@ -91,6 +57,6 @@ Everything below is ready to copy-paste on your phone in ~10 minutes.
 
 ---
 
-## Step 5 — Visibility & Access
+## Visibility & Access
 
-- At the bottom of the page, set **Visibility & access** to **Public** and click **Save & View Page**.
+The page is already public. Do not change access or republish without the owner’s approval.

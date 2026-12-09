@@ -12,8 +12,11 @@ Upstream: [SummerEngine/sakura-rally](https://github.com/SummerEngine/sakura-ral
 
 ## ⬇️ Download
 
-**[HanamiDrift-v1.0.0.apk](https://github.com/Rishidev-20thcenturey/Game-development-3rd-party-/releases/download/hanami-drift-v1.0.0/HanamiDrift-v1.0.0.apk)** (package `com.rishidev.hanamidrift`) is on the [Hanami Drift release page](https://github.com/Rishidev-20thcenturey/Game-development-3rd-party-/releases/tag/hanami-drift-v1.0.0). The earlier demo under the old name, [SakuraRally-v1.0.0.apk](https://github.com/Rishidev-20thcenturey/Game-development-3rd-party-/releases/download/sakura-rally-v1.0.0/SakuraRally-v1.0.0.apk), stays on its [release page](https://github.com/Rishidev-20thcenturey/Game-development-3rd-party-/releases/tag/sakura-rally-v1.0.0); it is a separate app, so both can be installed side by side.
-GitHub Actions builds it from source on every change; the build details are in [`docs/ci/build-info.txt`](docs/ci/build-info.txt).
+**[Buy Hanami Drift on itch.io — $4.99](https://reyzora.itch.io/hanami-drift)**.
+Windows, Android, macOS and Linux files were directly uploaded behind purchase. The
+former temporary `hanami-drift-v1.0.0` GitHub release was deleted; do not expose
+paid builds through public release links. Android package: `com.rishidev.hanamidrift`.
+Build details: [`docs/ci/build-info.txt`](docs/ci/build-info.txt).
 
 | | |
 | --- | --- |
@@ -76,7 +79,8 @@ games/sakura-rally/
 4. Run `mobile_check.gd`, which drives the touch controls, the Back button and backgrounding.
 5. Run upstream's own `flows.gd` regression suite with the touch layer active.
 6. Render preview screenshots with the **Mobile renderer** on software Vulkan.
-7. Export, sign and verify the APK (apksigner, zipalign, aapt2), then publish it to the GitHub Release.
+7. Export, sign and verify the APK (apksigner, zipalign, aapt2). The workflow historically
+   published to GitHub Releases: review and change this before running paid builds.
 
 To build locally with Godot 4.7.2 and the Android templates installed:
 

@@ -1,8 +1,46 @@
-# HANDOVER — Hanami Drift / Game-development-3rd-party (2026-12-07)
+# HANDOVER — Game-development-3rd-party
+
+Last updated: after the itch.io launch and Twelve Fate evaluation request.
 
 Read this first. It is the quick index; the details live in the linked files.
 
+## Studio mission and current priorities
+
+- The owner wants to find, customize and publish **as many suitable games as practical**
+  from the [game catalogue](https://github.com/Rishidev-20thcenturey/awesome-opus-5.5-games)
+  on storefronts such as itch.io and eventually Google Play. Prefer MIT, Apache 2.0,
+  or other licences permitting modification and commercial redistribution. Check
+  each game's code, story, graphics, audio, fonts, trademarks and third-party terms;
+  retain required notices. A public repo alone is not a licence. Quality, meaningful
+  improvements and store rules matter; do not imply blanket rights over assets.
+- **Twelve Fate is an evaluation candidate, not an approved release.** The owner
+  asked for a mobile test APK to see what is inside before deciding whether to
+  publish. [Source](https://github.com/windy341524-glitch/twelve-fate-cocos),
+  inspected at `f97bb71aa326e52d347151bb1c683c623e9b18ad`, declares MIT for the
+  project; asset provenance remains unverified. Cocos Creator 3.8.8, TypeScript,
+  Chinese text, early-stage WeChat mini-game. No APK has been built or tested;
+  no upstream release was found. The sandbox lacks the Cocos editor. Investigate
+  a CI build or another faithful test approach; don't pretend an APK exists or
+  publish without owner approval and rights checks.
+- The earlier order launch → winter update → next game concerned the **Google Play
+  production plan**. It does not block the owner's newly requested evaluation of
+  Twelve Fate; winter remains gated on launch and explicit owner GO.
+
 ## Where things stand
+
+- **Hanami Drift is already live on itch.io**: https://reyzora.itch.io/hanami-drift,
+  paid **$4.99**. Windows, Android, macOS and Linux files were directly uploaded
+  behind the paywall. The temporary `hanami-drift-v1.0.0` GitHub release was
+  deleted after upload; never restore public paid binaries or use them as itch
+  External files. See `games/sakura-rally/store/ITCH_IO_LISTING.md`.
+- Storefront uses actual gameplay banner, AI-generated cherry-flower background,
+  and the YouTube video https://youtu.be/WTkEPA7gCPo. Images/video centering was
+  paused; announcement blog publication is unconfirmed. Reddit promotion was
+  posted; whether upstream attribution was added to that post is unconfirmed.
+- **Google Play is not yet launched.** The owner has already researched its account
+  and payment requirements; don't suggest repeating that research. Their updated PAN,
+  bank account and debit card are pending, and the partner's card was also a blocker.
+  Verify current requirements only when relevant, and don't assume a date.
 
 - **Reel FINAL + published** — `hanami-drift-reel` Release, "Hanami Drift — vertical reel (9:16) — FINAL".
   51.60 s, 12 shots, ~131 MB, −14 LUFS, Instagram/YouTube cut. Chase/alongside "cars bumping"
@@ -18,12 +56,14 @@ Read this first. It is the quick index; the details live in the linked files.
   `hanami_drift_car_status_nomusic.mp4` (71.6 MB, SFX only) are uploaded to the Release; preview
   + contact sheets at `games/sakura-rally/store/deliverables/car_status/`. Locked by owner
   ("The is unexpectedly very amazing i can't want more than this").
-- **Game v1.0.0** — `hanami-drift-v1.0.0` Release, package `com.rishidev.hanamidrift`, Godot
+- **Game v1.0.0** — paid files on itch.io (temporary GitHub release deleted), package `com.rishidev.hanamidrift`, Godot
   4.7.2-stable, arm64-v8a, Android 7.0+, VIBRATE only (no internet). Installed and working on the
   owner's phone. Build env: `games/sakura-rally/build.env` (upstream `SummerEngine/sakura-rally`
   @ `4c2da60c`, MIT, © 2026 Summer Engine — keep that notice, LICENSE, OFL font licences).
+  Music rights remain an unresolved commercial-use check; see `THIRD_PARTY_NOTICES.md`.
 - **Not done yet:** Hanami Drift has **not** been published on Google Play. Phase 1 = launch.
-  Phase 2 = winter update. Order is fixed: launch → winter → next game.
+  Phase 2 = winter update. Production order: launch → winter → next release;
+  Twelve Fate evaluation is allowed now at the owner’s request.
 
 ## Key documents
 
@@ -48,7 +88,7 @@ Step 1 is the **AAB + signing plan** (explained to the owner; not implemented ye
   likely API 36; Godot template values get printed in CI).
 - `versionCode` bumps every upload (`build.env`); versionName stays 1.0.0.
 - New manual-dispatch workflow uploads the AAB as an Actions artifact only — **never** to a
-  GitHub Release (paid app; APK stays on Releases for sideload).
+  GitHub Release. Paid game binaries must not be exposed via public release links.
 
 Owner answers still pending before implementation: (a) generate keystore in sandbox vs owner
 generates it; (b) artifact-only confirmed; (c) first upload versionCode 1; (d) Play Console
@@ -59,8 +99,8 @@ Store listing assets already done: name "Hanami Drift", screenshots 01–05 (`st
 (≤4000) descriptions, 512×512 icon, 1024×500 feature graphic (a 512 icon exists at
 `games/sakura-rally/android/icons/play_store_512.png` — needs reuse/decision), privacy-policy URL
 (GitHub Pages, "no data collected" — verify against the build: VIBRATE only, no internet), Data
-safety form, content rating, 13+ audience, paid $2.99 (launch $1.99) — **free can never become
-paid; confirm price with owner before publishing.**
+safety form, content rating, 13+ audience, Play pricing previously proposed at $2.99 (launch $1.99), still pending owner
+confirmation. This is separate from the existing itch.io price of $4.99.
 
 ## Phase 2 — winter arc (only after launch; only when owner says GO)
 
@@ -78,14 +118,15 @@ Winter ~ mid-Jan, after a late-Dec launch.
 - Ask before cancelling CI runs. Evidence/frames over claims; per-scene audits; publish ≠ approval;
   lock only on explicit owner approval.
 - Keep replies short and plain.
-- 2nd-map name still owed — keep it short when asked.
+- Second map is Momiji Valley.
 - The bumping chase footage is rejected — never re-add it.
 
 ## Gotchas / environment
 
 - **This sandbox's repo checkout can silently revert to the branch base.** Always
-  `git fetch origin && git reset --hard origin/<current-branch>` before pushing; check
-  `git log --oneline -3`. The workspace path is `Game-development-3rd-party-` (trailing dash).
+  check `git status`, fetch the current branch, compare history and fast-forward only
+  when safe. Never discard uncommitted work with `reset --hard`. The workspace path
+  is `Game-development-3rd-party-` (trailing dash).
 - `gh`/`git` work; GitHub secrets are **not** readable (403) — don't try to enumerate them.
 - `prepare.py` is **not re-runnable**; CI fetches upstream fresh and applies it.
 - Export presets: `gradle_build/use_gradle_build=false` currently (APK); the AAB preset must be added.
@@ -93,12 +134,14 @@ Winter ~ mid-Jan, after a late-Dec launch.
   if set, else a preview key in the Actions cache (7-day expiry).
 - Workflow `.github/workflows/sakura-rally-android.yml` triggers on `games/sakura-rally/**`
   (docs/** and store/** excluded); `[skip ci]` on docs commits.
-- `hanami-drift-v1.0.0` APK was built by CI run on branch push; docs-only pushes don't rebuild.
+- The Android CI historically published APKs to a public GitHub Release. Review and
+  change its publishing behavior before running it for a paid build; docs-only pushes
+  do not rebuild.
 - Play App Signing: Google holds the app-signing key; the upload key only proves identity —
   losing the upload key is recoverable (reset via Play Console), losing the app-signing key is not.
 - Identity: model details are not for the repo or chat; keep docs factual only.
 
-## Branch state after 2026-12-07
+## Branch handling
 
-Work on `arena/33a238f7-game-development-3rd-party`, merged to `main` by owner's request on
-2026-12-07. Future sessions: branch from `main`.
+Use the current session's branch and status as given by the environment; older branch
+notes may be stale. Do not switch branches or overwrite uncommitted work.
