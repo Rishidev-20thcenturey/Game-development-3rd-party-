@@ -1,0 +1,148 @@
+name: Hanami Drift — Windows Desktop (x86_64)
+
+on:
+  push:
+    branches: [main, arena/**]
+    paths:
+      - .github/workflows/sakura-rally-windows.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sakura-rally-win-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      PROJ: ${{ github.workspace }}/build/sakura-rally
+      OUT: ${{ github.workspace }}/out
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read build.env
+        run: |
+          grep -E '^[A-Z_]+=' games/sakura-rally/build.env >> "$GITHUB_ENV"
+          cat games/sakura-rally/build.env
+
+      - name: Cache Godot binary
+        uses: actions/cache@v4
+        with:
+          path: ~/godot-dl
+          key: godot-${{ env.GODOT_VERSION }}-${{ env.GODOT_FLAVOR }}-android-v1
+
+      - name: Install Godot ${{ env.GODOT_VERSION }} + Windows x86_64 export template
+        run: |
+          set -euo pipefail
+          V="${GODOT_VERSION}-${GODOT_FLAVOR}"
+          BASE="https://github.com/godotengine/godot/releases/download/${V}"
+          mkdir -p ~/godot-dl && cd ~/godot-dl
+          if [ ! -x godot ]; then
+            curl -fsSL -o g.zip "$BASE/Godot_v${V}_linux.x86_64.zip"
+            unzip -q g.zip && mv "Godot_v${V}_linux.x86_64" godot && rm g.zip
+          fi
+          T="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.${GODOT_FLAVOR}"
+          mkdir -p "$T"
+          if [ ! -f "$T/windows_release_x86_64.exe" ]; then
+            curl -fsSL -o t.tpz "$BASE/Godot_v${V}_export_templates.tpz"
+            unzip -q -j t.tpz 'templates/windows_release_x86_64.exe' 'templates/windows_debug_x86_64.exe' 'templates/version.txt' -d "$T"
+            rm t.tpz
+          fi
+          sudo ln -sf "$HOME/godot-dl/godot" /usr/local/bin/godot
+          godot --headless --version
+          ls -lh "$T"
+
+      - name: Fetch upstream ${{ env.UPSTREAM_REPO }}@${{ env.UPSTREAM_SHA }} + apply Hanami Drift layer
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          curl -fsSL "https://codeload.github.com/${UPSTREAM_REPO}/tar.gz/${UPSTREAM_SHA}" | tar xz -C build
+          mv build/sakura-rally-* "$PROJ"
+          rm -rf "$PROJ/docs/renders" "$PROJ/tools/audio/cache"
+          python3 games/sakura-rally/prepare.py "$PROJ"
+
+      - name: Add Windows Desktop export preset
+        run: |
+          cat >> "$PROJ/export_presets.cfg" <<'EOF'
+
+          [preset.2]
+
+          name="Windows Desktop"
+          platform="Windows Desktop"
+          runnable=true
+          advanced_options=false
+          dedicated_server=false
+          custom_features=""
+          export_filter="all_resources"
+          include_filter="LICENSE, mobile/LICENSE, mobile/THIRD_PARTY_NOTICES.md, assets/fonts/OFL-*.txt, assets/maps/world/map.bin, mobile/terrain_occluder.bin"
+          exclude_filter="tools/*, docs/*, mobile/ci/*, captures/*, export/*"
+          export_path=""
+          patches=PackedStringArray()
+          encryption_include_filters=""
+          encryption_exclude_filters=""
+          seed=0
+          encrypt_pck=false
+          encrypt_directory=false
+          script_export_mode=2
+
+          [preset.2.options]
+
+          custom_template/debug=""
+          custom_template/release=""
+          debug/export_console_wrapper=0
+          binary_format/embed_pck=false
+          texture_format/s3tc_bptc=true
+          texture_format/etc2_astc=false
+          binary_format/architecture="x86_64"
+          codesign/enable=false
+          application/modify_resources=false
+          EOF
+          sed -i 's/^          //' "$PROJ/export_presets.cfg"
+
+      - name: Restore cached imported assets
+        uses: actions/cache/restore@v4
+        with:
+          path: build/sakura-rally/.godot
+          key: sakura-import-${{ env.GODOT_VERSION }}-${{ env.UPSTREAM_SHA }}-${{ hashFiles('games/sakura-rally/prepare.py', 'games/sakura-rally/android/icons/**') }}
+          restore-keys: sakura-import-${{ env.GODOT_VERSION }}-${{ env.UPSTREAM_SHA }}-
+
+      - name: Import project
+        run: |
+          set -o pipefail
+          timeout 2400 godot --headless --path "$PROJ" --import 2>&1 | tee import.log | grep -vE '^\s*$' | tail -30
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|Compile Error" import.log; then
+            echo "::error::script errors during import"; exit 1
+          fi
+
+      - name: Export Windows Desktop (x86_64)
+        run: |
+          set -euo pipefail
+          WIN_DIR="$OUT/HanamiDrift-v${VERSION_NAME}-win64"
+          mkdir -p "$WIN_DIR"
+          timeout 1800 godot --headless --path "$PROJ" --export-release "Windows Desktop" "$WIN_DIR/HanamiDrift.exe" 2>&1 | tee export_win.log | tail -30
+          test -s "$WIN_DIR/HanamiDrift.exe" || { echo "::error::Windows export produced no .exe"; exit 1; }
+          test -s "$WIN_DIR/HanamiDrift.pck" || { echo "::error::Windows export produced no .pck"; exit 1; }
+          for f in assets/maps/world/map.bin assets/maps/world/map.json assets/models/props/manifest.json assets/ai/driver.json; do
+            grep -aq "$f" "$WIN_DIR/HanamiDrift.pck" && echo "packed (pck): $f" || { echo "::error::$f missing from HanamiDrift.pck"; exit 1; }
+          done
+          cp games/sakura-rally/LICENSE "$WIN_DIR/LICENSE.txt"
+          cp games/sakura-rally/THIRD_PARTY_NOTICES.md "$WIN_DIR/THIRD_PARTY_NOTICES.md"
+          cd "$OUT"
+          ZIP="HanamiDrift-v${VERSION_NAME}-win64.zip"
+          zip -r -q "$ZIP" "HanamiDrift-v${VERSION_NAME}-win64"
+          sha256sum "$ZIP" > "$ZIP.sha256"
+          ls -lh "$OUT/$ZIP"
+          echo "WIN_ZIP=$OUT/$ZIP" >> "$GITHUB_ENV"
+
+      - name: Upload Windows build to GitHub Release hanami-drift-v${{ env.VERSION_NAME }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="hanami-drift-v${VERSION_NAME}"
+          gh release upload "$TAG" "$WIN_ZIP" "$WIN_ZIP.sha256" --clobber
+          echo "Uploaded $(basename "$WIN_ZIP") to $TAG"
