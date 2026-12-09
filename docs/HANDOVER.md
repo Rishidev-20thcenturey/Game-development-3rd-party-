@@ -19,9 +19,11 @@ Read this first. It is the quick index; the details live in the linked files.
   inspected at `f97bb71aa326e52d347151bb1c683c623e9b18ad`, declares MIT for the
   project; asset provenance remains unverified. Cocos Creator 3.8.8, TypeScript,
   Chinese text, early-stage WeChat mini-game. No APK has been built or tested;
-  no upstream release was found. The sandbox lacks the Cocos editor. Investigate
-  a CI build or another faithful test approach; don't pretend an APK exists or
-  publish without owner approval and rights checks.
+  no upstream release was found. The sandbox lacks the Cocos editor. A test-only
+  Cocos/Android workflow was started as run `48348533460` (in progress when last
+  checked): https://github.com/Rishidev-20thcenturey/Game-development-3rd-party-/actions/runs/48348533460
+  Check the run and logs; do not claim success or publish without owner approval
+  and rights checks. A successful Actions artifact may require GitHub login.
 - The earlier order launch → winter update → next game concerned the **Google Play
   production plan**. It does not block the owner's newly requested evaluation of
   Twelve Fate; winter remains gated on launch and explicit owner GO.
