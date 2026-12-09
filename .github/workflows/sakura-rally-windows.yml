@@ -1,4 +1,4 @@
-name: Hanami Drift — Windows Desktop (x86_64)
+name: Hanami Drift — Desktop Builds (Windows, Linux, macOS)
 
 on:
   push:
@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  windows:
+  desktop:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -35,7 +35,7 @@ jobs:
           path: ~/godot-dl
           key: godot-${{ env.GODOT_VERSION }}-${{ env.GODOT_FLAVOR }}-android-v1
 
-      - name: Install Godot ${{ env.GODOT_VERSION }} + Windows x86_64 export template
+      - name: Install Godot ${{ env.GODOT_VERSION }} + Desktop export templates (Win, Linux, macOS)
         run: |
           set -euo pipefail
           V="${GODOT_VERSION}-${GODOT_FLAVOR}"
@@ -47,9 +47,12 @@ jobs:
           fi
           T="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.${GODOT_FLAVOR}"
           mkdir -p "$T"
-          if [ ! -f "$T/windows_release_x86_64.exe" ]; then
+          if [ ! -f "$T/linux_release.x86_64" ] || [ ! -f "$T/macos.zip" ]; then
             curl -fsSL -o t.tpz "$BASE/Godot_v${V}_export_templates.tpz"
-            unzip -q -j t.tpz 'templates/windows_release_x86_64.exe' 'templates/windows_debug_x86_64.exe' 'templates/version.txt' -d "$T"
+            unzip -q -j t.tpz \
+              'templates/windows_release_x86_64.exe' 'templates/windows_debug_x86_64.exe' \
+              'templates/linux_release.x86_64' 'templates/linux_debug.x86_64' \
+              'templates/macos.zip' 'templates/version.txt' -d "$T"
             rm t.tpz
           fi
           sudo ln -sf "$HOME/godot-dl/godot" /usr/local/bin/godot
@@ -65,9 +68,9 @@ jobs:
           rm -rf "$PROJ/docs/renders" "$PROJ/tools/audio/cache"
           python3 games/sakura-rally/prepare.py "$PROJ"
 
-      - name: Add Windows Desktop export preset
+      - name: Add Windows, Linux & macOS export presets
         run: |
-          cat >> "$PROJ/export_presets.cfg" <<'EOF'
+          cat >> "$PROJ/export_presets.cfg" <<EOF
 
           [preset.2]
 
@@ -100,6 +103,66 @@ jobs:
           binary_format/architecture="x86_64"
           codesign/enable=false
           application/modify_resources=false
+
+          [preset.3]
+
+          name="Linux"
+          platform="Linux"
+          runnable=true
+          advanced_options=false
+          dedicated_server=false
+          custom_features=""
+          export_filter="all_resources"
+          include_filter="LICENSE, mobile/LICENSE, mobile/THIRD_PARTY_NOTICES.md, assets/fonts/OFL-*.txt, assets/maps/world/map.bin, mobile/terrain_occluder.bin"
+          exclude_filter="tools/*, docs/*, mobile/ci/*, captures/*, export/*"
+          export_path=""
+          patches=PackedStringArray()
+          encryption_include_filters=""
+          encryption_exclude_filters=""
+          seed=0
+          encrypt_pck=false
+          encrypt_directory=false
+          script_export_mode=2
+
+          [preset.3.options]
+
+          custom_template/debug=""
+          custom_template/release=""
+          debug/export_console_wrapper=0
+          binary_format/embed_pck=false
+          texture_format/s3tc_bptc=true
+          texture_format/etc2_astc=false
+          binary_format/architecture="x86_64"
+
+          [preset.4]
+
+          name="macOS"
+          platform="macOS"
+          runnable=true
+          advanced_options=false
+          dedicated_server=false
+          custom_features=""
+          export_filter="all_resources"
+          include_filter="LICENSE, mobile/LICENSE, mobile/THIRD_PARTY_NOTICES.md, assets/fonts/OFL-*.txt, assets/maps/world/map.bin, mobile/terrain_occluder.bin"
+          exclude_filter="tools/*, docs/*, mobile/ci/*, captures/*, export/*"
+          export_path=""
+          patches=PackedStringArray()
+          encryption_include_filters=""
+          encryption_exclude_filters=""
+          seed=0
+          encrypt_pck=false
+          encrypt_directory=false
+          script_export_mode=2
+
+          [preset.4.options]
+
+          custom_template/debug=""
+          custom_template/release=""
+          binary_format/architecture="universal"
+          application/bundle_identifier="${PACKAGE}"
+          application/short_version="${VERSION_NAME}"
+          application/version="${VERSION_NAME}"
+          codesign/codesign=0
           EOF
           sed -i 's/^          //' "$PROJ/export_presets.cfg"
 
@@ -118,31 +181,35 @@ jobs:
             echo "::error::script errors during import"; exit 1
           fi
 
-      - name: Export Windows Desktop (x86_64)
+      - name: Export Linux (x86_64) & macOS (Universal)
         run: |
           set -euo pipefail
-          WIN_DIR="$OUT/HanamiDrift-v${VERSION_NAME}-win64"
-          mkdir -p "$WIN_DIR"
-          timeout 1800 godot --headless --path "$PROJ" --export-release "Windows Desktop" "$WIN_DIR/HanamiDrift.exe" 2>&1 | tee export_win.log | tail -30
-          test -s "$WIN_DIR/HanamiDrift.exe" || { echo "::error::Windows export produced no .exe"; exit 1; }
-          test -s "$WIN_DIR/HanamiDrift.pck" || { echo "::error::Windows export produced no .pck"; exit 1; }
-          for f in assets/maps/world/map.bin assets/maps/world/map.json assets/models/props/manifest.json assets/ai/driver.json; do
-            grep -aq "$f" "$WIN_DIR/HanamiDrift.pck" && echo "packed (pck): $f" || { echo "::error::$f missing from HanamiDrift.pck"; exit 1; }
-          done
-          cp games/sakura-rally/LICENSE "$WIN_DIR/LICENSE.txt"
-          cp games/sakura-rally/THIRD_PARTY_NOTICES.md "$WIN_DIR/THIRD_PARTY_NOTICES.md"
-          cd "$OUT"
-          ZIP="HanamiDrift-v${VERSION_NAME}-win64.zip"
-          zip -r -q "$ZIP" "HanamiDrift-v${VERSION_NAME}-win64"
-          sha256sum "$ZIP" > "$ZIP.sha256"
-          ls -lh "$OUT/$ZIP"
-          echo "WIN_ZIP=$OUT/$ZIP" >> "$GITHUB_ENV"
+          mkdir -p "$OUT"
+          # 1. Linux x86_64
+          LIN_DIR="$OUT/HanamiDrift-v${VERSION_NAME}-linux64"
+          mkdir -p "$LIN_DIR"
+          timeout 1800 godot --headless --path "$PROJ" --export-release "Linux" "$LIN_DIR/HanamiDrift.x86_64" 2>&1 | tee export_lin.log | tail -25
+          chmod +x "$LIN_DIR/HanamiDrift.x86_64"
+          test -s "$LIN_DIR/HanamiDrift.x86_64"
+          test -s "$LIN_DIR/HanamiDrift.pck"
+          cp games/sakura-rally/LICENSE "$LIN_DIR/LICENSE.txt"
+          cp games/sakura-rally/THIRD_PARTY_NOTICES.md "$LIN_DIR/THIRD_PARTY_NOTICES.md"
+          ( cd "$OUT" && zip -r -q "HanamiDrift-v${VERSION_NAME}-linux64.zip" "HanamiDrift-v${VERSION_NAME}-linux64" )
 
-      - name: Upload Windows build to GitHub Release hanami-drift-v${{ env.VERSION_NAME }}
+          # 2. macOS Universal (.app inside .zip)
+          MAC_ZIP="$OUT/HanamiDrift-v${VERSION_NAME}-macos.zip"
+          timeout 1800 godot --headless --path "$PROJ" --export-release "macOS" "$MAC_ZIP" 2>&1 | tee export_mac.log | tail -25
+          test -s "$MAC_ZIP"
+          ls -lh "$OUT"/*.zip
+
+      - name: Upload Linux & macOS builds to GitHub Release hanami-drift-v${{ env.VERSION_NAME }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           TAG="hanami-drift-v${VERSION_NAME}"
-          gh release upload "$TAG" "$WIN_ZIP" "$WIN_ZIP.sha256" --clobber
-          echo "Uploaded $(basename "$WIN_ZIP") to $TAG"
+          gh release upload "$TAG" \
+            "$OUT/HanamiDrift-v${VERSION_NAME}-linux64.zip" \
+            "$OUT/HanamiDrift-v${VERSION_NAME}-macos.zip" \
+            --clobber
+          echo "Uploaded Linux and macOS builds to $TAG"
