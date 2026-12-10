@@ -40,12 +40,14 @@ base.KPLAN = kit.Curve([(-2.02,.82),(-1.98,.9),(-1.86,.97),(-1.7,1),
 base.FLARE_WHEEL = .065
 base.Z_CREASE = .69
 # A longer enclosed rear cabin avoids the previous pickup-like rear deck.
-base.GH_RING0 = [(0.0,.78),(.40,.76),(.66,.70),(.78,.60),(.80,.18),
-                 (.80,-.40),(.80,-1.05),(.77,-1.65),(.68,-1.88),(.4,-1.94),(0,-1.95)]
-base.GH_RING1 = [(0,.04),(.36,.03),(.56,-.01),(.625,-.09),(.635,-.28),
-                 (.64,-.55),(.64,-.93),(.60,-1.42),(.52,-1.57),(.32,-1.62),(0,-1.63)]
-base.GH_Z1 = 1.52
-base.GH_Z2 = 1.55
+# The top ring sweeps inward at the back and back from the windscreen,
+# forming a raked crossover cabin instead of an upright wagon box.
+base.GH_RING0 = [(0.0,.94),(.40,.92),(.66,.83),(.78,.67),(.80,.25),
+                 (.80,-.37),(.79,-1.00),(.75,-1.63),(.66,-1.84),(.40,-1.91),(0,-1.93)]
+base.GH_RING1 = [(0,-.06),(.36,-.07),(.55,-.11),(.61,-.20),(.63,-.35),
+                 (.63,-.59),(.61,-.94),(.56,-1.28),(.48,-1.39),(.30,-1.44),(0,-1.45)]
+base.GH_Z1 = 1.49
+base.GH_Z2 = 1.53
 base.ROOF_YC = -.77
 
 def shell():
@@ -110,7 +112,7 @@ def build():
         for y in (.12,-.70):
             kit.add_box(parts,(.045,.13,.025),(side*.89,y,.83),'Paint')
         # Low profile roof rails and rear spoiler are separate original trim details.
-        kit.add_box(parts,(.035,1.25,.035),(side*.47,-.70,1.56),'Trim')
+        kit.add_box(parts,(.035,1.25,.035),(side*.47,-.70,1.54),'Trim')
     kit.add_box(parts,(1.15,.09,.08),(0,1.99,.30),'Trim')
     kit.add_box(parts,(1.22,.10,.11),(0,-2.01,.35),'Trim')
     detail=kit.finalize(parts,'Details',bevel_angle=50,bevel_width=.004,bevel_segments=2)
@@ -157,6 +159,13 @@ def build():
         for y in (.12,-.70):
             side_ribbon(side,[(y-.06,.84,.016),(y+.06,.84,.016)],'Chrome','handle')
         side_ribbon(side,[(-.78,.38,.045),(-.35,.38,.045),(.40,.38,.045),(.78,.38,.045)],'Trim','rocker')
+        # Crossover wheel-arch cladding follows the raised edge of each arch.
+        for axle in (-1.28,1.27):
+            keys=[]
+            for deg in (18,42,66,90,114,138,162):
+                angle=math.radians(deg)
+                keys.append((axle+.49*math.cos(angle),.31+.49*math.sin(angle),.045))
+            side_ribbon(side,keys,'Trim','wheel arch cladding')
     decaled_shape(deco,projector,.37,.10,0,.60,'Decal_White','rear plate',False)
     # Only finalize after projected meshes exist (the kit requires at least one face).
     trim=kit.finalize(deco,'Fascia',recalc=False)
