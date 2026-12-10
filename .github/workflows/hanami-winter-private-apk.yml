@@ -83,5 +83,12 @@ jobs:
         run: |
           set -euo pipefail
           openssl cms -encrypt -aes256 -binary -in "$RUNNER_TEMP/HanamiWinter-test.apk" -out "$RUNNER_TEMP/winter.cms" -outform DER games/sakura-rally/winter/transfer-cert.pem
-          curl --fail --silent --show-error --max-time 600 -X POST -H 'Content-Type: application/octet-stream' --data-binary @"$RUNNER_TEMP/winter.cms" 'https://8787-i75elur3rvj79z8817ewt.e2b.app/'
+          mkdir "$RUNNER_TEMP/chunks"
+          split -b 1000000 -d -a 4 "$RUNNER_TEMP/winter.cms" "$RUNNER_TEMP/chunks/part"
+          index=0
+          for part in "$RUNNER_TEMP"/chunks/part*; do
+            curl --fail --silent --show-error --max-time 90 -X POST -H 'Content-Type: application/octet-stream' --data-binary @"$part" "https://8787-i75elur3rvj79z8817ewt.e2b.app/chunk/$index" > /dev/null
+            index=$((index+1))
+          done
+          curl --fail --silent --show-error --max-time 180 -X POST 'https://8787-i75elur3rvj79z8817ewt.e2b.app/finish'
           rm -f "$RUNNER_TEMP/winter.cms" "$RUNNER_TEMP/HanamiWinter-test.apk" "$RUNNER_TEMP/data.pck"
