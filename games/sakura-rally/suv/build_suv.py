@@ -16,7 +16,7 @@ materials = {
     'Paint': ('#e8e1da', .35, .20), 'Trim': ('#202733', .75, .05),
     'Glass': ('#253b4b', .20, .2), 'Bright': ('#d2dbe1', .25, .75),
     'Rubber': ('#16191e', .9, .0), 'Rim': ('#a8b4bc', .3, .72),
-    'Lamp': ('#e6f4ff', .2, .25), 'Tail': ('#b12838', .3, .1),
+    'HeadLight': ('#e6f4ff', .2, .25), 'TailLight': ('#b12838', .3, .1),
 }
 def rgba(hexcol):
     return [int(hexcol[i:i+2], 16) for i in (1,3,5)] + [255]
@@ -37,6 +37,13 @@ def mesh(name, vertices, faces, mat):
     add(name, trimesh.Trimesh(vertices=vertices, faces=faces, process=False), mat)
 def panel(name, points, mat):
     mesh(name, points, [[0,1,2],[0,2,3]], mat)
+def bar_between(name, start, end, radius, mat):
+    start, end = np.array(start, dtype=float), np.array(end, dtype=float)
+    delta = end - start
+    tube = trimesh.creation.cylinder(radius=radius, height=float(np.linalg.norm(delta)), sections=10)
+    tube.apply_transform(trimesh.geometry.align_vectors([0, 0, 1], delta))
+    add(name, tube, mat, transform=transform(*((start + end) / 2)))
+
 # The body is lofted through many cross sections: a rounded nose, broad shoulders,
 # a subtly arched bonnet and a tapered tail.  Cut the body side up around the
 # tyre positions rather than hiding the wheels behind an unbroken box.
@@ -90,6 +97,15 @@ for side in (-1,1):
                                p(.575,1.405,1.05),p(.80,1.035,1.39)],'Glass')
     panel(f'Pillar{side}',[p(.826,1.027,.28),p(.60,1.46,.28),
                            p(.60,1.46,.34),p(.826,1.027,.34)],'Trim')
+    # Frame and glazing seals close the formerly open greenhouse; the seams are
+    # subtle dark strips rather than projecting blocks.
+    bar_between(f'APillar{side}', p(.80,1.025,-.78), p(.60,1.49,-.30), .032, 'Paint')
+    bar_between(f'BPillar{side}', p(.83,1.035,.31), p(.60,1.45,.31), .025, 'Trim')
+    bar_between(f'CPillar{side}', p(.80,1.035,1.42), p(.59,1.44,1.10), .036, 'Paint')
+    bar_between(f'WindowSill{side}', p(.805,1.03,-.72), p(.80,1.03,1.40), .014, 'Trim')
+    bar_between(f'DoorSeamFront{side}', p(.896,.43,-.61), p(.896,.92,-.61), .007, 'Trim')
+    bar_between(f'DoorSeamMiddle{side}', p(.896,.43,.31), p(.896,.95,.31), .007, 'Trim')
+    bar_between(f'DoorSeamRear{side}', p(.88,.43,1.07), p(.88,.92,1.07), .007, 'Trim')
     # Narrow roof rails and flush door handles.
     box(f'FrontHandle{side}',(.02,.028,.16),(side*.895,.82,-.10),'Bright')
     box(f'RearHandle{side}',(.02,.028,.16),(side*.895,.82,.72),'Bright')
@@ -117,9 +133,9 @@ for y in (.49,.54,.59,.64):
 for side in (-1,1):
     p=lambda x,y,z:[side*x,y,z]
     panel(f'HeadLamp{side}',[p(.57,.76,-2.095),p(.76,.82,-2.025),
-                             p(.75,.77,-2.035),p(.58,.70,-2.10)],'Lamp')
+                             p(.75,.77,-2.035),p(.58,.70,-2.10)],'HeadLight')
     panel(f'TailLamp{side}',[p(.43,.77,2.115),p(.72,.79,2.065),
-                             p(.72,.71,2.075),p(.43,.70,2.12)],'Tail')
+                             p(.72,.71,2.075),p(.43,.70,2.12)],'TailLight')
 box('FrontSkid',(1.1,.07,.06),(0,.30,-2.12),'Trim')
 box('RearBumper',(1.24,.12,.075),(0,.39,2.075),'Trim')
 box('RearPlate',(.30,.10,.012),(0,.61,2.11),'Bright')

@@ -33,6 +33,8 @@ func _run() -> void:
 	car.freeze = true
 	car.livery_primary = Color("b71932")
 	world.add_child(car)
+	await process_frame
+	CarLook.apply(car)
 	var camera := Camera3D.new()
 	camera.position = Vector3(5.0, 2.9, -6.4)
 	camera.fov = 32

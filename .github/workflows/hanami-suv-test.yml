@@ -41,7 +41,7 @@ jobs:
       - name: Check SUV scene and garage catalogue
         run: |
           set -o pipefail
-          "$GODOT" --headless --path build/sakura-rally -s res://suv_probe.gd 2>&1 | tee probe.log
+          timeout 300 "$GODOT" --headless --fixed-fps 60 --path build/sakura-rally -s res://suv_probe.gd 2>&1 | tee probe.log
           grep -q 'SUV PROBE: PASS' probe.log
           if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script' probe.log; then exit 1; fi
       - name: Render prototype image
