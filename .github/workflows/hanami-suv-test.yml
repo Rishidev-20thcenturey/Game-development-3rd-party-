@@ -31,6 +31,9 @@ jobs:
           curl -fsSL https://codeload.github.com/SummerEngine/sakura-rally/tar.gz/4c2da60c79922a2028752221225577f504aeca46 | tar xz -C build
           mv build/sakura-rally-* build/sakura-rally
           python3 games/sakura-rally/prepare.py build/sakura-rally
+          python3 -m venv "$RUNNER_TEMP/suv-model"
+          "$RUNNER_TEMP/suv-model/bin/pip" install -q 'bpy==4.2.23'
+          "$RUNNER_TEMP/suv-model/bin/python" games/sakura-rally/suv/build_suv_blender.py build/sakura-rally
           python3 games/sakura-rally/suv/install.py build/sakura-rally
       - name: Import game and SUV
         run: |
@@ -51,6 +54,13 @@ jobs:
           sudo apt-get install -y -qq xvfb libgl1-mesa-dri > /dev/null
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s '-screen 0 1280x720x24' "$GODOT" --rendering-method gl_compatibility --audio-driver Dummy --resolution 1280x720 --path build/sakura-rally -s res://suv_preview.gd 2>&1 | tee preview.log
           test -s build/sakura-rally/suv_preview.png
+      - name: Upload generated model (not a game build)
+        uses: actions/upload-artifact@v4
+        with:
+          name: hanami-suv-prototype-model
+          path: games/sakura-rally/suv/hanami_suv.glb
+          retention-days: 7
+          if-no-files-found: error
       - name: Upload visual preview only
         uses: actions/upload-artifact@v4
         with:
@@ -83,16 +93,21 @@ jobs:
         with:
           name: hanami-suv-prototype-preview
           path: preview
-      - name: Save preview to current branch
+      - uses: actions/download-artifact@v4
+        with:
+          name: hanami-suv-prototype-model
+          path: generated
+      - name: Save preview and model to current branch
         env:
           BRANCH: ${{ github.ref_name }}
         run: |
           set -euo pipefail
           test -s preview/suv_preview.png
           cp preview/suv_preview.png games/sakura-rally/suv/suv_preview.png
+          cp generated/hanami_suv.glb games/sakura-rally/suv/hanami_suv.glb
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add games/sakura-rally/suv/suv_preview.png
+          git add games/sakura-rally/suv/suv_preview.png games/sakura-rally/suv/hanami_suv.glb
           if git diff --cached --quiet; then exit 0; fi
-          git commit -m 'Add SUV prototype preview [skip ci]'
+          git commit -m 'Save generated SUV model and preview [skip ci]'
           git push origin "HEAD:$BRANCH"
