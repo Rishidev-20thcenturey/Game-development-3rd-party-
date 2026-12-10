@@ -47,7 +47,7 @@ jobs:
       - name: Render actual road preview
         run: |
           set -o pipefail
-          timeout 300 env LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s '-screen 0 1280x720x24' "$GODOT" --rendering-method gl_compatibility --audio-driver Dummy --resolution 1280x720 --path build/sakura-rally -s res://winter_preview.gd > preview.log 2>&1 || { tail -15 preview.log | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }
+          timeout 300 env LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s '-screen 0 800x450x24' "$GODOT" --rendering-method gl_compatibility --audio-driver Dummy --resolution 800x450 --path build/sakura-rally -s res://winter_preview.gd > preview.log 2>&1 || { tail -15 preview.log | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }
           if grep -E 'SCRIPT ERROR|SHADER ERROR|Parse Error|Failed to load script|Compile Error' preview.log; then exit 1; fi
           test -s build/sakura-rally/winter_preview.png
       - uses: actions/upload-artifact@v4

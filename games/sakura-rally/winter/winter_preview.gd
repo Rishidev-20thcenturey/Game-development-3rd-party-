@@ -6,7 +6,9 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 func _run() -> void:
+	print("WINTER PREVIEW: building map")
 	var world := await MapLapRunner.build_map(self, "hanami")
+	print("WINTER PREVIEW: map ready")
 	var game := root.get_node("Game")
 	var car := (load(str(game.get_car("sakura")["scene"])) as PackedScene).instantiate() as Car
 	root.add_child(car)
@@ -19,7 +21,7 @@ func _run() -> void:
 	cam.look_at(world.spawn.origin + Vector3(0, 0.9, 0) - world.spawn.basis.z * 8.0, Vector3.UP)
 	cam.fov = 55
 	cam.current = true
-	for i in 90:
+	for i in 3:
 		await process_frame
 	var img := root.get_texture().get_image()
 	if img == null or img.is_empty() or img.save_png(ProjectSettings.globalize_path("res://winter_preview.png")) != OK:
