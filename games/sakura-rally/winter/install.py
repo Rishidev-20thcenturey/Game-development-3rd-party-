@@ -24,7 +24,7 @@ def replace(path, old, new):
 # Snow is a visual recolour, not an icy surface or a claim of changed physics.
 replace('shaders/terrain.gdshader', '\tALBEDO = c;', '''\t// Experimental snow cover, preserving broad natural terrain variation.
 \tfloat shade = clamp(dot(COLOR.rgb, vec3(0.299, 0.587, 0.114)), 0.0, 1.0);
-\tc = mix(vec3(0.62, 0.70, 0.75), vec3(0.94, 0.97, 1.0), 0.52 + shade * 0.38);
+\tc = mix(vec3(0.42, 0.50, 0.57), vec3(0.72, 0.79, 0.85), 0.50 + shade * 0.38);
 \tc *= 0.96 + (g2.b - 0.5) * 0.05;
 \tALBEDO = c;''')
 replace('shaders/road.gdshader', '\tALBEDO = c;', '''\t// Snow collects at the verge and lightly dusts the carriageway.
