@@ -50,27 +50,40 @@ base.GH_Z1 = 1.49
 base.GH_Z2 = 1.53
 base.ROOF_YC = -.77
 
+def body_section(y):
+    """New rounded crossover section, independent of the original sports car.
+
+    Eleven contour points from hood centre to sill, then wheel-well underside.
+    The widest part is a soft shoulder, with lower doors tucked inward.
+    """
+    top=base.ZTOP(y)
+    width=base.WB(y)*base.KPLAN(y)
+    arch=max(math.exp(-((y-1.27)/.48)**2),math.exp(-((y+1.28)/.48)**2))
+    flare=.065*arch
+    low=max(base.Z_SILL,base.arch_z(y,base.ARCH_R))
+    low=min(low,top-.16)
+    shoulder=top-.095
+    middle=max(low+.045,top-.29)
+    return [(0,top),(.40*width,top-.008),(.73*width,top-.035),
+            (.90*width,shoulder),(width+.25*flare,shoulder-.065),
+            (width+.65*flare,middle),(width+flare,low+.045),
+            (width-.015+flare,low+.012),(width-.075+flare,low),
+            (base.WELL_X,low),(base.WELL_X,base.Z_FLOOR),(0,base.Z_FLOOR)]
+
+
 def shell():
+    # Denser longitudinal stations provide smooth fenders and hood transitions.
+    stations=sorted(set(base.body_stations()+[-2.02+4.03*i/80 for i in range(81)]),reverse=True)
     rings=[]
-    for y in base.body_stations():
-        prof=base.section(y)
-        # Round the shoulder and taper the lower doors; fender bulges remain
-        # centred on each axle rather than a flat slab along the whole side.
-        shaped=[]
-        for i,(x,z) in enumerate(prof):
-            if 2 <= i <= 8:
-                arch=max(math.exp(-((y-1.27)/.52)**2),math.exp(-((y+1.28)/.52)**2))
-                x += (.025*arch - .022*(1-arch)) * (1 if i >= 4 else .5)
-                if i in (6,7,8): x -= .025
-            shaped.append((x,z))
-        prof=shaped
+    for y in stations:
+        prof=body_section(y)
         right=[Vector((x,y,z)) for x,z in prof]
         left=[Vector((-x,y,z)) for x,z in reversed(prof[1:-1])]
         rings.append(right+left)
     bm=bmesh.new()
     def material_for(_a,j):
         edge=j if j <= 10 else 21-j
-        return 'Trim' if edge >= 7 else 'Paint'
+        return 'Trim' if edge >= 8 else 'Paint'
     kit.loft(bm,rings,closed=True,cap_start=True,cap_end=True,mat_fn=material_for,cap_mat='Paint')
     bmesh.ops.recalc_face_normals(bm,faces=bm.faces)
     return bm
@@ -113,8 +126,6 @@ def build():
             kit.add_box(parts,(.045,.13,.025),(side*.89,y,.83),'Paint')
         # Low profile roof rails and rear spoiler are separate original trim details.
         kit.add_box(parts,(.035,1.25,.035),(side*.47,-.70,1.54),'Trim')
-    kit.add_box(parts,(1.15,.09,.08),(0,1.99,.30),'Trim')
-    kit.add_box(parts,(1.22,.10,.11),(0,-2.01,.35),'Trim')
     detail=kit.finalize(parts,'Details',bevel_angle=50,bevel_width=.004,bevel_segments=2)
     deco=bmesh.new()
     # Fictional fascia: wide, dark grille; slender lamps; no real-world badges.
@@ -164,7 +175,7 @@ def build():
             keys=[]
             for deg in (18,42,66,90,114,138,162):
                 angle=math.radians(deg)
-                keys.append((axle+.49*math.cos(angle),.31+.49*math.sin(angle),.045))
+                keys.append((axle+.445*math.cos(angle),.31+.445*math.sin(angle),.035))
             side_ribbon(side,keys,'Trim','wheel arch cladding')
     decaled_shape(deco,projector,.37,.10,0,.60,'Decal_White','rear plate',False)
     # Only finalize after projected meshes exist (the kit requires at least one face).
