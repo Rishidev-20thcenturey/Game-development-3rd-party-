@@ -42,10 +42,10 @@ base.Z_CREASE = .69
 # A longer enclosed rear cabin avoids the previous pickup-like rear deck.
 # The top ring sweeps inward at the back and back from the windscreen,
 # forming a raked crossover cabin instead of an upright wagon box.
-base.GH_RING0 = [(0.0,.94),(.40,.92),(.66,.83),(.78,.67),(.80,.25),
-                 (.80,-.37),(.79,-1.00),(.75,-1.63),(.66,-1.84),(.40,-1.91),(0,-1.93)]
-base.GH_RING1 = [(0,-.06),(.36,-.07),(.55,-.11),(.61,-.20),(.63,-.35),
-                 (.63,-.59),(.61,-.94),(.56,-1.28),(.48,-1.39),(.30,-1.44),(0,-1.45)]
+base.GH_RING0 = [(0.0,1.00),(.39,.99),(.64,.93),(.75,.82),(.79,.49),
+                 (.80,-.16),(.79,-.82),(.74,-1.51),(.64,-1.79),(.39,-1.88),(0,-1.90)]
+base.GH_RING1 = [(0,.36),(.34,.35),(.54,.31),(.62,.22),(.64,.08),
+                 (.64,-.28),(.62,-.75),(.56,-1.18),(.47,-1.30),(.29,-1.35),(0,-1.37)]
 base.GH_Z1 = 1.49
 base.GH_Z2 = 1.53
 base.ROOF_YC = -.77
@@ -102,7 +102,7 @@ def cabin():
     r0=[Vector((x,y,height_on_shell(x,y)-.025)) for x,y in kit.mirror_loop(base.GH_RING0)]
     r1=[]
     for x,y in kit.mirror_loop(base.GH_RING1):
-        z=1.49-.075*max(0,min(1,(-y-1.0)/.48))-.035*max(0,min(1,(y+.32)/.26))
+        z=1.52-.09*max(0,min(1,(-y-.90)/.48))-.025*max(0,min(1,(y-.08)/.28))
         r1.append(Vector((x,y,z)))
     windows=[(17.,23.,.04,.04), (3.,5.,.045,.025), (5.,6.,.025,.035),
              (6.,7.,.035,.065), (7.,13.,.055,.055),
@@ -141,10 +141,8 @@ def build():
     base.build_mirrors(parts)
     base.build_well_liners(parts)
     for side in (-1,1):
-        for y in (.12,-.70):
+        for y in (.34,-.55):
             kit.add_box(parts,(.045,.13,.025),(side*.89,y,.83),'Paint')
-        # Low profile roof rails and rear spoiler are separate original trim details.
-        kit.add_box(parts,(.035,1.25,.035),(side*.47,-.70,1.54),'Trim')
     detail=kit.finalize(parts,'Details',bevel_angle=50,bevel_width=.004,bevel_segments=2)
     deco=bmesh.new()
     # Fictional fascia: wide, dark grille; slender lamps; no real-world badges.
@@ -184,11 +182,11 @@ def build():
                         Vector((-side,0,0)),.008,material,label)
     for side in (-1,1):
         # Door cut lines and handles make the four-door proportions legible.
-        for y in (.55,-.45):
+        for y in (.67,-.25):
             side_ribbon(side,[(y,.91,.009),(y-.025,.70,.009),(y-.025,.46,.009)],'Trim','door seam')
-        for y in (.12,-.70):
+        for y in (.34,-.55):
             side_ribbon(side,[(y-.06,.84,.016),(y+.06,.84,.016)],'Chrome','handle')
-        side_ribbon(side,[(-.78,.38,.045),(-.35,.38,.045),(.40,.38,.045),(.78,.38,.045)],'Trim','rocker')
+        side_ribbon(side,[(-.78,.38,.06),(-.35,.38,.06),(.40,.38,.06),(.78,.38,.06)],'Trim','rocker')
         # Crossover wheel-arch cladding follows the raised edge of each arch.
         for axle in (-1.28,1.27):
             keys=[]
