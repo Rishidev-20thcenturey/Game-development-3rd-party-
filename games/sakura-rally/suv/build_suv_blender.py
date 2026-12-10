@@ -89,8 +89,27 @@ def shell():
     return bm
 
 def cabin():
-    r0,r1=base.gh_rings()
-    gh=kit.Greenhouse(r0,r1,base.WINDOWS,base.GH_ROWS,base.roof_ring,scale1=.8)
+    # New cabin loft: lower ring conforms to the rebuilt shell, upper ring
+    # sweeps down at the rear and rises gently through the centre of the roof.
+    def height_on_shell(x,y):
+        profile=body_section(y)
+        x=abs(x)
+        for (x0,z0),(x1,z1) in zip(profile[:4],profile[1:4]):
+            if x <= x1:
+                t=max(0,min(1,(x-x0)/max(x1-x0,1e-6)))
+                return z0+(z1-z0)*t
+        return profile[3][1]
+    r0=[Vector((x,y,height_on_shell(x,y)-.025)) for x,y in kit.mirror_loop(base.GH_RING0)]
+    r1=[]
+    for x,y in kit.mirror_loop(base.GH_RING1):
+        z=1.49-.075*max(0,min(1,(-y-1.0)/.48))-.035*max(0,min(1,(y+.32)/.26))
+        r1.append(Vector((x,y,z)))
+    windows=[(17.,23.,.04,.04), (3.,5.,.045,.025), (5.,6.,.025,.035),
+             (6.,7.,.035,.065), (7.,13.,.055,.055),
+             (13.,14.,.065,.035), (14.,15.,.035,.025), (15.,17.,.025,.045)]
+    def roof_ring(pts):
+        return [Vector((p.x*.88, -.75+(p.y+.75)*.94, p.z+.035)) for p in pts]
+    gh=kit.Greenhouse(r0,r1,windows,base.GH_ROWS,roof_ring,scale1=.8)
     return gh.build(lambda a,w: 'Glass' if w >= 0 and a in base.GLASS_BANDS else 'Paint',
                     'Paint',Vector((0,-.45,1.05)))
 
