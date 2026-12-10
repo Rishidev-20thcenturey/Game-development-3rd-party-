@@ -19,7 +19,15 @@ import bpy
 import bmesh
 from mathutils import Vector
 import car_kit as kit
-import build_car_hayate as base
+# Upstream script calls main unconditionally; load its helpers without exporting
+# its original car or requiring the original author's platform-specific font.
+import types
+base = types.ModuleType('build_car_hayate_helpers')
+source = (upstream / 'tools/blender/build_car_hayate.py').read_text()
+if not source.rstrip().endswith('main()'):
+    raise RuntimeError('Unexpected upstream builder entry point')
+base.__file__ = str(upstream / 'tools/blender/build_car_hayate.py')
+exec(compile(source.rstrip()[:-len('main()')], base.__file__, 'exec'), base.__dict__)
 
 # Smooth, taller crossover body; front +Y in Blender becomes front -Z in Godot.
 base.ZTOP = kit.Curve([(-2.02,.83),(-1.98,.90),(-1.85,.94),(-1.4,.97),
