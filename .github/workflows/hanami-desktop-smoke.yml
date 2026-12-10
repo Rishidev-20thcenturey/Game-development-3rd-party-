@@ -1,0 +1,241 @@
+name: Hanami Drift — desktop launch checks (test only)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/hanami-desktop-smoke.yml
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  smoke:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: linux
+            preset: Linux
+          - os: windows-2022
+            target: windows
+            preset: Windows Desktop
+          - os: macos-15-intel
+            target: macos
+            preset: macOS
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 80
+    env:
+      TARGET: ${{ matrix.target }}
+      PRESET: ${{ matrix.preset }}
+      PROJ: build/sakura-rally
+      UPSTREAM_REPO: SummerEngine/sakura-rally
+      UPSTREAM_SHA: 4c2da60c79922a2028752221225577f504aeca46
+      GODOT_VERSION: 4.7.2
+      GODOT_FLAVOR: stable
+      VERSION_NAME: 1.0.0
+      PACKAGE: com.rishidev.hanamidrift
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 128c2d7
+      - name: Install official Godot editor and export templates
+        run: |
+          set -euo pipefail
+          v="${GODOT_VERSION}-${GODOT_FLAVOR}"
+          base="https://github.com/godotengine/godot/releases/download/$v"
+          mkdir -p godot-tools
+          case "$TARGET" in
+            linux) file="Godot_v${v}_linux.x86_64.zip" ;;
+            windows) file="Godot_v${v}_win64.exe.zip" ;;
+            macos) file="Godot_v${v}_macos.universal.zip" ;;
+          esac
+          curl -fsSL "$base/$file" -o godot-tools/editor.zip
+          unzip -q godot-tools/editor.zip -d godot-tools/editor
+          case "$TARGET" in
+            linux) editor=$(find godot-tools/editor -type f -name 'Godot*' | head -1) ;;
+            windows) editor=$(find godot-tools/editor -type f -name 'Godot*.exe' ! -name '*console*' | head -1) ;;
+            macos) editor=$(find godot-tools/editor -path '*/Contents/MacOS/*' -type f | head -1) ;;
+          esac
+          test -f "$editor"
+          chmod +x "$editor"
+          echo "GODOT_BIN=$PWD/$editor" >> "$GITHUB_ENV"
+          case "$TARGET" in
+            linux) template_dir="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.${GODOT_FLAVOR}" ;;
+            windows) template_dir="$APPDATA/Godot/export_templates/${GODOT_VERSION}.${GODOT_FLAVOR}" ;;
+            macos) template_dir="$HOME/Library/Application Support/Godot/export_templates/${GODOT_VERSION}.${GODOT_FLAVOR}" ;;
+          esac
+          mkdir -p "$template_dir"
+          curl -fsSL "$base/Godot_v${v}_export_templates.tpz" -o godot-tools/templates.zip
+          unzip -q -j godot-tools/templates.zip 'templates/windows_release_x86_64.exe' 'templates/linux_release.x86_64' 'templates/macos.zip' 'templates/version.txt' -d "$template_dir"
+      - name: Fetch exact upstream source and original port snapshot
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          curl -fsSL "https://codeload.github.com/${UPSTREAM_REPO}/tar.gz/${UPSTREAM_SHA}" | tar xz -C build
+          mv build/sakura-rally-* "$PROJ"
+          rm -rf "$PROJ/docs/renders" "$PROJ/tools/audio/cache"
+          python3 games/sakura-rally/prepare.py "$PROJ"
+      - name: Add Windows, Linux & macOS export presets
+        run: |
+          cat >> "$PROJ/export_presets.cfg" <<EOF
+
+          [preset.2]
+
+          name="Windows Desktop"
+          platform="Windows Desktop"
+          runnable=true
+          advanced_options=false
+          dedicated_server=false
+          custom_features=""
+          export_filter="all_resources"
+          include_filter="LICENSE, mobile/LICENSE, mobile/THIRD_PARTY_NOTICES.md, assets/fonts/OFL-*.txt, assets/maps/world/map.bin, mobile/terrain_occluder.bin"
+          exclude_filter="tools/*, docs/*, mobile/ci/*, captures/*, export/*"
+          export_path=""
+          patches=PackedStringArray()
+          encryption_include_filters=""
+          encryption_exclude_filters=""
+          seed=0
+          encrypt_pck=false
+          encrypt_directory=false
+          script_export_mode=2
+
+          [preset.2.options]
+
+          custom_template/debug=""
+          custom_template/release=""
+          debug/export_console_wrapper=0
+          binary_format/embed_pck=false
+          texture_format/s3tc_bptc=true
+          texture_format/etc2_astc=false
+          binary_format/architecture="x86_64"
+          codesign/enable=false
+          application/modify_resources=false
+
+          [preset.3]
+
+          name="Linux"
+          platform="Linux"
+          runnable=true
+          advanced_options=false
+          dedicated_server=false
+          custom_features=""
+          export_filter="all_resources"
+          include_filter="LICENSE, mobile/LICENSE, mobile/THIRD_PARTY_NOTICES.md, assets/fonts/OFL-*.txt, assets/maps/world/map.bin, mobile/terrain_occluder.bin"
+          exclude_filter="tools/*, docs/*, mobile/ci/*, captures/*, export/*"
+          export_path=""
+          patches=PackedStringArray()
+          encryption_include_filters=""
+          encryption_exclude_filters=""
+          seed=0
+          encrypt_pck=false
+          encrypt_directory=false
+          script_export_mode=2
+
+          [preset.3.options]
+
+          custom_template/debug=""
+          custom_template/release=""
+          debug/export_console_wrapper=0
+          binary_format/embed_pck=false
+          texture_format/s3tc_bptc=true
+          texture_format/etc2_astc=false
+          binary_format/architecture="x86_64"
+
+          [preset.4]
+
+          name="macOS"
+          platform="macOS"
+          runnable=true
+          advanced_options=false
+          dedicated_server=false
+          custom_features=""
+          export_filter="all_resources"
+          include_filter="LICENSE, mobile/LICENSE, mobile/THIRD_PARTY_NOTICES.md, assets/fonts/OFL-*.txt, assets/maps/world/map.bin, mobile/terrain_occluder.bin"
+          exclude_filter="tools/*, docs/*, mobile/ci/*, captures/*, export/*"
+          export_path=""
+          patches=PackedStringArray()
+          encryption_include_filters=""
+          encryption_exclude_filters=""
+          seed=0
+          encrypt_pck=false
+          encrypt_directory=false
+          script_export_mode=2
+
+          [preset.4.options]
+
+          custom_template/debug=""
+          custom_template/release=""
+          binary_format/architecture="universal"
+          application/bundle_identifier="${PACKAGE}"
+          application/short_version="${VERSION_NAME}"
+          application/version="${VERSION_NAME}"
+          codesign/codesign=0
+          EOF
+          sed -i 's/^          //' "$PROJ/export_presets.cfg"
+
+      - name: Import and export locally, no public upload
+        run: |
+          set -euo pipefail
+          "$GODOT_BIN" --headless --path "$PROJ" --import > import.log 2>&1
+          if grep -Ei 'SCRIPT ERROR|Parse Error|Failed to load script|Compile Error' import.log; then exit 1; fi
+          mkdir -p output
+          case "$TARGET" in
+            linux) output="$PWD/output/HanamiDrift.x86_64" ;;
+            windows) output="$PWD/output/HanamiDrift.exe" ;;
+            macos) output="$PWD/output/HanamiDrift.zip" ;;
+          esac
+          "$GODOT_BIN" --headless --path "$PROJ" --export-release "$PRESET" "$output" > export.log 2>&1
+          test -s "$output"
+          if [ "$TARGET" != macos ]; then test -s output/HanamiDrift.pck; fi
+          if [ "$TARGET" = macos ]; then mkdir output/unpacked; unzip -q "$output" -d output/unpacked; fi
+      - name: Run headless launch smoke test
+        run: |
+          set -euo pipefail
+          case "$TARGET" in
+            linux) exe=output/HanamiDrift.x86_64 ;;
+            windows) exe=output/HanamiDrift.exe ;;
+            macos) exe=$(find output/unpacked -path '*/Contents/MacOS/*' -type f | head -1) ;;
+          esac
+          test -f "$exe"
+          chmod +x "$exe"
+          echo "Starting $TARGET game headlessly: $exe"
+          "$exe" --headless --quit-after 300 > game.log 2>&1 &
+          pid=$!
+          for i in $(seq 1 180); do
+            if ! kill -0 "$pid" 2>/dev/null; then break; fi
+            sleep 1
+          done
+          if kill -0 "$pid" 2>/dev/null; then
+            kill "$pid" || true
+            cat game.log
+            echo '::error::Game did not exit within 180 seconds'
+            exit 1
+          fi
+          set +e
+          wait "$pid"
+          result=$?
+          set -e
+          cat game.log
+          test "$result" -eq 0 || { echo "::error::Game exited with $result"; exit 1; }
+          grep -q 'Godot Engine' game.log || { echo '::error::Godot startup marker missing'; exit 1; }
+          if grep -Ei 'SCRIPT ERROR|Parse Error|Failed to load script|Compile Error' game.log; then
+            echo '::error::Godot reported a script error'; exit 1
+          fi
+          echo "Headless launch passed on $TARGET; graphics, gameplay and shipped ZIPs were not tested."
+      - name: Preserve logs only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hanami-smoke-log-${{ matrix.target }}
+          path: |
+            game.log
+            import.log
+            export.log
+          retention-days: 7
+          if-no-files-found: ignore
