@@ -52,6 +52,16 @@ def shell():
     rings=[]
     for y in base.body_stations():
         prof=base.section(y)
+        # Round the shoulder and taper the lower doors; fender bulges remain
+        # centred on each axle rather than a flat slab along the whole side.
+        shaped=[]
+        for i,(x,z) in enumerate(prof):
+            if 2 <= i <= 8:
+                arch=max(math.exp(-((y-1.27)/.52)**2),math.exp(-((y+1.28)/.52)**2))
+                x += (.025*arch - .022*(1-arch)) * (1 if i >= 4 else .5)
+                if i in (6,7,8): x -= .025
+            shaped.append((x,z))
+        prof=shaped
         right=[Vector((x,y,z)) for x,z in prof]
         left=[Vector((-x,y,z)) for x,z in reversed(prof[1:-1])]
         rings.append(right+left)
@@ -97,8 +107,8 @@ def build():
     base.build_mirrors(parts)
     base.build_well_liners(parts)
     for side in (-1,1):
-        for y in (.12,-.80):
-            kit.add_box(parts,(.022,.16,.032),(side*.867,y,.78),'Chrome')
+        for y in (.12,-.70):
+            kit.add_box(parts,(.045,.13,.025),(side*.89,y,.83),'Paint')
         # Low profile roof rails and rear spoiler are separate original trim details.
         kit.add_box(parts,(.035,1.25,.035),(side*.47,-.70,1.56),'Trim')
     kit.add_box(parts,(1.15,.09,.08),(0,1.99,.30),'Trim')
@@ -119,6 +129,33 @@ def build():
     for side in (-1,1):
         decaled_shape(deco,projector,.30,.045,side*.60,.79,'HeadLight','front lamp')
         decaled_shape(deco,projector,.34,.085,side*.55,.78,'TailLight','rear lamp',False)
+    # Shaped light housings and lower air intakes are surface projected so they
+    # follow the nose rather than floating in front of it.
+    def front_poly(points, material, offset=.017, label='front detail'):
+        v,f=kit.fan_mesh(points,rings=2)
+        projector.decal(deco,v,f,lambda u,v: Vector((u,3,.0+v)),
+                        Vector((0,-1,0)),offset,material,label)
+    for side in (-1,1):
+        def mirrored(points):
+            return [(side*x,z) for x,z in points]
+        front_poly(mirrored([(.39,.735),(.68,.755),(.70,.79),(.41,.80)]),'Trim',.018,'lamp surround')
+        front_poly(mirrored([(.41,.753),(.67,.77),(.67,.782),(.42,.785)]),'HeadLight',.025,'slim lamp')
+        front_poly(mirrored([(.48,.31),(.68,.32),(.66,.38),(.49,.39)]),'Trim',.018,'lower intake')
+    # Fine horizontal grille bars; short enough to remain inside the shield.
+    for z,w in ((.49,.72),(.54,.88),(.59,.98),(.64,1.04)):
+        front_poly([(-w/2,z-.004),(w/2,z-.004),(w/2,z+.004),(-w/2,z+.004)],
+                   'Chrome',.021,'grille bar')
+    def side_ribbon(side, keys, material, label):
+        v,f=kit.strip_mesh(keys,samples=24,across=2)
+        projector.decal(deco,v,f,lambda u,v: Vector((side*1.4,u,v)),
+                        Vector((-side,0,0)),.008,material,label)
+    for side in (-1,1):
+        # Door cut lines and handles make the four-door proportions legible.
+        for y in (.55,-.45):
+            side_ribbon(side,[(y,.91,.009),(y-.025,.70,.009),(y-.025,.46,.009)],'Trim','door seam')
+        for y in (.12,-.70):
+            side_ribbon(side,[(y-.06,.84,.016),(y+.06,.84,.016)],'Chrome','handle')
+        side_ribbon(side,[(-.78,.38,.045),(-.35,.38,.045),(.40,.38,.045),(.78,.38,.045)],'Trim','rocker')
     decaled_shape(deco,projector,.37,.10,0,.60,'Decal_White','rear plate',False)
     # Only finalize after projected meshes exist (the kit requires at least one face).
     trim=kit.finalize(deco,'Fascia',recalc=False)
