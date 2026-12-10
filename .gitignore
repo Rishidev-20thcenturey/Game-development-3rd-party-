@@ -4,3 +4,6 @@ node_modules/
 *.jks
 *.keystore
 __pycache__/
+
+# Private local test APKs (never publish)
+games/sakura-rally/winter/private-build/
