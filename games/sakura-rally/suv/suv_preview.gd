@@ -19,7 +19,7 @@ func _run() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-50, -35, 0)
 	sun.light_energy = 1.5
-	sun.shadow_enabled = true
+	sun.shadow_enabled = false
 	world.add_child(sun)
 	var floor_node := MeshInstance3D.new()
 	var floor_mesh := PlaneMesh.new()

@@ -110,12 +110,10 @@ for side in (-1,1):
     box(f'LowerSill{side}',(.03,.11,1.70),(side*.885,.37,0),'Trim')
 # Sculpted fictional front fascia: dark grille within a slim bright surround,
 # and narrow, angled lamps that sit against the front rather than floating bars.
-panel('GrilleSurround',[[-.62,.74,-2.135],[.62,.74,-2.135],
-                       [.48,.40,-2.135],[-.48,.40,-2.135]],'Bright')
-panel('FrontGrille',[[-.57,.71,-2.145],[.57,.71,-2.145],
-                     [.44,.43,-2.145],[-.44,.43,-2.145]],'Trim')
+panel('FrontGrille',[[-.57,.71,-2.16],[.57,.71,-2.16],
+                     [.44,.43,-2.16],[-.44,.43,-2.16]],'Trim')
 for y in (.49,.54,.59,.64):
-    box(f'GrilleBar{y}',(.82,.009,.008),(0,y,-2.15),'Rubber')
+    box(f'GrilleBar{y}',(.82,.009,.008),(0,y,-2.18),'Bright')
 for side in (-1,1):
     p=lambda x,y,z:[side*x,y,z]
     panel(f'HeadLamp{side}',[p(.57,.76,-2.095),p(.76,.82,-2.025),
