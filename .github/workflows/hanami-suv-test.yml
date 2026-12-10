@@ -57,6 +57,17 @@ jobs:
           timeout 300 "$GODOT" --headless --fixed-fps 60 --path build/sakura-rally -s res://suv_probe.gd 2>&1 | tee probe.log
           grep -q 'SUV PROBE: PASS' probe.log
           if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script' probe.log; then exit 1; fi
+      - name: Compare cars on Hanami road
+        run: |
+          set -o pipefail
+          for car in sakura hayate komorebi_suv; do
+            echo "Testing $car on Hanami"
+            timeout 300 "$GODOT" --headless --fixed-fps 120 --path build/sakura-rally -s res://tools/physics/map_drive.gd -- route=hanami car="$car" bot=analog > "lap-$car.log" 2>&1
+            line=$(grep '^LAP ' "lap-$car.log" | tail -1)
+            test -n "$line"
+            echo "::notice::$line"
+            echo "$line" >> lap-comparison.txt
+          done
       - name: Render prototype image
         run: |
           set -o pipefail
@@ -87,6 +98,8 @@ jobs:
             import.log
             probe.log
             preview.log
+            lap-*.log
+            lap-comparison.txt
           retention-days: 7
           if-no-files-found: ignore
 
