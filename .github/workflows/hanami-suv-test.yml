@@ -35,7 +35,7 @@ jobs:
           mv build/sakura-rally-* build/sakura-rally
           python3 games/sakura-rally/prepare.py build/sakura-rally
           python3 -m venv "$RUNNER_TEMP/suv-model"
-          "$RUNNER_TEMP/suv-model/bin/pip" install 'bpy==4.2.23' > pip-build.log 2>&1 || {
+          "$RUNNER_TEMP/suv-model/bin/pip" install 'numpy<2' 'bpy==4.2.23' > pip-build.log 2>&1 || {
             tail -15 pip-build.log | while IFS= read -r line; do echo "::error::$line"; done
             exit 1
           }
