@@ -132,8 +132,10 @@ def build():
     # Shaped light housings and lower air intakes are surface projected so they
     # follow the nose rather than floating in front of it.
     def front_poly(points, material, offset=.017, label='front detail'):
-        v,f=kit.fan_mesh(points,rings=2)
-        projector.decal(deco,v,f,lambda u,v: Vector((u,3,.0+v)),
+        cx=sum(p[0] for p in points)/len(points)
+        cz=sum(p[1] for p in points)/len(points)
+        v,f=kit.fan_mesh([(x-cx,z-cz) for x,z in points],rings=2)
+        projector.decal(deco,v,f,lambda u,v: Vector((cx+u,3,cz+v)),
                         Vector((0,-1,0)),offset,material,label)
     for side in (-1,1):
         def mirrored(points):
