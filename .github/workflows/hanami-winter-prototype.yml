@@ -1,0 +1,93 @@
+name: Hanami winter road experiment
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'games/sakura-rally/winter/**'
+      - '.github/workflows/hanami-winter-prototype.yml'
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot and renderer
+        run: |
+          set -euo pipefail
+          V=4.7.2-stable
+          curl -fsSL "https://github.com/godotengine/godot/releases/download/$V/Godot_v${V}_linux.x86_64.zip" -o godot.zip
+          unzip -q godot.zip
+          chmod +x "Godot_v${V}_linux.x86_64"
+          echo "GODOT=$PWD/Godot_v${V}_linux.x86_64" >> "$GITHUB_ENV"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri > /dev/null
+      - name: Prepare separate winter test project
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          curl -fsSL https://codeload.github.com/SummerEngine/sakura-rally/tar.gz/4c2da60c79922a2028752221225577f504aeca46 | tar xz -C build
+          mv build/sakura-rally-* build/sakura-rally
+          python3 games/sakura-rally/prepare.py build/sakura-rally
+          python3 games/sakura-rally/winter/install.py build/sakura-rally
+      - name: Import
+        run: |
+          set -o pipefail
+          "$GODOT" --headless --path build/sakura-rally --import > import.log 2>&1
+          if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|Compile Error' import.log; then exit 1; fi
+      - name: Drive existing Hanami route
+        run: |
+          set -o pipefail
+          timeout 300 "$GODOT" --headless --fixed-fps 120 --path build/sakura-rally -s res://tools/physics/map_drive.gd -- route=hanami car=sakura bot=analog > lap.log 2>&1
+          line=$(grep '^LAP ' lap.log | tail -1)
+          echo "::notice::$line"
+          echo "$line" | grep 'finished=true'
+          if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|Compile Error' lap.log; then exit 1; fi
+      - name: Render actual road preview
+        run: |
+          set -o pipefail
+          timeout 300 env LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s '-screen 0 1280x720x24' "$GODOT" --rendering-method gl_compatibility --audio-driver Dummy --resolution 1280x720 --path build/sakura-rally -s res://winter_preview.gd > preview.log 2>&1 || { tail -15 preview.log | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }
+          if grep -E 'SCRIPT ERROR|SHADER ERROR|Parse Error|Failed to load script|Compile Error' preview.log; then exit 1; fi
+          test -s build/sakura-rally/winter_preview.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: winter-preview
+          path: build/sakura-rally/winter_preview.png
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: winter-logs
+          path: |
+            import.log
+            lap.log
+            preview.log
+          if-no-files-found: ignore
+          retention-days: 7
+  save-preview:
+    needs: validate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: winter-preview
+          path: preview
+      - name: Save visual preview on current branch
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          cp preview/winter_preview.png games/sakura-rally/winter/winter_preview.png
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add games/sakura-rally/winter/winter_preview.png
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'Save winter road preview [skip ci]'
+          git push origin "HEAD:$BRANCH"
