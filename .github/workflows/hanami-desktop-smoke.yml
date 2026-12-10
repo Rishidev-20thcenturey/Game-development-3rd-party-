@@ -44,6 +44,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: 128c2d7fb7623df2a968d99821124e7849dc7781
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
       - name: Install official Godot editor and export templates
         run: |
           set -euo pipefail
@@ -80,7 +83,7 @@ jobs:
           curl -fsSL "https://codeload.github.com/${UPSTREAM_REPO}/tar.gz/${UPSTREAM_SHA}" | tar xz -C build
           mv build/sakura-rally-* "$PROJ"
           rm -rf "$PROJ/docs/renders" "$PROJ/tools/audio/cache"
-          python3 games/sakura-rally/prepare.py "$PROJ"
+          python games/sakura-rally/prepare.py "$PROJ"
       - name: Add Windows, Linux & macOS export presets
         run: |
           cat >> "$PROJ/export_presets.cfg" <<EOF
@@ -177,7 +180,6 @@ jobs:
           application/version="${VERSION_NAME}"
           codesign/codesign=0
           EOF
-          sed -i 's/^          //' "$PROJ/export_presets.cfg"
 
       - name: Import and export locally, no public upload
         run: |
