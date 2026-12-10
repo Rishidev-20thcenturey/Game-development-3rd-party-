@@ -30,20 +30,23 @@ base.__file__ = str(upstream / 'tools/blender/build_car_hayate.py')
 exec(compile(source.rstrip()[:-len('main()')], base.__file__, 'exec'), base.__dict__)
 
 # Smooth, taller crossover body; front +Y in Blender becomes front -Z in Godot.
-base.ZTOP = kit.Curve([(-2.02,.83),(-1.98,.90),(-1.85,.94),(-1.4,.97),
-                       (-.65,.99),(.2,1.0),(.8,.99),(1.25,.94),
-                       (1.6,.90),(1.9,.84),(2.01,.76)])
-base.CROWN = kit.Curve([(-2.02,.03),(0,.035),(2.01,.03)])
-base.WB = kit.Curve([(-2.02,.83),(-.8,.86),(.8,.86),(2.01,.81)])
-base.FLARE_WHEEL = .055
-base.Z_CREASE = .67
-base.GH_RING0 = [(0.0,.76),(.40,.74),(.66,.68),(.78,.58),(.80,.20),
-                 (.80,-.35),(.80,-.90),(.785,-1.36),(.70,-1.57),(.42,-1.66),(0,-1.68)]
-base.GH_RING1 = [(0,.03),(.36,.02),(.56,-.015),(.625,-.08),(.635,-.25),
-                 (.64,-.48),(.64,-.76),(.63,-1.02),(.56,-1.12),(.36,-1.16),(0,-1.17)]
-base.GH_Z1 = 1.47
-base.GH_Z2 = 1.51
-base.ROOF_YC = -.52
+base.ZTOP = kit.Curve([(-2.02,.82),(-1.98,.91),(-1.85,.98),(-1.4,1.02),
+                       (-.65,1.02),(.2,1.01),(.8,.98),(1.25,.94),
+                       (1.6,.89),(1.85,.83),(1.98,.76),(2.01,.70)])
+base.CROWN = kit.Curve([(-2.02,.055),(0,.055),(2.01,.06)])
+base.WB = kit.Curve([(-2.02,.75),(-1.8,.83),(-.8,.87),(.8,.87),(1.8,.81),(2.01,.73)])
+base.KPLAN = kit.Curve([(-2.02,.82),(-1.98,.9),(-1.86,.97),(-1.7,1),
+                        (1.65,1),(1.83,.97),(1.96,.88),(2.01,.8)])
+base.FLARE_WHEEL = .065
+base.Z_CREASE = .69
+# A longer enclosed rear cabin avoids the previous pickup-like rear deck.
+base.GH_RING0 = [(0.0,.78),(.40,.76),(.66,.70),(.78,.60),(.80,.18),
+                 (.80,-.40),(.80,-1.05),(.77,-1.65),(.68,-1.88),(.4,-1.94),(0,-1.95)]
+base.GH_RING1 = [(0,.04),(.36,.03),(.56,-.01),(.625,-.09),(.635,-.28),
+                 (.64,-.55),(.64,-.93),(.60,-1.42),(.52,-1.57),(.32,-1.62),(0,-1.63)]
+base.GH_Z1 = 1.52
+base.GH_Z2 = 1.55
+base.ROOF_YC = -.77
 
 def shell():
     rings=[]
@@ -55,7 +58,7 @@ def shell():
     bm=bmesh.new()
     def material_for(_a,j):
         edge=j if j <= 10 else 21-j
-        return 'Trim' if edge >= 8 else 'Paint'
+        return 'Trim' if edge >= 7 else 'Paint'
     kit.loft(bm,rings,closed=True,cap_start=True,cap_end=True,mat_fn=material_for,cap_mat='Paint')
     bmesh.ops.recalc_face_normals(bm,faces=bm.faces)
     return bm
@@ -78,7 +81,7 @@ def build():
     specs=[('Paint','#e4e5e8',.26,.15,None,0),('Paint2','#c4cbd4',.32,.10,None,0),
            ('Trim','#202834',.65,.04,None,0),('Chrome','#aab5c0',.25,.65,None,0),
            ('Glass','#283b50',.15,.08,None,0),('Rubber','#202126',.85,0,None,0),
-           ('Rim','#aeb8c2',.28,.6,None,0),('HeadLight','#f7f8ff',.18,0,'#eef4ff',1.4),
+           ('Rim','#404955',.28,.6,None,0),('HeadLight','#f7f8ff',.18,0,'#eef4ff',1.4),
            ('TailLight','#ae2435',.25,0,'#ff2030',1.2),('Decal_White','#f2f1ea',.4,0,None,0),
            ('Number','#25252b',.5,0,None,0),('Accent','#d29b42',.4,0,None,0)]
     kit.build_materials(specs)
@@ -97,15 +100,24 @@ def build():
         for y in (.12,-.80):
             kit.add_box(parts,(.022,.16,.032),(side*.867,y,.78),'Chrome')
         # Low profile roof rails and rear spoiler are separate original trim details.
-        kit.add_box(parts,(.035,1.25,.035),(side*.47,-.48,1.52),'Trim')
+        kit.add_box(parts,(.035,1.25,.035),(side*.47,-.70,1.56),'Trim')
     kit.add_box(parts,(1.15,.09,.08),(0,1.99,.30),'Trim')
     kit.add_box(parts,(1.22,.10,.11),(0,-2.01,.35),'Trim')
     detail=kit.finalize(parts,'Details',bevel_angle=50,bevel_width=.004,bevel_segments=2)
     deco=bmesh.new()
     # Fictional fascia: wide, dark grille; slender lamps; no real-world badges.
-    decaled_shape(deco,projector,1.15,.29,0,.56,'Trim','front grille')
+    # Broad, tapered shield grille with a slim metallic surround, rather than
+    # the previous plain rectangular opening. No manufacturer's badge.
+    def grille(scale, material, offset):
+        outline=[(.62,.14),(.57,-.04),(.46,-.19),(.28,-.23),
+                 (-.28,-.23),(-.46,-.19),(-.57,-.04),(-.62,.14)]
+        verts, faces=kit.fan_mesh([(x*scale,z*scale) for x,z in outline],rings=3)
+        projector.decal(deco,verts,faces,lambda u,v: Vector((u,3,.58+v)),
+                        Vector((0,-1,0)),offset,material,'shield grille')
+    grille(1.04,'Chrome',.006)
+    grille(.96,'Trim',.013)
     for side in (-1,1):
-        decaled_shape(deco,projector,.29,.070,side*.64,.78,'HeadLight','front lamp')
+        decaled_shape(deco,projector,.30,.045,side*.60,.79,'HeadLight','front lamp')
         decaled_shape(deco,projector,.34,.085,side*.55,.78,'TailLight','rear lamp',False)
     decaled_shape(deco,projector,.37,.10,0,.60,'Decal_White','rear plate',False)
     # Only finalize after projected meshes exist (the kit requires at least one face).
