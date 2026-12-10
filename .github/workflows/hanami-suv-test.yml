@@ -1,0 +1,71 @@
+name: Hanami Drift SUV prototype check
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - games/sakura-rally/suv/**
+      - .github/workflows/hanami-suv-test.yml
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot
+        run: |
+          set -euo pipefail
+          V=4.7.2-stable
+          curl -fsSL "https://github.com/godotengine/godot/releases/download/$V/Godot_v${V}_linux.x86_64.zip" -o godot.zip
+          unzip -q godot.zip
+          chmod +x "Godot_v${V}_linux.x86_64"
+          echo "GODOT=$PWD/Godot_v${V}_linux.x86_64" >> "$GITHUB_ENV"
+      - name: Prepare original game and opt-in prototype
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          curl -fsSL https://codeload.github.com/SummerEngine/sakura-rally/tar.gz/4c2da60c79922a2028752221225577f504aeca46 | tar xz -C build
+          mv build/sakura-rally-* build/sakura-rally
+          python3 games/sakura-rally/prepare.py build/sakura-rally
+          python3 games/sakura-rally/suv/install.py build/sakura-rally
+      - name: Import game and SUV
+        run: |
+          set -o pipefail
+          "$GODOT" --headless --path build/sakura-rally --import > import.log 2>&1
+          tail -30 import.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|Compile Error' import.log; then exit 1; fi
+      - name: Check SUV scene and garage catalogue
+        run: |
+          set -o pipefail
+          "$GODOT" --headless --path build/sakura-rally -s res://suv_probe.gd 2>&1 | tee probe.log
+          grep -q 'SUV PROBE: PASS' probe.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script' probe.log; then exit 1; fi
+      - name: Render prototype image
+        run: |
+          set -o pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri > /dev/null
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s '-screen 0 1280x720x24' "$GODOT" --rendering-method gl_compatibility --audio-driver Dummy --resolution 1280x720 --path build/sakura-rally -s res://suv_preview.gd 2>&1 | tee preview.log
+          test -s build/sakura-rally/suv_preview.png
+      - name: Upload visual preview only
+        uses: actions/upload-artifact@v4
+        with:
+          name: hanami-suv-prototype-preview
+          path: build/sakura-rally/suv_preview.png
+          retention-days: 14
+          if-no-files-found: error
+      - name: Upload diagnostic logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hanami-suv-prototype-logs
+          path: |
+            import.log
+            probe.log
+            preview.log
+          retention-days: 7
+          if-no-files-found: ignore
