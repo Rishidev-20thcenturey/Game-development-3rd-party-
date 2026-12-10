@@ -39,8 +39,8 @@ jobs:
             tail -15 pip-build.log | while IFS= read -r line; do echo "::error::$line"; done
             exit 1
           }
-          "$RUNNER_TEMP/suv-model/bin/python" games/sakura-rally/suv/build_suv_blender.py build/sakura-rally > model-build.log 2>&1 || {
-            tail -25 model-build.log | while IFS= read -r line; do echo "::error::$line"; done
+          PYTHONUNBUFFERED=1 "$RUNNER_TEMP/suv-model/bin/python" -X faulthandler games/sakura-rally/suv/build_suv_blender.py build/sakura-rally > model-build.log 2>&1 || {
+            tail -100 model-build.log | while IFS= read -r line; do echo "::error::$line"; done
             exit 1
           }
           tail -30 model-build.log
