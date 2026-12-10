@@ -20,8 +20,7 @@ Read this first. It is the quick index; the details live in the linked files.
   project; asset provenance remains unverified. Cocos Creator 3.8.8, TypeScript,
   Chinese text, early-stage WeChat mini-game. No APK has been built or tested;
   no upstream release was found. The sandbox lacks the Cocos editor. A test-only
-  Cocos/Android workflow was started as run `48348533460` (in progress when last
-  checked): https://github.com/Rishidev-20thcenturey/Game-development-3rd-party-/actions/runs/48348533460
+  Cocos/Android workflow run `48348533460` was cancelled before producing an APK: https://github.com/Rishidev-20thcenturey/Game-development-3rd-party-/actions/runs/48348533460
   Check the run and logs; do not claim success or publish without owner approval
   and rights checks. A successful Actions artifact may require GitHub login.
 - The earlier order launch → winter update → next game concerned the **Google Play
@@ -39,6 +38,15 @@ Read this first. It is the quick index; the details live in the linked files.
   and the YouTube video https://youtu.be/WTkEPA7gCPo. Images/video centering was
   paused; announcement blog publication is unconfirmed. Reddit promotion was
   posted; whether upstream attribution was added to that post is unconfirmed.
+- **Desktop test evidence:** [CI run 48464596027](https://github.com/Rishidev-20thcenturey/Game-development-3rd-party-/actions/runs/48464596027)
+  rebuilt using upstream and port inputs from the original desktop release and
+  passed headless startup on Windows 2022 x86-64, Ubuntu x86-64, and macOS 15
+  Intel. No paid binaries were uploaded. This is not a graphical/gameplay test,
+  and the rebuilt files are not the exact itch.io uploads. macOS Apple Silicon,
+  Gatekeeper/notarization, graphics, sound, inputs and hardware compatibility
+  remain unverified. Obtain the actual ZIPs privately for checksums and test them
+  on real devices before claiming full compatibility. macOS export has signing
+  disabled, so Gatekeeper may block it.
 - **Google Play is not yet launched.** The owner has already researched its account
   and payment requirements; don't suggest repeating that research. Their updated PAN,
   bank account and debit card are pending, and the partner's card was also a blocker.
