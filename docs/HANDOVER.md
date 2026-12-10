@@ -17,13 +17,18 @@ Read this first. It is the quick index; the details live in the linked files.
   opt-in fictional compact SUV named Komorebi is under development in
   `games/sakura-rally/suv/`. [Prototype image](https://github.com/Rishidev-20thcenturey/Game-development-3rd-party-/raw/refs/heads/arena/33a238f7-game-development-3rd-party/games/sakura-rally/suv/suv_preview.png)
   is an isolated Godot render, not gameplay. [CI run 48474237702](https://github.com/Rishidev-20thcenturey/Game-development-3rd-party-/actions/runs/48474237702)
-  passed catalogue, scene-load and four-wheel-pivot checks. This is a basic
-  first-pass model, not yet the requested high-quality finished car. The experiment
-  is not in live builds: `suv/install.py` applies it only when explicitly invoked
-  after preparing a fresh upstream tree. It reuses Sakura physics/collision and
-  placeholder stats; visual refinement, proper SUV hull, handling, phone tests,
-  livery/garage and race gameplay remain to be verified. No Mazda names, logos,
-  or copied meshes are used. Do not claim real-vehicle rights are cleared.
+  initially passed catalogue, scene-load and wheel-pivot checks. The owner approved
+  the concept direction and asked for a finished car exceeding the originals. The
+  current model is still visibly low-poly and not yet at that quality. Latest
+  [test run 48476365596](https://github.com/Rishidev-20thcenturey/Game-development-3rd-party-/actions/runs/48476365596)
+  passed selecting the SUV, loading the model, livery/light binding, and headless
+  straight-line acceleration on a flat surface. It has its own experimental hull,
+  mass and suspension settings, but uses Sakura's drivetrain and wheel geometry;
+  stats and tuning are provisional. Visual refinement, in-game rendering, cornering,
+  collision, races, phone gameplay and comparison with the original cars remain.
+  The experiment is not in live builds: `suv/install.py` is opt-in on a fresh
+  prepared upstream tree. No Mazda names, logos, or copied meshes are used; do not
+  claim real-vehicle design rights are cleared.
 - **Twelve Fate is an evaluation candidate, not an approved release.** The owner
   asked for a mobile test APK to see what is inside before deciding whether to
   publish. [Source](https://github.com/windy341524-glitch/twelve-fate-cocos),
