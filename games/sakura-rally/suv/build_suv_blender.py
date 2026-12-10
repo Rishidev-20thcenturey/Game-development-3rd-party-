@@ -123,3 +123,8 @@ def build():
     print('Built',out)
 
 build()
+# Standalone bpy can crash during interpreter teardown after a successful export.
+# Exit only after the exporter completed and output streams are flushed.
+sys.stdout.flush()
+sys.stderr.flush()
+os._exit(0)
