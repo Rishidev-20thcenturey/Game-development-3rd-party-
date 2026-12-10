@@ -39,17 +39,27 @@ func _run() -> void:
 	world.add_child(camera)
 	camera.look_at(Vector3(0, 0.8, 0), Vector3.UP)
 	camera.current = true
-	for i in 30:
-		await process_frame
-	var image := root.get_texture().get_image()
-	if image == null or image.is_empty():
-		push_error("SUV PREVIEW: failed to get image")
-		quit(1)
-		return
-	var result := image.save_png(ProjectSettings.globalize_path("res://suv_preview.png"))
-	if result != OK:
-		push_error("SUV PREVIEW: failed to write image")
-		quit(1)
-		return
-	print("SUV PREVIEW: saved suv_preview.png")
+	# Multiple angles expose silhouette and rear details that a single hero view hides.
+	var views := [
+		{"file": "suv_preview.png", "position": Vector3(5.0, 2.9, -6.4)},
+		{"file": "suv_side.png", "position": Vector3(8.5, 1.6, 0)},
+		{"file": "suv_rear.png", "position": Vector3(5.0, 2.9, 6.4)},
+		{"file": "suv_front.png", "position": Vector3(0, 1.9, -8.5)},
+	]
+	for view in views:
+		camera.position = view["position"]
+		camera.look_at(Vector3(0, 0.8, 0), Vector3.UP)
+		for i in 15:
+			await process_frame
+		var image := root.get_texture().get_image()
+		if image == null or image.is_empty():
+			push_error("SUV PREVIEW: failed to get image")
+			quit(1)
+			return
+		var result := image.save_png(ProjectSettings.globalize_path("res://" + view["file"]))
+		if result != OK:
+			push_error("SUV PREVIEW: failed to write " + view["file"])
+			quit(1)
+			return
+		print("SUV PREVIEW: saved " + view["file"])
 	quit(0)
