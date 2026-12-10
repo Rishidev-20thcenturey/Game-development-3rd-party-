@@ -37,48 +37,94 @@ def mesh(name, vertices, faces, mat):
     add(name, trimesh.Trimesh(vertices=vertices, faces=faces, process=False), mat)
 def panel(name, points, mat):
     mesh(name, points, [[0,1,2],[0,2,3]], mat)
-# Wide, sculpted, faceted chassis: cross sections at front (-Z) to tail (+Z).
-# Per ring: bottom-left, shoulder-left, shoulder-right, bottom-right.
-rings=[(-2.12,.72,.40,.69),(-1.92,.82,.30,.83),(-1.37,.87,.27,.94),
-       (-.65,.88,.26,1.00),(.55,.88,.26,1.02),(1.42,.86,.27,.96),
-       (1.93,.80,.31,.87),(2.08,.73,.41,.76)]
+# The body is lofted through many cross sections: a rounded nose, broad shoulders,
+# a subtly arched bonnet and a tapered tail.  Cut the body side up around the
+# tyre positions rather than hiding the wheels behind an unbroken box.
+profile = [(-2.12,.61,.68),(-2.03,.72,.76),(-1.88,.80,.84),(-1.55,.86,.92),
+           (-1.15,.89,.98),(-.68,.89,1.00),(.15,.89,1.01),(.90,.88,1.00),
+           (1.48,.86,.96),(1.83,.81,.88),(2.02,.73,.80),(2.10,.65,.73)]
+zs = sorted(set([v[0] for v in profile] + [round(-2.12+i*4.22/72,5) for i in range(73)]))
 verts=[]
-for z,w,b,t in rings:
-    verts += [[-w*.94,b,z],[-w,t,z],[w,t,z],[w*.94,b,z]]
+for z in zs:
+    w=float(np.interp(z,[r[0] for r in profile],[r[1] for r in profile]))
+    top=float(np.interp(z,[r[0] for r in profile],[r[2] for r in profile]))
+    # The front and rear tyre wells leave a 0.39m opening around the 0.33m tyre.
+    bottom=.30
+    for axle in (-1.27,1.28):
+        d=abs(z-axle)
+        if d < .385:
+            bottom=max(bottom,.33+math.sqrt(max(0,.385**2-d**2)))
+    bottom=min(bottom,top-.12)
+    verts += [[-w*.90,bottom,z],[-w,bottom+.025,z],[-w,top-.13,z],
+              [-w*.90,top-.025,z],[-w*.62,top,z],[0,top+.016,z],
+              [w*.62,top,z],[w*.90,top-.025,z],[w,top-.13,z],
+              [w,bottom+.025,z],[w*.90,bottom,z]]
 faces=[]
-for i in range(len(rings)-1):
-    for j in range(4):
-        a=i*4+j;b=i*4+(j+1)%4;c=(i+1)*4+(j+1)%4;d=(i+1)*4+j
+n=11
+for i in range(len(zs)-1):
+    for j in range(n-1):
+        a=i*n+j;b=a+1;c=(i+1)*n+j+1;d=(i+1)*n+j
         faces += [[a,b,c],[a,c,d]]
-faces += [[0,2,1],[0,3,2],[28,29,30],[28,30,31]]
-mesh('Coachwork',verts,faces,'Paint')
-# Cabin is a compact crossover greenhouse, with tapered roof and raked pillars.
-cabin=[[-.79,.95,-.77],[.79,.95,-.77],[-.59,1.53,-.32],[.59,1.53,-.32],
-       [-.78,.99,1.34],[.78,.99,1.34],[-.58,1.49,1.03],[.58,1.49,1.03]]
-mesh('CabinShell',cabin,[[0,1,3],[0,3,2],[4,6,7],[4,7,5],[2,3,7],[2,7,6],
-                         [0,2,6],[0,6,4],[1,5,7],[1,7,3]],'Paint')
-# Glazing inset within shell to leave thick painted A/B/C pillars.
-panel('Windscreen',[[-.70,1.00,-.76],[.70,1.00,-.76],[.52,1.48,-.325],[-.52,1.48,-.325]],'Glass')
-panel('RearGlass',[[.68,1.04,1.34],[-.68,1.04,1.34],[-.51,1.44,1.035],[.51,1.44,1.035]],'Glass')
+mesh('SculptedCoachwork',verts,faces,'Paint')
+# Roof line, steep raked windscreen, wide dark glazing and rounded rear pillar.
+# Cabin surfaces are separately modelled so the glass cannot z-fight with paint.
+front_low_z=-.86
+front_top_z=-.30
+rear_low_z=1.55
+rear_top_z=1.12
+panel('Windscreen',[[-.70,1.025,front_low_z],[.70,1.025,front_low_z],
+                    [.565,1.48,front_top_z],[-.565,1.48,front_top_z]],'Glass')
+panel('TailGlass',[[.69,1.02,rear_low_z],[-.69,1.02,rear_low_z],
+                   [-.55,1.43,rear_top_z],[.55,1.43,rear_top_z]],'Glass')
+# Roof is slightly crowned and tapers toward the rear.
+mesh('Roof',[[-.60,1.49,-.30],[0,1.53,-.30],[.60,1.49,-.30],
+             [-.59,1.44,1.12],[0,1.48,1.12],[.59,1.44,1.12]],
+            [[0,1,4],[0,4,3],[1,2,5],[1,5,4]],'Paint')
 for side in (-1,1):
     p=lambda x,y,z:[side*x,y,z]
-    panel(f'FrontWindow{side}',[p(.778,1.035,-.64),p(.597,1.465,-.29),p(.59,1.46,.30),p(.78,1.04,.30)],'Glass')
-    panel(f'RearWindow{side}',[p(.78,1.04,.37),p(.59,1.46,.37),p(.58,1.435,.96),p(.77,1.055,1.20)],'Glass')
-    box(f'Sill{side}',(.045,.14,2.3),(side*.873,.38,.03),'Trim')
-    box(f'FrontHandle{side}',(.035,.035,.17),(side*.883,.82,-.12),'Bright')
-    box(f'RearHandle{side}',(.035,.035,.17),(side*.883,.84,.72),'Bright')
-    box(f'Mirror{side}',(.20,.10,.20),(side*.90,1.05,-.59),'Trim')
-    box(f'RoofRail{side}',(.045,.045,1.42),(side*.46,1.55,.36),'Trim')
-# Front/rear design has no real-world badges, logos, or exact grille copying.
-box('FrontLowerBumper',(1.45,.16,.10),(0,.38,-2.12),'Trim')
-box('FrontGrille',(1.02,.22,.055),(0,.64,-2.14),'Trim')
-for y in (.58,.64,.70): box(f'GrilleBar{y}',(.90,.012,.012),(0,y,-2.175),'Bright')
+    # Side windows use a continuous outer envelope; the center pillars are
+    # separate trim strips, not boxes protruding from the body.
+    panel(f'FrontWindow{side}',[p(.805,1.035,-.72),p(.60,1.455,-.27),
+                                p(.595,1.445,.28),p(.83,1.035,.28)],'Glass')
+    panel(f'RearWindow{side}',[p(.83,1.035,.34),p(.595,1.445,.34),
+                               p(.575,1.405,1.05),p(.80,1.035,1.39)],'Glass')
+    panel(f'Pillar{side}',[p(.826,1.027,.28),p(.60,1.46,.28),
+                           p(.60,1.46,.34),p(.826,1.027,.34)],'Trim')
+    # Narrow roof rails and flush door handles.
+    box(f'FrontHandle{side}',(.02,.028,.16),(side*.895,.82,-.10),'Bright')
+    box(f'RearHandle{side}',(.02,.028,.16),(side*.895,.82,.72),'Bright')
+    box(f'RoofRail{side}',(.035,.025,1.35),(side*.46,1.525,.40),'Trim')
+    box(f'MirrorStem{side}',(.12,.045,.08),(side*.87,1.07,-.64),'Trim')
+    box(f'MirrorCap{side}',(.18,.085,.16),(side*.93,1.10,-.64),'Paint')
+    # Dark wheel-arch flares, flush along the body side, distinct from tyres.
+    for axle,tag in [(-1.27,'F'),(1.28,'R')]:
+        arc_verts=[]
+        for i in range(25):
+            angle=math.pi*i/24
+            for radius in (.355,.398):
+                arc_verts.append([side*.895,.33+radius*math.sin(angle),axle+radius*math.cos(angle)])
+        arc_faces=[]
+        for i in range(24):
+            a=2*i;arc_faces += [[a,a+1,a+3],[a,a+3,a+2]]
+        mesh(f'Arch_{tag}_{side}',arc_verts,arc_faces,'Trim')
+    box(f'LowerSill{side}',(.03,.11,1.70),(side*.885,.37,0),'Trim')
+# Sculpted fictional front fascia: dark grille within a slim bright surround,
+# and narrow, angled lamps that sit against the front rather than floating bars.
+panel('GrilleSurround',[[-.62,.74,-2.135],[.62,.74,-2.135],
+                       [.48,.40,-2.135],[-.48,.40,-2.135]],'Bright')
+panel('FrontGrille',[[-.57,.71,-2.145],[.57,.71,-2.145],
+                     [.44,.43,-2.145],[-.44,.43,-2.145]],'Trim')
+for y in (.49,.54,.59,.64):
+    box(f'GrilleBar{y}',(.82,.009,.008),(0,y,-2.15),'Rubber')
 for side in (-1,1):
-    box(f'HeadLamp{side}',(.43,.105,.065),(side*.61,.76,-2.08),'Lamp')
-    box(f'TailLamp{side}',(.42,.10,.06),(side*.57,.79,2.07),'Tail')
-    box(f'FrontSkid{side}',(.32,.045,.06),(side*.45,.33,-2.17),'Bright')
-box('RearBumper',(1.42,.15,.10),(0,.40,2.08),'Trim')
-box('RearPlate',(.35,.12,.018),(0,.66,2.133),'Bright')
+    p=lambda x,y,z:[side*x,y,z]
+    panel(f'HeadLamp{side}',[p(.57,.76,-2.095),p(.76,.82,-2.025),
+                             p(.75,.77,-2.035),p(.58,.70,-2.10)],'Lamp')
+    panel(f'TailLamp{side}',[p(.43,.77,2.115),p(.72,.79,2.065),
+                             p(.72,.71,2.075),p(.43,.70,2.12)],'Tail')
+box('FrontSkid',(1.1,.07,.06),(0,.30,-2.12),'Trim')
+box('RearBumper',(1.24,.12,.075),(0,.39,2.075),'Trim')
+box('RearPlate',(.30,.10,.012),(0,.61,2.11),'Bright')
 # Wheels around local X with origins on physics wheel centres; 10 visible spokes.
 rot=trimesh.transformations.rotation_matrix(math.pi/2,[0,1,0])
 for suffix,x,z in [('FL',-.78,-1.27),('FR',.78,-1.27),('RL',-.78,1.28),('RR',.78,1.28)]:

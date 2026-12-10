@@ -31,6 +31,7 @@ func _run() -> void:
 	world.add_child(floor_node)
 	var car := (load("res://scenes/car/car_komorebi_suv.tscn") as PackedScene).instantiate() as RigidBody3D
 	car.freeze = true
+	car.livery_primary = Color("b71932")
 	world.add_child(car)
 	var camera := Camera3D.new()
 	camera.position = Vector3(5.0, 2.9, -6.4)
