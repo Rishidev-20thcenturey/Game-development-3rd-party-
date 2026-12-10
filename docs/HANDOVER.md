@@ -13,6 +13,17 @@ Read this first. It is the quick index; the details live in the linked files.
   each game's code, story, graphics, audio, fonts, trademarks and third-party terms;
   retain required notices. A public repo alone is not a licence. Quality, meaningful
   improvements and store rules matter; do not imply blanket rights over assets.
+- **Winter arc first step: original SUV prototype.** At the owner's request an
+  opt-in fictional compact SUV named Komorebi is under development in
+  `games/sakura-rally/suv/`. [Prototype image](https://github.com/Rishidev-20thcenturey/Game-development-3rd-party-/raw/refs/heads/arena/33a238f7-game-development-3rd-party/games/sakura-rally/suv/suv_preview.png)
+  is an isolated Godot render, not gameplay. [CI run 48474237702](https://github.com/Rishidev-20thcenturey/Game-development-3rd-party-/actions/runs/48474237702)
+  passed catalogue, scene-load and four-wheel-pivot checks. This is a basic
+  first-pass model, not yet the requested high-quality finished car. The experiment
+  is not in live builds: `suv/install.py` applies it only when explicitly invoked
+  after preparing a fresh upstream tree. It reuses Sakura physics/collision and
+  placeholder stats; visual refinement, proper SUV hull, handling, phone tests,
+  livery/garage and race gameplay remain to be verified. No Mazda names, logos,
+  or copied meshes are used. Do not claim real-vehicle rights are cleared.
 - **Twelve Fate is an evaluation candidate, not an approved release.** The owner
   asked for a mobile test APK to see what is inside before deciding whether to
   publish. [Source](https://github.com/windy341524-glitch/twelve-fate-cocos),
