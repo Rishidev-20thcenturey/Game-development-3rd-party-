@@ -43,7 +43,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 128c2d7
+          ref: 128c2d7fb7623df2a968d99821124e7849dc7781
       - name: Install official Godot editor and export templates
         run: |
           set -euo pipefail
