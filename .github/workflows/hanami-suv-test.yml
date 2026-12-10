@@ -33,7 +33,11 @@ jobs:
           python3 games/sakura-rally/prepare.py build/sakura-rally
           python3 -m venv "$RUNNER_TEMP/suv-model"
           "$RUNNER_TEMP/suv-model/bin/pip" install -q 'bpy==4.2.23'
-          "$RUNNER_TEMP/suv-model/bin/python" games/sakura-rally/suv/build_suv_blender.py build/sakura-rally
+          "$RUNNER_TEMP/suv-model/bin/python" games/sakura-rally/suv/build_suv_blender.py build/sakura-rally > model-build.log 2>&1 || {
+            tail -25 model-build.log | while IFS= read -r line; do echo "::error::$line"; done
+            exit 1
+          }
+          tail -30 model-build.log
           python3 games/sakura-rally/suv/install.py build/sakura-rally
       - name: Import game and SUV
         run: |
