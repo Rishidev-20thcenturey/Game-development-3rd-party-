@@ -1,5 +1,5 @@
 name: Winter private Android test export
-# One-time session transfer. APK is never uploaded as a GitHub artifact or release.
+# One-time encrypted test archive. Plain APK is never uploaded as an artifact or release.
 on:
   push:
     paths:
@@ -79,16 +79,19 @@ jobs:
             else echo "::error::Missing $f"; exit 1; fi
           done
           sha256sum "$RUNNER_TEMP/HanamiWinter-test.apk"
-      - name: Transfer encrypted APK to session only
+      - name: Encrypt temporary test archive
         run: |
           set -euo pipefail
-          openssl cms -encrypt -aes256 -binary -in "$RUNNER_TEMP/HanamiWinter-test.apk" -out "$RUNNER_TEMP/winter.cms" -outform DER games/sakura-rally/winter/transfer-cert.pem
-          mkdir "$RUNNER_TEMP/chunks"
-          split -b 1000000 -d -a 4 "$RUNNER_TEMP/winter.cms" "$RUNNER_TEMP/chunks/part"
-          index=0
-          for part in "$RUNNER_TEMP"/chunks/part*; do
-            curl --fail --silent --show-error --max-time 90 -X POST -H 'Content-Type: application/octet-stream' --data-binary @"$part" "https://8787-i75elur3rvj79z8817ewt.e2b.app/chunk/$index" > /dev/null
-            index=$((index+1))
-          done
-          curl --fail --silent --show-error --max-time 180 -X POST 'https://8787-i75elur3rvj79z8817ewt.e2b.app/finish'
-          rm -f "$RUNNER_TEMP/winter.cms" "$RUNNER_TEMP/HanamiWinter-test.apk" "$RUNNER_TEMP/data.pck"
+          command -v 7z >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq p7zip-full; }
+          PASS="$(openssl rand -hex 16)"
+          printf '%s' "$PASS" | openssl cms -encrypt -aes256 -binary -outform DER games/sakura-rally/winter/transfer-cert.pem | base64 -w0 > "$RUNNER_TEMP/wrapped-key"
+          echo "::notice title=Encrypted key capsule::$(cat "$RUNNER_TEMP/wrapped-key")"
+          7z a -t7z -mhe=on -mx=0 "-p$PASS" "$RUNNER_TEMP/HanamiWinter-private.7z" "$RUNNER_TEMP/HanamiWinter-test.apk" >/dev/null
+          rm -f "$RUNNER_TEMP/HanamiWinter-test.apk" "$RUNNER_TEMP/data.pck" "$RUNNER_TEMP/wrapped-key"
+      - name: Upload encrypted archive only (one day)
+        uses: actions/upload-artifact@v4
+        with:
+          name: winter-private-encrypted
+          path: ${{ runner.temp }}/HanamiWinter-private.7z
+          retention-days: 1
+          if-no-files-found: error
