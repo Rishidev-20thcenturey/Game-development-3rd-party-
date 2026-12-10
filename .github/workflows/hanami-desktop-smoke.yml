@@ -31,6 +31,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 80
     env:
+      PYTHONUTF8: "1"
       TARGET: ${{ matrix.target }}
       PRESET: ${{ matrix.preset }}
       PROJ: build/sakura-rally
@@ -79,11 +80,16 @@ jobs:
       - name: Fetch exact upstream source and original port snapshot
         run: |
           set -euo pipefail
-          mkdir -p build
-          curl -fsSL "https://codeload.github.com/${UPSTREAM_REPO}/tar.gz/${UPSTREAM_SHA}" | tar xz -C build
-          mv build/sakura-rally-* "$PROJ"
-          rm -rf "$PROJ/docs/renders" "$PROJ/tools/audio/cache"
-          python games/sakura-rally/prepare.py "$PROJ"
+          {
+            mkdir -p build
+            curl -fsSL "https://codeload.github.com/${UPSTREAM_REPO}/tar.gz/${UPSTREAM_SHA}" | tar xz -C build
+            mv build/sakura-rally-* "$PROJ"
+            rm -rf "$PROJ/docs/renders" "$PROJ/tools/audio/cache"
+            python games/sakura-rally/prepare.py "$PROJ"
+          } > prepare.log 2>&1 || {
+            tail -25 prepare.log | while IFS= read -r line; do echo "::error::$line"; done
+            exit 1
+          }
       - name: Add Windows, Linux & macOS export presets
         run: |
           cat >> "$PROJ/export_presets.cfg" <<EOF
@@ -237,6 +243,7 @@ jobs:
           name: hanami-smoke-log-${{ matrix.target }}
           path: |
             game.log
+            prepare.log
             import.log
             export.log
           retention-days: 7
