@@ -72,8 +72,12 @@ jobs:
           timeout 1800 godot --headless --path "$PROJ" --export-release Android "$RUNNER_TEMP/HanamiWinter-test.apk" > export.log 2>&1 || { tail -25 export.log; exit 1; }
           test -s "$RUNNER_TEMP/HanamiWinter-test.apk"
           "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner" verify --verbose "$RUNNER_TEMP/HanamiWinter-test.apk"
-          unzip -p "$RUNNER_TEMP/HanamiWinter-test.apk" assets/data.pck > "$RUNNER_TEMP/data.pck"
-          for f in assets/maps/world/map.bin assets/maps/world/map.json assets/models/props/manifest.json; do grep -aq "$f" "$RUNNER_TEMP/data.pck" || { echo "::error::Missing $f"; exit 1; }; done
+          unzip -l "$RUNNER_TEMP/HanamiWinter-test.apk" > "$RUNNER_TEMP/apk-list.txt"
+          for f in assets/maps/world/map.bin assets/maps/world/map.json assets/models/props/manifest.json; do
+            if grep -q "/$f$\| $f$" "$RUNNER_TEMP/apk-list.txt"; then echo "Packed $f"
+            elif unzip -p "$RUNNER_TEMP/HanamiWinter-test.apk" assets/data.pck > "$RUNNER_TEMP/data.pck" 2>/dev/null && grep -aq "$f" "$RUNNER_TEMP/data.pck"; then echo "Packed $f in PCK"
+            else echo "::error::Missing $f"; exit 1; fi
+          done
           sha256sum "$RUNNER_TEMP/HanamiWinter-test.apk"
       - name: Transfer encrypted APK to session only
         run: |
