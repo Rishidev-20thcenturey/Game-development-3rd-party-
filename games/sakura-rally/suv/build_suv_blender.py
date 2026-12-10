@@ -127,7 +127,6 @@ def build():
     grille(1.04,'Chrome',.006)
     grille(.96,'Trim',.013)
     for side in (-1,1):
-        decaled_shape(deco,projector,.30,.045,side*.60,.79,'HeadLight','front lamp')
         decaled_shape(deco,projector,.34,.085,side*.55,.78,'TailLight','rear lamp',False)
     # Shaped light housings and lower air intakes are surface projected so they
     # follow the nose rather than floating in front of it.
