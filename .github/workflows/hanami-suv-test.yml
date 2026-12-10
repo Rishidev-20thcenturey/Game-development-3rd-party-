@@ -16,6 +16,9 @@ jobs:
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
       - name: Install Godot
         run: |
           set -euo pipefail
@@ -32,7 +35,10 @@ jobs:
           mv build/sakura-rally-* build/sakura-rally
           python3 games/sakura-rally/prepare.py build/sakura-rally
           python3 -m venv "$RUNNER_TEMP/suv-model"
-          "$RUNNER_TEMP/suv-model/bin/pip" install -q 'bpy==4.2.23'
+          "$RUNNER_TEMP/suv-model/bin/pip" install 'bpy==4.2.23' > pip-build.log 2>&1 || {
+            tail -15 pip-build.log | while IFS= read -r line; do echo "::error::$line"; done
+            exit 1
+          }
           "$RUNNER_TEMP/suv-model/bin/python" games/sakura-rally/suv/build_suv_blender.py build/sakura-rally > model-build.log 2>&1 || {
             tail -25 model-build.log | while IFS= read -r line; do echo "::error::$line"; done
             exit 1
