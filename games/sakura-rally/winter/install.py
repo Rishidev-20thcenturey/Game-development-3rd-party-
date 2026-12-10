@@ -39,6 +39,9 @@ replace('scripts/world/map_world.gd', '\t\t\tvar mat_name := src.resource_name\n
 \t\t\tvar lower_name := mat_name.to_lower()
 \t\t\tif (cat == "tree" or cat == "trees" or name_.contains("tree") or name_.contains("sakura")) and (lower_name.contains("leaf") or lower_name.contains("foliage") or lower_name.contains("blossom") or lower_name.contains("petal")):
 \t\t\t\tcolor = Color("dce8ee")''')
+replace('scripts/world/map_world.gd', '\t\t\tvar o := ToonMaterials.opts_for_name(mat_name, has_vc)', """\t\t\tvar o := ToonMaterials.opts_for_name(mat_name, has_vc)
+\t\t\tif cat == \"tree\" and lower_name.contains(\"blossom\"):
+\t\t\t\to[\"vertex_color\"] = false""")
 # Replace all seasonal lighting with the same cold preset in this isolated build.
 replace('scripts/world/atmosphere.gd', 'func _apply(p: Dictionary) -> void:\n\tpreset = p', '''func _apply(p: Dictionary) -> void:
 \tp = p.duplicate(true)

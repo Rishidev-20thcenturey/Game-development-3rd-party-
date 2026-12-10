@@ -53,7 +53,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: winter-preview
-          path: build/sakura-rally/winter_preview.png
+          path: |
+            build/sakura-rally/winter_preview.png
+            build/sakura-rally/winter_road.png
           if-no-files-found: error
           retention-days: 14
       - uses: actions/upload-artifact@v4
@@ -84,10 +86,10 @@ jobs:
           BRANCH: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          cp preview/winter_preview.png games/sakura-rally/winter/winter_preview.png
+          cp preview/winter_*.png games/sakura-rally/winter/
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add games/sakura-rally/winter/winter_preview.png
+          git add games/sakura-rally/winter/winter_*.png
           if git diff --cached --quiet; then exit 0; fi
           git commit -m 'Save winter road preview [skip ci]'
           git push origin "HEAD:$BRANCH"
