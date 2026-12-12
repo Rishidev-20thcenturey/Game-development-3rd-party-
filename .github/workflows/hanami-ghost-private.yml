@@ -148,7 +148,7 @@ jobs:
           compression-level: 0
           retention-days: 1
           if-no-files-found: error
-      - name: Install the ARM64 test on a new virtual device and check it with ADB touches
+      - name: Run the ARM64 APK on an Android 14 AVD without the failing emulator Vulkan presenter
         id: emulator
         continue-on-error: true
         timeout-minutes: 22
@@ -184,19 +184,25 @@ jobs:
           stage=emulator
           echo "::notice title=AVD::$(emulator -list-avds | tail -3 | tr '\n' ' ') $(df -h . | tail -1 | awk '{print $4}') free"
           adb start-server
-          emulator -avd GhostAVD -no-window -gpu swiftshader -noaudio -no-boot-anim -no-snapshot -camera-back none -cores 2 > emulator.log 2>&1 &
+          # SwiftShader Vulkan returned VkResult 5 on the first AVD. Offer ES
+          # instead, without changing the export preset or injecting app flags.
+          emulator -avd GhostAVD -feature -Vulkan -no-window -gpu swiftshader -noaudio -no-boot-anim -no-snapshot -camera-back none -cores 2 > emulator.log 2>&1 &
           timeout 110 adb -e wait-for-device
           timeout 140 adb -e shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
           stage=orientation
+          adb -e shell settings put system screen_off_timeout 1800000
+          adb -e shell svc power stayon true
+          adb -e shell input keyevent 224
           adb -e shell input keyevent 82
           adb -e shell settings put secure immersive_mode_confirmations confirmed
           adb -e shell settings put system accelerometer_rotation 0
           adb -e shell settings put system user_rotation 1
           echo "::notice title=Virtual device ready::$(adb -e shell wm size) ABI $(adb -e shell getprop ro.product.cpu.abilist)"
+          echo "::notice title=Emulator GPU::$(adb -e shell pm list features | grep -Ei 'vulkan|gles' | tr '\n' ' ' | cut -c1-350)"
           stage=touch
           cat > avd.py <<'PY'
           # Only on the runner's newly created Android virtual device. No instrumented app or re-export.
-          import io, os, re, subprocess, time
+          import io, os, subprocess, time
           from pathlib import Path
           from PIL import Image
           start = time.monotonic()
@@ -220,7 +226,7 @@ jobs:
           def density(img,x,y,w,h,c):
               k,_,_=view(img)
               p=img.crop(tuple(round(i*k) for i in (x,y,x+w,y+h))).convert('RGB').resize((80,28))
-              pixels=list(p.getdata())
+              pixels=p.get_flattened_data() if hasattr(p,"get_flattened_data") else list(p.getdata())
               return round(sum(1 for r,g,b in pixels if c(r,g,b))/len(pixels),3)
 
           def stats(img):
@@ -240,12 +246,25 @@ jobs:
           def until(name,condition,limit,delay=0):
               # Wait for pixels, not just the process: an activity can be alive behind a loading screen.
               deadline=time.monotonic()+limit
+              check=0
+              retried=False
               time.sleep(delay)
               while True:
                   img=snap(name)
                   if img.width>img.height and condition(img):
                       log(f'{name} target reached {img.size} {stats(img)}')
                       return img
+                  if name=='android-title' and time.monotonic()>check:
+                      # Record progress, not just a potentially blank last frame. The AVD
+                      # sometimes finishes its launcher setup after the activity has started.
+                      focus=next((s for s in sh('dumpsys','window').splitlines() if 'mCurrentFocus=' in s),'unknown')
+                      log('Launch progress '+str(stats(img))+' '+focus[:180])
+                      check=time.monotonic()+54
+                      if 'nexuslauncher' in focus and not retried:
+                          retried=True
+                          launch()
+                      if img.convert('L').getextrema()[1]>80:
+                          img.save(out/'android-loading.webp',quality=89)
                   if time.monotonic()>deadline:
                       raise TimeoutError('%s target not found; %s %s'%(name,img.size,stats(img)))
                   time.sleep(5)
@@ -277,12 +296,14 @@ jobs:
           assert 'Success' in reply
           activity=sh('cmd','package','resolve-activity','--brief','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER',pkg).splitlines()[-1]
           log('Android launcher: ' + activity)
+          def launch():
+              if activity.startswith(pkg+'/'):
+                  log(sh('am','start','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER','-n',activity).replace('\n',' '))
+              else:
+                  sh('monkey','-p',pkg,'-c','android.intent.category.LAUNCHER',1)
           adb('logcat','-c')
-          if activity.startswith(pkg+'/'):
-              log(sh('am','start','-n',activity))
-          else:
-              sh('monkey','-p',pkg,'-c','android.intent.category.LAUNCHER',1)
-          first=until('android-title',hub,325,16)
+          launch()
+          first=until('android-title',hub,260,16)
           scale,w,h=view(first)
           time.sleep(5)
           snap('android-title')
@@ -319,8 +340,9 @@ jobs:
           cat touch.log
           adb -e logcat -d > device.log || true
           echo "::notice title=Android foreground::$(adb -e shell dumpsys window | grep -E 'mCurrentFocus=|mFocusedApp=' | head -2 | tr '\n' ' ' | cut -c1-420)"
-          echo "::notice title=Android renderer::$(grep -Ei 'Godot Engine v|Vulkan.*Device |OpenGL API|Rendering method|SCRIPT ERROR|SHADER ERROR|FATAL EXCEPTION|Fatal signal|Godot.*error' device.log | head -14 | tr '\n' ' ' | cut -c1-1850)"
+          echo "::notice title=Android renderer::$(grep -Ei 'Godot Engine v|Vulkan.*Device |switching to OpenGL|OpenGL API|Rendering method|SCRIPT ERROR|SHADER ERROR|FATAL EXCEPTION|Fatal signal|ANR in com.rishidev|Godot.*error' device.log | head -14 | tr '\n' ' ' | cut -c1-1850)"
           if ((rc)); then
+            echo "::notice title=Android end state::$(grep -Ei 'ANR in|ActivityManager.*com.rishidev|godot +:|ActivityTaskManager.*com.rishidev|ndk.translation' device.log | tail -12 | tr '\n' ' ' | cut -c1-1300)"
             echo "::warning title=Virtual device incomplete::$(tail -9 touch.log | tr '\n' ' ' | cut -c1-1300)"
             exit "$rc"
           fi
