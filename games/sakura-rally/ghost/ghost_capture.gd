@@ -13,6 +13,7 @@ func _initialize() -> void:
 	DirAccess.make_dir_recursive_absolute(out)
 	main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
+	RenderingServer.viewport_set_active(root.get_viewport_rid(), false)
 	_run.call_deferred()
 
 func _run() -> void:
@@ -54,6 +55,7 @@ func _run() -> void:
 	game.request_quit(0)
 
 func _shot(label: String) -> void:
+	RenderingServer.viewport_set_active(root.get_viewport_rid(), true)
 	for i in 3:
 		await process_frame
 		RenderingServer.force_draw()
@@ -61,4 +63,5 @@ func _shot(label: String) -> void:
 	if img == null or img.is_empty() or img.save_webp(out.path_join(label+".webp"), true, 0.90) != OK:
 		push_error("Empty frame " + label)
 		quit(2)
-	print("GHOST: SHOT ",label," ",img.get_size())
+	RenderingServer.viewport_set_active(root.get_viewport_rid(), false)
+	print("GHOST: SHOT ",label," ",img.get_size(), " at ", Time.get_ticks_msec())

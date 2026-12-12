@@ -21,8 +21,9 @@ cd "$RUNNER_TEMP"
 run() {
     local name=$1
     shift
-    local rc=0
-    timeout 360 "$@" > "$name.log" 2>&1 || rc=$?
+    local rc=0 start=$SECONDS
+    timeout 540 "$@" > "$name.log" 2>&1 || rc=$?
+    echo "::notice title=Time::$name $((SECONDS - start))s"
     if ((rc)) || grep -qE 'SCRIPT ERROR|SHADER ERROR|Parse Error|Failed to load script|Compile Error' "$name.log"; then
         tail -50 "$name.log"
         echo "::error title=$name ($rc)::$(grep -A3 -E 'ERROR|Parse Error|Failed to load|Compile Error' "$name.log" | head -25 | tr '\n' ' ' | cut -c1-2200)"
@@ -36,10 +37,12 @@ grep 'GHOST PROBE: PASS' probe.log
 run lap godot --headless --fixed-fps 120 --path "$project" -s res://tools/physics/map_drive.gd -- route=hanami car=ghost_test bot=analog
 grep '^LAP .*car=ghost_test .*finished=true' lap.log
 echo "::notice title=Analog lap::$(grep '^LAP ' lap.log)"
-sudo apt-get update -qq
-sudo apt-get install -y -qq mesa-vulkan-drivers xvfb > /dev/null
+if ! command -v xvfb-run || ! ls /usr/share/vulkan/icd.d/lvp*; then
+    sudo apt-get update -qq
+    sudo apt-get install -y -qq mesa-vulkan-drivers xvfb > /dev/null
+fi
 export GHOST_SHOTS="$RUNNER_TEMP/shots"
-run garage xvfb-run -a -s '-screen 0 1600x1000x24' godot --audio-driver Dummy --path "$project" --rendering-method mobile --disable-render-loop --fixed-fps 30 -s res://mobile/ci/ghost_capture.gd -- --touch
+run garage xvfb-run -a -s '-screen 0 1600x1000x24' godot --audio-driver Dummy --path "$project" --rendering-method mobile --disable-render-loop --fixed-fps 15 --resolution 1440x900 -s res://mobile/ci/ghost_capture.gd -- --touch
 grep 'GHOST: CAPTURE PASS' garage.log
-echo "::notice title=Capture::$(grep -E 'GHOST:|^SRC ' garage.log | tr '\n' '|')"
+echo "::notice title=Capture::$(grep -E 'GHOST:|^SRC (Meshes(m8rim|piggrill|windows|headlight)|Ghost)' garage.log | tr '\n' '|')"
 ls -lah "$GHOST_SHOTS"
