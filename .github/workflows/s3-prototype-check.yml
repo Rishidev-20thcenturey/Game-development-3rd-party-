@@ -52,6 +52,15 @@ jobs:
           run probe "$RUNNER_TEMP/godot" --headless --path "$RUNNER_TEMP/project" --fixed-fps 120 --quit-after 2000 -s res://s3/probe.gd
           grep 'S3 CHECK: PASS' "$RUNNER_TEMP/probe.log"
           echo "::notice title=S3 headless checks::$(grep 'S3 CHECK:' "$RUNNER_TEMP/probe.log" | tr '\n' '|')"
+      - name: Measure one automated S3 traversal
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          rc=0
+          timeout 240 "$RUNNER_TEMP/godot" --headless --path "$RUNNER_TEMP/project" --fixed-fps 120 --quit-after 49000 -s res://s3/drive_probe.gd > "$RUNNER_TEMP/drive.log" 2>&1 || rc=$?
+          echo "::notice title=S3 bot diagnostic::$(grep -E 'S3 DRIVE:|SCRIPT ERROR|Parse Error|^ERROR:' "$RUNNER_TEMP/drive.log" | head -10 | tr '\n' '|' | cut -c1-1900)"
+          exit "$rc"
       - name: Render the isolated twilight prototype for private review
         shell: bash
         run: |
