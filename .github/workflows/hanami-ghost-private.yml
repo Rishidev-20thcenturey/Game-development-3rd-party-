@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -42,6 +42,8 @@ jobs:
           set -euo pipefail
           umask 077
           cd "$RUNNER_TEMP"
+          stage=signing-key
+          trap 'echo "::error title=Android check::Stage $stage failed, line $LINENO, code $?"' ERR
           exe="$RUNNER_TEMP/HanamiGhostTest-v2-arm64.apk"
           export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$RUNNER_TEMP/ghost-test.p12"
           export GODOT_ANDROID_KEYSTORE_RELEASE_USER=ghosttest
@@ -50,17 +52,35 @@ jobs:
           trap 'rm -f "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH"' EXIT
           keytool -genkeypair -keystore "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH" -storepass:env GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD \
             -alias ghosttest -keyalg RSA -keysize 3072 -validity 3650 -dname 'CN=Hanami Ghost local test only'
+          stage=godot-export
           timeout 900 ./godot --headless --path ghost-project --export-release Android "$exe" > export.log 2>&1 || {
             echo "::error title=export::$(grep -E 'ERROR|Failed' export.log | tr '\n' ' ' | cut -c1-1250)"; exit 1; }
-          if grep -qE 'SCRIPT ERROR|SHADER ERROR|Failed to load script' export.log; then exit 1; fi
+          if grep -qE 'SCRIPT ERROR|SHADER ERROR|Failed to load script' export.log; then
+            echo "::error title=Godot::$(grep -A2 -E 'SCRIPT ERROR|SHADER ERROR|Failed to load script' export.log | head -20 | tr '\n' ' ' | cut -c1-1700)"
+            exit 1
+          fi
+          stage=apk-file
           test -s "$exe"
+          echo "::notice title=Export::$(stat -c %s "$exe") bytes"
+          stage=android-signature
           tools="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
-          "$tools/apksigner" verify --verbose --print-certs "$exe" > signature.log
-          grep -E '^Verified using|certificate SHA-256 digest' signature.log
-          "$tools/aapt" dump badging "$exe" > manifest.log
-          echo "::notice title=Android::$(grep -E '^(package:|native-code:|application-label:|sdkVersion:|targetSdkVersion:)' manifest.log | tr '\n' ' ')"
-          grep -Fq "package: name='com.rishidev.hanamidriftghosttest' versionCode='2' versionName='1.0.0-ghost.2'" manifest.log
+          "$tools/apksigner" verify --verbose --print-certs "$exe" > signature.log 2>&1 || {
+            echo "::error title=apksigner::$(tail -15 signature.log | tr '\n' ' ' | cut -c1-1150)"; exit 1; }
+          echo "::notice title=Signature::$(grep -E '^Verified using|certificate SHA-256 digest' signature.log | tr '\n' ' ')"
+          stage=manifest
+          # Older aapt builds cannot fully read some new resource tables.
+          for tool in aapt2 aapt; do
+            "$tools/$tool" dump badging "$exe" > manifest.log 2> detail.log || true
+            if grep -q '^package:' manifest.log && grep -q '^application-label:' manifest.log && grep -q '^launchable-activity:' manifest.log; then break; fi
+            echo "::warning title=badging $tool::$(tail -5 detail.log | tr '\n' ' ' | cut -c1-750)"
+          done
+          echo "::notice title=Android::$(grep -E '^(package:|native-code:|application-label:|sdkVersion:|targetSdkVersion:|launchable-activity:)' manifest.log | tr '\n' ' ' | cut -c1-1150)"
+          stage=package-id
+          grep -Fq "name='com.rishidev.hanamidriftghosttest'" manifest.log
+          grep -Fq "versionCode='2'" manifest.log
+          grep -Fq "versionName='1.0.0-ghost.2'" manifest.log
           grep -Fq "application-label:'Hanami Ghost Test'" manifest.log
+          stage=asset-inventory
           python3 - <<'PY'
           import collections, re, struct, zipfile
           z = zipfile.ZipFile('HanamiGhostTest-v2-arm64.apk')
@@ -79,7 +99,10 @@ jobs:
           if missing:
               print('::error title=APK::Missing', missing)
               raise SystemExit(1)
-          assert not any(p in names for p in [b'mobile/ci/ghost_',b'/bmw_m4_ghost_repaired.glb',b'review.pem'])
+          forbidden = [p for p in [b'mobile/ci/ghost_',b'/bmw_m4_ghost_repaired.glb',b'review.pem'] if p in names]
+          if forbidden:
+              print('::error title=APK::Unexpected', forbidden)
+              raise SystemExit(1)
           # Check the texture format(s) physically present in the Android package, not phone RAM.
           formats = collections.Counter()
           total = 0
@@ -101,6 +124,7 @@ jobs:
           umask 077
           cert="$GITHUB_WORKSPACE/games/sakura-rally/ghost/review.pem"
           cd "$RUNNER_TEMP"
+          trap 'echo "::error title=Archive::Verification failed, line $LINENO, code $?"' ERR
           seven=$(command -v 7z || command -v 7zz)
           pin="$(openssl rand -hex 16)"
           echo "::add-mask::$pin"
