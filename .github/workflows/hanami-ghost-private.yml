@@ -1,0 +1,323 @@
+name: Ghost 2 · encrypted Android evaluation
+# One-off on this branch. No release, store access, production key or unencrypted APK upload.
+on:
+  push:
+    branches: ['arena/3436da35-game-development-3rd-party']
+    paths: ['.github/workflows/hanami-ghost-private.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    outputs:
+      capture: ${{ steps.screen.outputs.capture }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Verify stock Godot Android template and prepare the test-only project
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.config/godot ~/.local/share/godot/export_templates/4.7.2.stable
+          cat > ~/.config/godot/editor_settings-4.7.tres <<END
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/android_sdk_path = "${ANDROID_HOME}"
+          export/android/java_sdk_path = "${JAVA_HOME}"
+          END
+          curl -fsSL --retry 3 'https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_export_templates.tpz' -o t.tpz
+          echo 'f298490b8d44d934be425a5a65a51bf15f422428b229a06a6e11d9ffea248011  t.tpz' | sha256sum -c -
+          unzip -jq t.tpz 'templates/android_*' 'templates/version.txt' -d ~/.local/share/godot/export_templates/4.7.2.stable
+          rm t.tpz
+          bash games/sakura-rally/ghost/ci.sh prepare
+          bash games/sakura-rally/ghost/ci.sh probe
+          bash games/sakura-rally/ghost/ci.sh thumbs
+      - name: Export ARM64, sign with a throwaway key and check the actual APK contents
+        run: |
+          set -euo pipefail
+          umask 077
+          cd "$RUNNER_TEMP"
+          exe="$RUNNER_TEMP/HanamiGhostTest-v2-arm64.apk"
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$RUNNER_TEMP/ghost-test.p12"
+          export GODOT_ANDROID_KEYSTORE_RELEASE_USER=ghosttest
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD"
+          trap 'rm -f "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH"' EXIT
+          keytool -genkeypair -keystore "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH" -storepass:env GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD \
+            -alias ghosttest -keyalg RSA -keysize 3072 -validity 3650 -dname 'CN=Hanami Ghost local test only'
+          timeout 900 ./godot --headless --path ghost-project --export-release Android "$exe" > export.log 2>&1 || {
+            echo "::error title=export::$(grep -E 'ERROR|Failed' export.log | tr '\n' ' ' | cut -c1-1250)"; exit 1; }
+          if grep -qE 'SCRIPT ERROR|SHADER ERROR|Failed to load script' export.log; then exit 1; fi
+          test -s "$exe"
+          tools="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          "$tools/apksigner" verify --verbose --print-certs "$exe" > signature.log
+          grep -E '^Verified using|certificate SHA-256 digest' signature.log
+          "$tools/aapt" dump badging "$exe" > manifest.log
+          echo "::notice title=Android::$(grep -E '^(package:|native-code:|application-label:|sdkVersion:|targetSdkVersion:)' manifest.log | tr '\n' ' ')"
+          grep -Fq "package: name='com.rishidev.hanamidriftghosttest' versionCode='2' versionName='1.0.0-ghost.2'" manifest.log
+          grep -Fq "application-label:'Hanami Ghost Test'" manifest.log
+          python3 - <<'PY'
+          import collections, re, struct, zipfile
+          z = zipfile.ZipFile('HanamiGhostTest-v2-arm64.apk')
+          assert z.testzip() is None
+          libs = {p.split('/')[1] for p in z.namelist() if p.startswith('lib/') and p.endswith('.so')}
+          assert libs == {'arm64-v8a'}, libs
+          names = '\n'.join(z.namelist()).encode()
+          if 'assets/data.pck' in z.namelist():
+              names += z.read('assets/data.pck')
+          files = ['assets/maps/world/map.bin','assets/maps/world/map.json','assets/models/props/manifest.json',
+                   'assets/models/car/ghost_test.glb', 'assets/models/car/rally_car.glb', 'assets/models/car/hayate.glb',
+                   'mobile/THIRD_PARTY_NOTICES.md','ghost/finish.gdshader','ghost/ghost_look.gd','ghost/showroom.gd',
+                   'ghost/contact.gdshader', 'ghost/alloy.gdshader', 'ghost/lamp.gdshader', 'ghost/grounding.gd']
+          files += ['assets/ui/cars/ghost_test'+n+'.png' for n in ['', '1','2','3','4']]
+          missing = [p for p in files if p.encode() not in names]
+          if missing:
+              print('::error title=APK::Missing', missing)
+              raise SystemExit(1)
+          assert not any(p in names for p in [b'mobile/ci/ghost_',b'/bmw_m4_ghost_repaired.glb',b'review.pem'])
+          # Check the texture format(s) physically present in the Android package, not phone RAM.
+          formats = collections.Counter()
+          total = 0
+          for entry in z.infolist():
+              base = entry.filename.rsplit('/',1)[-1]
+              if base.startswith('ghost_test') and base.endswith('ctex') and '.png-' in base and not re.match(r'ghost_test[1-4]?\.png-', base):
+                  data = z.read(entry)
+                  if data.startswith(b'GST2'):
+                      mode, w, h, mips, fmt = struct.unpack_from('<IHHII',data,36)
+                      formats[(mode, w, h, mips, fmt)] += 1
+                      total += len(data) - 52
+          print('::notice title=APK assets::Passed zip CRC, arm64-only, both stock models, Ghost, shaders, 5 thumbnails, notices, map and props. CTEX inventory:',dict(formats),'payload bytes',total)
+          PY
+          echo "::notice title=Verified digest::$(sha256sum "$exe" | cut -d' ' -f1) $(stat -c %s "$exe") bytes; $(grep -m1 'certificate SHA-256 digest' signature.log)"
+          echo "APK=$exe" >> "$GITHUB_ENV"
+      - name: Encrypt and round-trip verify the test archive
+        run: |
+          set -euo pipefail
+          umask 077
+          cert="$GITHUB_WORKSPACE/games/sakura-rally/ghost/review.pem"
+          cd "$RUNNER_TEMP"
+          seven=$(command -v 7z || command -v 7zz)
+          pin="$(openssl rand -hex 16)"
+          echo "::add-mask::$pin"
+          archive="HanamiGhostTest-v2.7z"
+          cp ghost-project/mobile/THIRD_PARTY_NOTICES.md TEST-NOTICES.txt
+          "$seven" a -t7z -mhe=on -mx=0 "-p$pin" "$archive" "${APK##*/}" TEST-NOTICES.txt >/dev/null
+          "$seven" t "-p$pin" "$archive" >/dev/null
+          "$seven" x -so "-p$pin" "$archive" "${APK##*/}" | cmp - "$APK"
+          if "$seven" l -pwrong "$archive" >/dev/null 2>&1; then exit 1; fi
+          printf '%s' "$pin" | openssl cms -encrypt -aes-256-gcm -binary -outform DER "$cert" | base64 -w0 > capsule
+          echo "::notice title=Encrypted key capsule::$(cat capsule)"
+          echo "::notice title=Archive::Extracted bytes match signed APK. $(sha256sum "$archive")"
+          rm capsule
+      - name: Retain only the password-protected test archive for one day
+        uses: actions/upload-artifact@v4
+        with:
+          name: ghost-android-v2-encrypted
+          path: ${{ runner.temp }}/HanamiGhostTest-v2.7z
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - name: Attempt an install and ADB touch run of that exact ARM64 APK (virtual device, not phone hardware)
+        id: emulator
+        continue-on-error: true
+        timeout-minutes: 17
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          mkdir avd-frames
+          trap 'adb -e emu kill >/dev/null 2>&1 || true' EXIT
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          python3 -c 'from PIL import Image' || python3 -m pip install --disable-pip-version-check --only-binary=:all: pillow
+          test -e /dev/kvm && sudo chown "$(id -u)" /dev/kvm
+          sysimage='system-images;android-34;google_apis;x86_64'
+          timeout 240 sdkmanager --install emulator "$sysimage" > sdk.log
+          echo no | avdmanager create avd --force -n GhostAVD -k "$sysimage" -d pixel_6
+          cfg="$HOME/.android/avd/GhostAVD.avd/config.ini"
+          sed -i '/^hw.lcd.\|^hw.ramSize\|^disk.dataPartition.size/d' "$cfg"
+          printf 'hw.lcd.width=600\nhw.lcd.height=960\nhw.lcd.density=240\nhw.ramSize=4096\ndisk.dataPartition.size=6G\n' >> "$cfg"
+          emulator -avd GhostAVD -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none > emulator.log 2>&1 &
+          timeout 175 adb -e wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || {
+            echo "::warning title=AVD boot::$(tail -12 emulator.log | tr '\n' ' ' | cut -c1-1100)"; exit 1; }
+          adb -e shell input keyevent 82
+          adb -e shell settings put system accelerometer_rotation 0
+          adb -e shell settings put system user_rotation 1
+          cat > avd.py <<'PY'
+          # Only on the runner's newly created Android virtual device. No instrumented app or re-export.
+          import io, os, re, subprocess, time
+          from pathlib import Path
+          from PIL import Image
+          start = time.monotonic()
+          out = Path('avd-frames')
+          out.mkdir(exist_ok=True)
+          pkg = 'com.rishidev.hanamidriftghosttest'
+
+          def log(s):
+              print('::notice title=Virtual device::%ds %s' % (time.monotonic()-start, s),flush=True)
+
+          def adb(*args,timeout=25):
+              return subprocess.check_output(['adb','-e',*map(str,args)],timeout=timeout)
+
+          def sh(*args):
+              return adb('shell',*args).decode().strip()
+          def view(img):
+              W,H=img.size
+              k=min(W/1920,H/1080)
+              return k,W/k,H/k
+
+          def density(img,x,y,w,h,c):
+              k,_,_=view(img)
+              p=img.crop(tuple(round(i*k) for i in (x,y,x+w,y+h))).convert('RGB').resize((80,28))
+              pixels=list(p.getdata())
+              return round(sum(1 for r,g,b in pixels if c(r,g,b))/len(pixels),3)
+
+          def stats(img):
+              k,w,h=view(img)
+              dark=lambda r,g,b: r<85 and g<85 and b<102
+              light=lambda r,g,b: r>204 and g>190 and b>178
+              red=lambda r,g,b: r>175 and r-g>60 and r-b>55
+              return [density(img,338,115,840,74,dark), density(img,150,h-208,165,36,dark),density(img,82,68,590,450,light),density(img,350,360,280,106,red),density(img,w/2+374,h-243,42,45,red),density(img,w*.62,h*.35,w*.075,h*.30,dark),density(img,w*.68,h*.40,w*.08,h*.16,light)]
+
+          def snap(name):
+              img = Image.open(io.BytesIO(adb('exec-out','screencap','-p'))).convert('RGB')
+              img.save(out/(name+'.webp'),quality=91)
+              sh('pidof',pkg)
+              return img
+
+          def until(name,condition,limit,delay=0):
+              # Wait for pixels, not just the process: an activity can be alive behind a loading screen.
+              deadline=time.monotonic()+limit
+              time.sleep(delay)
+              while True:
+                  img=snap(name)
+                  if img.width>img.height and condition(img):
+                      log(f'{name} target reached {img.size} {stats(img)}')
+                      return img
+                  if time.monotonic()>deadline:
+                      raise TimeoutError('%s target not found; %s %s'%(name,img.size,stats(img)))
+                  time.sleep(6)
+
+          def tap(x,y):
+              sh('input','tap',round(x*scale),round(y*scale))
+
+          def hub(img):
+              st=stats(img)
+              return .11<st[0]<.6 and .095<st[1]<.65 and st[2]>.1
+
+          def garage(img):
+              st=stats(img)
+              return st[2]>.65 and st[3]>.13
+
+          def selected(img):
+              return garage(img) and stats(img)[4]>.055
+
+          def drive(img):
+              k,w,h=view(img)
+              green=lambda r,g,b:g>r+34 and g>b+12 and g>100
+              return density(img,w-269,h-285,148,140,green)>.28
+
+          abis=sh('getprop','ro.product.cpu.abilist')
+          log('API '+sh('getprop','ro.build.version.sdk')+' ABIs '+abis+' bridge '+sh('getprop','ro.dalvik.vm.native.bridge'))
+          assert 'arm64-v8a' in abis
+          reply=adb('install','--no-streaming','-g',os.environ['APK'],timeout=110).decode().strip().splitlines()[-1]
+          log('ARM64-only install: '+reply)
+          assert 'Success' in reply
+          activity=re.search(r"launchable-activity: name='([^']+)'",Path('manifest.log').read_text())[1]
+          adb('logcat','-c')
+          sh('am','start','-n',pkg+'/'+activity)
+          first=until('android-title',hub,275,20)
+          scale,w,h=view(first)
+          tap(220,h-186)
+          until('android-garage',garage,60,7)
+          tap(w/2+278,h-130)
+          until('android-selected',selected,55,9)
+          tap(275,590)
+          # Wait for the driven arrival, then inspect the actual Android output of the selected car.
+          until('android-front',lambda im: selected(im) and stats(im)[5]>.275,190,30)
+          time.sleep(9)
+          snap('android-front')
+          tap(500,590)
+          time.sleep(19)
+          snap('android-black')
+          tap(612,590)
+          time.sleep(19)
+          snap('android-rear')
+          log('Garage/front/black/rear frames captured; require visual review')
+          sh('input','keyevent',4)
+          until('android-hub',hub,60,10)
+          tap(290,h-402)
+          until('android-grid',drive,175,22)
+          x=round(scale*(w-195)); y=round(scale*(h-215))
+          sh('input','swipe',x,y,x,y,6500)
+          snap('android-gas')
+          log('First journey + GAS attempted, process still present; inspect frame')
+          PY
+          rc=0
+          timeout 735 python3 -u avd.py > touch.log 2>&1 || rc=$?
+          cat touch.log
+          adb -e logcat -d > device.log || true
+          echo "::notice title=Android renderer::$(grep -Ei 'Godot Engine v|Vulkan.*Device |OpenGL API|Rendering method|SCRIPT ERROR|SHADER ERROR|FATAL EXCEPTION|Fatal signal|Godot.*error' device.log | head -14 | tr '\n' ' ' | cut -c1-1850)"
+          if ((rc)); then
+            echo "::warning title=Virtual device incomplete::$(tail -4 touch.log | tr '\n' ' ' | cut -c1-1300)"
+            exit "$rc"
+          fi
+      - name: Remove disposable APK, protect emulator review frames
+        if: always()
+        id: screen
+        run: |
+          set -euo pipefail
+          rm -f "$RUNNER_TEMP"/{HanamiGhostTest-v2-arm64.apk,ghost-test.p12}
+          shopt -s nullglob
+          mkdir -p "$RUNNER_TEMP/avd-encrypted"
+          for image in "$RUNNER_TEMP"/avd-frames/*.webp; do
+            openssl cms -encrypt -aes-256-gcm -binary -outform DER -in "$image" \
+              -out "$RUNNER_TEMP/avd-encrypted/$(basename "$image").der" games/sakura-rally/ghost/review.pem
+            echo "capture=true" >> "$GITHUB_OUTPUT"
+          done
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && steps.screen.outputs.capture == 'true' }}
+        with:
+          name: ghost-avd-views-encrypted
+          path: ${{ runner.temp }}/avd-encrypted/*.der
+          retention-days: 1
+          if-no-files-found: error
+
+  review:
+    needs: build
+    if: ${{ !cancelled() && needs.build.outputs.capture == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      checks: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: ghost-avd-views-encrypted
+          path: views
+      - name: Attach encrypted visual diagnostics to this commit's checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import base64, json, os, pathlib, subprocess
+          notes = []
+          for image in sorted(pathlib.Path('views').glob('*.webp.der')):
+              payload = base64.b64encode(image.read_bytes()).decode()
+              label = image.name.split('.')[0]
+              for i in range(0, len(payload), 60000):
+                  notes.append(dict(path='games/sakura-rally/ghost/ghost_capture.gd', start_line=1, end_line=1,
+                                    annotation_level='notice', title=label, message='Encrypted render, part %d' % (i//60000),
+                                    raw_details=payload[i:i+60000]))
+          assert notes and len(notes) <= 150, len(notes)
+          for offset in range(0, len(notes), 50):
+              report = dict(name='Ghost · Android diagnostic %d' % (1 + offset//50), head_sha=os.environ['GITHUB_SHA'],
+                            status='completed', conclusion='neutral', output=dict(title='Android virtual device: encrypted review frames',
+                            summary='AVD using a native bridge, not a phone. Manual inspection required.',annotations=notes[offset:offset+50]))
+              check = subprocess.check_output(['gh','api','repos/'+os.environ['GITHUB_REPOSITORY']+'/check-runs',
+                         '--method','POST','--input','-','--jq','.id'],input=json.dumps(report).encode()).decode().strip()
+              print('::notice title=Review::Check',check)
+          PY
