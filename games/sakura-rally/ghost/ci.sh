@@ -10,16 +10,22 @@ export GHOST_SHOTS="$RUNNER_TEMP/shots"
 prepare() {
     mkdir "$project"
     local version="$GODOT_VERSION-$GODOT_FLAVOR"
-    curl -fsSL --retry 3 "https://github.com/godotengine/godot/releases/download/$version/Godot_v${version}_linux.x86_64.zip" -o godot.zip
-    echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum -c -
-    unzip -q godot.zip
-    mv "Godot_v${version}_linux.x86_64" "$RUNNER_TEMP/godot"
+    local archive="$RUNNER_TEMP/godot.zip"
+    curl -fsSL --retry 3 "https://github.com/godotengine/godot/releases/download/$version/Godot_v${version}_linux.x86_64.zip" -o "$archive"
+    echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $archive" | sha256sum -c -
+    unzip -q "$archive" -d "$RUNNER_TEMP"
+    mv "$RUNNER_TEMP/Godot_v${version}_linux.x86_64" "$RUNNER_TEMP/godot"
     chmod +x "$RUNNER_TEMP/godot"
+    rm "$archive"
     curl -fsSL --retry 3 "https://codeload.github.com/$UPSTREAM_REPO/tar.gz/$UPSTREAM_SHA" |
         tar xz -C "$project" --strip-components=1 --exclude='*/docs/renders/*' --exclude='*/tools/audio/cache/*'
     python3 "$here/../prepare.py" "$project"
+    # Compare against the ordinary mobile overlay, not unbranded upstream.
+    (cd "$project" && sha256sum scripts/vehicle/*.gd scripts/main.gd scenes/car/*.tscn \
+        assets/models/car/*.glb assets/maps/world/map.{json,bin}) > "$RUNNER_TEMP/stock.sha256"
     python3 "$here/../winter/install.py" "$project"
-    python3 "$here/install.py" "$project" bmw_m4_ghost_repaired.glb
+    python3 "$here/install.py" "$project" "$here/../../../bmw_m4_ghost_repaired.glb"
+    (cd "$project" && sha256sum -c "$RUNNER_TEMP/stock.sha256")
     run import godot --headless --path "$project" --import
 }
 
@@ -46,7 +52,7 @@ probe() {
     run controls "${base[@]}" -s res://mobile/ci/ghost_capture.gd -- --touch
     grep 'GHOST: CAPTURE PASS' "$RUNNER_TEMP/controls.log"
     run lap godot --headless --fixed-fps 120 --path "$project" -s res://tools/physics/map_drive.gd -- route=hanami car=ghost_test bot=analog
-    grep '^LAP .*car=ghost_test .*finished=true' "$RUNNER_TEMP/lap.log"
+    grep '^LAP .*car=ghost_test .*finished=true .*resets=0 impacts=0 .*off=0\.0s/0\.0m' "$RUNNER_TEMP/lap.log"
     echo "::notice title=Analog lap::$(grep '^LAP ' "$RUNNER_TEMP/lap.log")"
 }
 
@@ -72,7 +78,11 @@ capture() {
     run "$method" xvfb-run -a -s '-screen 0 1600x1000x24' godot --audio-driver Dummy --path "$project" \
         --rendering-method "$method" --disable-render-loop --fixed-fps 24 --resolution 1440x900 \
         -s res://mobile/ci/ghost_capture.gd -- --touch "$@"
+    grep -F "GHOST: $method / " "$RUNNER_TEMP/$method.log"
     grep 'GHOST: CAPTURE PASS' "$RUNNER_TEMP/$method.log"
+    local expected=15
+    if [[ " $* " == *' --garage-only '* ]]; then expected=5; fi
+    test "$(grep -c '^GHOST: shot ' "$RUNNER_TEMP/$method.log")" -eq "$expected"
     ls -lah "$GHOST_SHOTS"
 }
 
