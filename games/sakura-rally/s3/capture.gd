@@ -24,6 +24,7 @@ func _run() -> void:
         CarLook.apply(car)
         cam.position = points[i] - forward * 12.0 + Vector3.UP * 5.0
         cam.look_at(points[i] + forward * 14.0 + Vector3.UP * 1.3, Vector3.UP)
+        world.move_weather(points[i])
         for frame in 12:
             await process_frame
         var image := root.get_texture().get_image()

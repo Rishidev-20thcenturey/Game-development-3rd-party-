@@ -7,6 +7,7 @@ const ROOT := "res://s3/assets/"
 var path: Array[Vector3] = []
 var mats := {}
 var surface: StaticBody3D
+var snow: CPUParticles3D
 
 func _ready() -> void:
     for v in DATA.data.points:
@@ -20,7 +21,9 @@ func _ready() -> void:
     add_child(surface)
     _terrain()
     _road()
+    _roadside_markers()
     _dress()
+    _snowfall()
     print("S3: world built; %d samples" % path.size())
 
 func _lighting() -> void:
@@ -156,6 +159,53 @@ func _road() -> void:
     _strip(-4.65, -4.52, 0.09, mats.stripe)
     _strip(4.52, 4.65, 0.09, mats.stripe)
 
+
+func _roadside_markers() -> void:
+    # Low-cost instanced guide posts; visual guides only, not collision barriers.
+    var mesh := BoxMesh.new()
+    mesh.size = Vector3(0.15, 1.0, 0.15)
+    var mm := MultiMesh.new()
+    mm.transform_format = MultiMesh.TRANSFORM_3D
+    mm.mesh = mesh
+    var transforms: Array[Transform3D] = []
+    for i in range(3, path.size() - 3, 5):
+        var tangent := (path[i + 1] - path[i - 1]).normalized()
+        var side := Vector3(-tangent.z, 0, tangent.x).normalized()
+        for sign_ in [-1.0, 1.0]:
+            transforms.append(Transform3D(Basis.IDENTITY, path[i] + side * sign_ * 6.7 + Vector3.UP * 0.5))
+    mm.instance_count = transforms.size()
+    for i in transforms.size():
+        mm.set_instance_transform(i, transforms[i])
+    var visual := MultiMeshInstance3D.new()
+    visual.name = "RoadsideGuidePosts"
+    visual.multimesh = mm
+    visual.material_override = _mat(Color("c1c6c8"))
+    add_child(visual)
+
+func _snowfall() -> void:
+    snow = CPUParticles3D.new()
+    snow.name = "SoftSnowfall"
+    snow.amount = 120
+    snow.lifetime = 8.0
+    snow.preprocess = 7.5
+    snow.local_coords = false
+    snow.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+    snow.emission_box_extents = Vector3(17, 7, 17)
+    snow.direction = Vector3(0.18, -1.0, 0.08)
+    snow.spread = 12.0
+    snow.initial_velocity_min = 0.5
+    snow.initial_velocity_max = 1.0
+    snow.gravity = Vector3(0.03, -0.18, 0.0)
+    var flake := BoxMesh.new()
+    flake.size = Vector3(0.065, 0.065, 0.065)
+    snow.mesh = flake
+    snow.material_override = _mat(Color("c0d0df"))
+    add_child(snow)
+
+func move_weather(center: Vector3) -> void:
+    if is_instance_valid(snow):
+        snow.global_position = center + Vector3.UP * 6.0
+
 func _place(name: String, p: Vector3, yaw: float, factor := 1.0) -> Node3D:
     var scene := load(ROOT + name + ".glb") as PackedScene
     if scene == null:
@@ -220,4 +270,4 @@ func _dress() -> void:
     for spec in [["mountain_house", 17.0, 40.0, 1.5], ["snowman", 12.0, 25.0, 0.45], ["stone_lantern", 10.0, 22.0, 1.0], ["wooden_signboard", -12.0, 17.0, 1.0]]:
         var p: Vector3 = start + side * spec[1] + heading * spec[2]
         p.y = _height(p.x, p.z)
-        _place(spec[0], p, atan2(heading.x, heading.z), spec[3])
+        _place(spec[0], p, atan2(heading.x, heading.z) + PI, spec[3])

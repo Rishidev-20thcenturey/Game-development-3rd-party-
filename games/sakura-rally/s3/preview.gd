@@ -47,6 +47,7 @@ func _process(delta: float) -> bool:
         back = back.normalized()
         camera.global_position = car.global_position + back * 9.0 + Vector3.UP * 4.0
         camera.look_at(car.global_position + Vector3.UP * 1.0 - back * 5.0, Vector3.UP)
+        world.move_weather(car.global_position)
         if not finished:
             elapsed += delta
             var target: Vector3 = samples[GATES[checkpoint]]
