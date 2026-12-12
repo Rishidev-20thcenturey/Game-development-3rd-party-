@@ -68,18 +68,19 @@ jobs:
             echo "::error title=apksigner::$(tail -15 signature.log | tr '\n' ' ' | cut -c1-1150)"; exit 1; }
           echo "::notice title=Signature::$(grep -E '^Verified using|certificate SHA-256 digest' signature.log | tr '\n' ' ')"
           stage=manifest
-          # Older aapt builds cannot fully read some new resource tables.
-          for tool in aapt2 aapt; do
-            "$tools/$tool" dump badging "$exe" > manifest.log 2> detail.log || true
-            if grep -q '^package:' manifest.log && grep -q '^application-label:' manifest.log && grep -q '^launchable-activity:' manifest.log; then break; fi
-            echo "::warning title=badging $tool::$(tail -5 detail.log | tr '\n' ' ' | cut -c1-750)"
-          done
+          "$tools/zipalign" -c -P 16 4 "$exe"
+          # Godot can use a launcher alias rather than a direct activity. Resolve
+          # that on the AVD itself. The legacy aapt misreads modern attributes.
+          "$tools/aapt2" dump badging "$exe" > manifest.log
+          "$tools/aapt2" dump permissions "$exe" > permissions.log
+          echo "::notice title=App permissions::$(tr '\n' ' ' < permissions.log | cut -c1-500)"
+          if grep -Fq 'android.permission.INTERNET' permissions.log; then echo '::error::Unexpected Internet permission'; exit 1; fi
           echo "::notice title=Android::$(grep -E '^(package:|native-code:|application-label:|sdkVersion:|targetSdkVersion:|launchable-activity:)' manifest.log | tr '\n' ' ' | cut -c1-1150)"
           stage=package-id
           grep -Fq "name='com.rishidev.hanamidriftghosttest'" manifest.log
           grep -Fq "versionCode='2'" manifest.log
           grep -Fq "versionName='1.0.0-ghost.2'" manifest.log
-          grep -Fq "application-label:'Hanami Ghost Test'" manifest.log
+          grep -Eq "^application-label: *'Hanami Ghost Test'" manifest.log
           stage=asset-inventory
           python3 - <<'PY'
           import collections, re, struct, zipfile
@@ -90,7 +91,7 @@ jobs:
           names = '\n'.join(z.namelist()).encode()
           if 'assets/data.pck' in z.namelist():
               names += z.read('assets/data.pck')
-          files = ['assets/maps/world/map.bin','assets/maps/world/map.json','assets/models/props/manifest.json',
+          files = ['assets/maps/world/map.bin','assets/maps/world/map.json','assets/models/props/manifest.json','assets/ai/driver.json',
                    'assets/models/car/ghost_test.glb', 'assets/models/car/rally_car.glb', 'assets/models/car/hayate.glb',
                    'mobile/THIRD_PARTY_NOTICES.md','ghost/finish.gdshader','ghost/ghost_look.gd','ghost/showroom.gd',
                    'ghost/contact.gdshader', 'ghost/alloy.gdshader', 'ghost/lamp.gdshader', 'ghost/grounding.gd']
@@ -114,6 +115,7 @@ jobs:
                       mode, w, h, mips, fmt = struct.unpack_from('<IHHII',data,36)
                       formats[(mode, w, h, mips, fmt)] += 1
                       total += len(data) - 52
+          assert sum(formats.values()) == 8 and sum(w*h*n for (_, w, h, _, _), n in formats.items()) == 3407888
           print('::notice title=APK assets::Passed zip CRC, arm64-only, both stock models, Ghost, shaders, 5 thumbnails, notices, map and props. CTEX inventory:',dict(formats),'payload bytes',total)
           PY
           echo "::notice title=Verified digest::$(sha256sum "$exe" | cut -d' ' -f1) $(stat -c %s "$exe") bytes; $(grep -m1 'certificate SHA-256 digest' signature.log)"
@@ -146,30 +148,52 @@ jobs:
           compression-level: 0
           retention-days: 1
           if-no-files-found: error
-      - name: Attempt an install and ADB touch run of that exact ARM64 APK (virtual device, not phone hardware)
+      - name: Install the ARM64 test on a new virtual device and check it with ADB touches
         id: emulator
         continue-on-error: true
-        timeout-minutes: 17
+        timeout-minutes: 22
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
           cd "$RUNNER_TEMP"
           mkdir avd-frames
+          err() {
+            echo "::warning title=Virtual device startup::Stage $stage failed, line $1, code $2"
+            if [[ -s "$stage.log" ]]; then
+              echo "::warning title=Diagnostic::$(tail -c 1300 "$stage.log" | tr '\r\n' ' ')"
+            fi
+          }
+          trap 'err "$LINENO" "$?"' ERR
           trap 'adb -e emu kill >/dev/null 2>&1 || true' EXIT
+          stage=init
           export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
           python3 -c 'from PIL import Image' || python3 -m pip install --disable-pip-version-check --only-binary=:all: pillow
-          test -e /dev/kvm && sudo chown "$(id -u)" /dev/kvm
+          if [ -e /dev/kvm ]; then sudo chown "$(id -u)" /dev/kvm; fi
+          stage=sdk
           sysimage='system-images;android-34;google_apis;x86_64'
-          timeout 240 sdkmanager --install emulator "$sysimage" > sdk.log
-          echo no | avdmanager create avd --force -n GhostAVD -k "$sysimage" -d pixel_6
-          cfg="$HOME/.android/avd/GhostAVD.avd/config.ini"
+          timeout 240 sdkmanager --install emulator "$sysimage" > sdk.log 2>&1
+          stage=create
+          # New avdmanager builds may use $XDG_CONFIG_HOME instead of ~/.android.
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avds"
+          mkdir -p "$ANDROID_AVD_HOME"
+          avddir="$ANDROID_AVD_HOME/GhostAVD.avd"
+          avdmanager create avd --force -n GhostAVD -k "$sysimage" -p "$avddir" -d pixel_6 <<<no > create.log 2>&1
+          cfg="$avddir/config.ini"
+          test -f "$cfg"
           sed -i '/^hw.lcd.\|^hw.ramSize\|^disk.dataPartition.size/d' "$cfg"
           printf 'hw.lcd.width=600\nhw.lcd.height=960\nhw.lcd.density=240\nhw.ramSize=4096\ndisk.dataPartition.size=6G\n' >> "$cfg"
-          emulator -avd GhostAVD -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none > emulator.log 2>&1 &
-          timeout 175 adb -e wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || {
-            echo "::warning title=AVD boot::$(tail -12 emulator.log | tr '\n' ' ' | cut -c1-1100)"; exit 1; }
+          stage=emulator
+          echo "::notice title=AVD::$(emulator -list-avds | tail -3 | tr '\n' ' ') $(df -h . | tail -1 | awk '{print $4}') free"
+          adb start-server
+          emulator -avd GhostAVD -no-window -gpu swiftshader -noaudio -no-boot-anim -no-snapshot -camera-back none -cores 2 > emulator.log 2>&1 &
+          timeout 110 adb -e wait-for-device
+          timeout 140 adb -e shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          stage=orientation
           adb -e shell input keyevent 82
+          adb -e shell settings put secure immersive_mode_confirmations confirmed
           adb -e shell settings put system accelerometer_rotation 0
           adb -e shell settings put system user_rotation 1
+          echo "::notice title=Virtual device ready::$(adb -e shell wm size) ABI $(adb -e shell getprop ro.product.cpu.abilist)"
+          stage=touch
           cat > avd.py <<'PY'
           # Only on the runner's newly created Android virtual device. No instrumented app or re-export.
           import io, os, re, subprocess, time
@@ -209,7 +233,8 @@ jobs:
           def snap(name):
               img = Image.open(io.BytesIO(adb('exec-out','screencap','-p'))).convert('RGB')
               img.save(out/(name+'.webp'),quality=91)
-              sh('pidof',pkg)
+              if not sh('pidof',pkg):
+                  raise RuntimeError('Missing app process')
               return img
 
           def until(name,condition,limit,delay=0):
@@ -223,7 +248,7 @@ jobs:
                       return img
                   if time.monotonic()>deadline:
                       raise TimeoutError('%s target not found; %s %s'%(name,img.size,stats(img)))
-                  time.sleep(6)
+                  time.sleep(5)
 
           def tap(x,y):
               sh('input','tap',round(x*scale),round(y*scale))
@@ -250,43 +275,53 @@ jobs:
           reply=adb('install','--no-streaming','-g',os.environ['APK'],timeout=110).decode().strip().splitlines()[-1]
           log('ARM64-only install: '+reply)
           assert 'Success' in reply
-          activity=re.search(r"launchable-activity: name='([^']+)'",Path('manifest.log').read_text())[1]
+          activity=sh('cmd','package','resolve-activity','--brief','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER',pkg).splitlines()[-1]
+          log('Android launcher: ' + activity)
           adb('logcat','-c')
-          sh('am','start','-n',pkg+'/'+activity)
-          first=until('android-title',hub,275,20)
+          if activity.startswith(pkg+'/'):
+              log(sh('am','start','-n',activity))
+          else:
+              sh('monkey','-p',pkg,'-c','android.intent.category.LAUNCHER',1)
+          first=until('android-title',hub,325,16)
           scale,w,h=view(first)
+          time.sleep(5)
+          snap('android-title')
           tap(220,h-186)
-          until('android-garage',garage,60,7)
+          until('android-garage',garage,95,12)
+          time.sleep(5)
+          snap('android-garage')
           tap(w/2+278,h-130)
-          until('android-selected',selected,55,9)
+          until('android-selected',selected,85,9)
           tap(275,590)
           # Wait for the driven arrival, then inspect the actual Android output of the selected car.
-          until('android-front',lambda im: selected(im) and stats(im)[5]>.275,190,30)
-          time.sleep(9)
+          until('android-front',lambda im: selected(im) and stats(im)[5]>.35,220,36)
+          time.sleep(12)
           snap('android-front')
-          tap(500,590)
-          time.sleep(19)
-          snap('android-black')
-          tap(612,590)
-          time.sleep(19)
-          snap('android-rear')
-          log('Garage/front/black/rear frames captured; require visual review')
-          sh('input','keyevent',4)
+          for viewname,x in [('white',387),('black',500),('rear',612),('orbit',163)]:
+              tap(x,590)
+              time.sleep(20)
+              snap('android-'+viewname)
+          log('Garage camera frames captured; require visual review')
+          tap(610,130)
           until('android-hub',hub,60,10)
           tap(290,h-402)
           until('android-grid',drive,175,22)
+          time.sleep(22)
           x=round(scale*(w-195)); y=round(scale*(h-215))
-          sh('input','swipe',x,y,x,y,6500)
-          snap('android-gas')
+          snap('android-start')
+          for i in range(2):
+              sh('input','swipe',x,y,x,y,9300)
+              snap('android-gas'+str(i))
           log('First journey + GAS attempted, process still present; inspect frame')
           PY
           rc=0
-          timeout 735 python3 -u avd.py > touch.log 2>&1 || rc=$?
+          timeout 925 python3 -u avd.py > touch.log 2>&1 || rc=$?
           cat touch.log
           adb -e logcat -d > device.log || true
+          echo "::notice title=Android foreground::$(adb -e shell dumpsys window | grep -E 'mCurrentFocus=|mFocusedApp=' | head -2 | tr '\n' ' ' | cut -c1-420)"
           echo "::notice title=Android renderer::$(grep -Ei 'Godot Engine v|Vulkan.*Device |OpenGL API|Rendering method|SCRIPT ERROR|SHADER ERROR|FATAL EXCEPTION|Fatal signal|Godot.*error' device.log | head -14 | tr '\n' ' ' | cut -c1-1850)"
           if ((rc)); then
-            echo "::warning title=Virtual device incomplete::$(tail -4 touch.log | tr '\n' ' ' | cut -c1-1300)"
+            echo "::warning title=Virtual device incomplete::$(tail -9 touch.log | tr '\n' ' ' | cut -c1-1300)"
             exit "$rc"
           fi
       - name: Remove disposable APK, protect emulator review frames
