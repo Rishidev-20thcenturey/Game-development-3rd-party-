@@ -69,7 +69,7 @@ def install(project, source):
     # The hub's translucent paper gradient and foreground pink UI petals
     # obscure the car even after the materials are fixed. Keep them elsewhere.
     anchor = 'func _process(delta: float) -> void:\n\tif not visible:\n\t\treturn\n'
-    patch('scripts/ui/screens/title_screen.gd', anchor, anchor + '''\tvar inspect := view == "garage" and UIApi.setting("car_id") == "ghost_test"
+    patch('scripts/ui/screens/title_screen.gd', anchor, anchor + '''\tvar inspect: bool = view == "garage" and str(UIApi.setting("car_id")) == "ghost_test"
 \t_scrim.visible = not inspect
 \t_petals.visible = not inspect
 ''')

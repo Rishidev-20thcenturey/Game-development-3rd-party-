@@ -12,6 +12,8 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    outputs:
+      capture: ${{ steps.protect.outputs.capture }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -27,7 +29,8 @@ jobs:
       - name: Check the GLES compatibility path (software OpenGL)
         run: bash games/sakura-rally/ghost/ci.sh capture gl_compatibility --garage-only
       - name: Encrypt local test views for one-time review
-        if: ${{ !cancelled() && hashFiles('games/sakura-rally/ghost/review.pem') != '' }}
+        id: protect
+        if: ${{ !cancelled() }}
         run: |
           set -euo pipefail
           shopt -s nullglob
@@ -36,19 +39,20 @@ jobs:
             openssl cms -encrypt -aes-256-gcm -binary -outform DER -in "$image" \
               -out "$RUNNER_TEMP/encrypted/$(basename "$image").der" games/sakura-rally/ghost/review.pem
           done
+          if compgen -G "$RUNNER_TEMP/encrypted/*.der" > /dev/null; then echo "capture=true" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/upload-artifact@v4
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.protect.outputs.capture == 'true' }}
         with:
           name: ghost-views-encrypted
           path: ${{ runner.temp }}/encrypted/*.der
           retention-days: 1
-          if-no-files-found: warn
+          if-no-files-found: error
 
   # Session-only: the reviewer can access the Checks API but not artifact storage.
   # Only the encrypted captures (not a model, user files or build) go in diagnostic details.
   review:
     needs: test
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && needs.test.outputs.capture == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       checks: write
