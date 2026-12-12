@@ -26,20 +26,28 @@ func _ready() -> void:
 func _lighting() -> void:
     var env := WorldEnvironment.new()
     env.environment = Environment.new()
-    env.environment.background_mode = Environment.BG_COLOR
-    env.environment.background_color = Color("36445f")
+    env.environment.background_mode = Environment.BG_SKY
+    var sky_material := ProceduralSkyMaterial.new()
+    sky_material.sky_top_color = Color("101d36")
+    sky_material.sky_horizon_color = Color("52617d")
+    sky_material.ground_bottom_color = Color("293749")
+    sky_material.ground_horizon_color = Color("52617d")
+    sky_material.sun_angle_max = 0.0
+    var sky := Sky.new()
+    sky.sky_material = sky_material
+    env.environment.sky = sky
     env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
     env.environment.ambient_light_color = Color("a3b7d4")
-    env.environment.ambient_light_energy = 0.52
+    env.environment.ambient_light_energy = 0.34
     env.environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
     env.environment.fog_enabled = true
-    env.environment.fog_light_color = Color("8292a7")
+    env.environment.fog_light_color = Color("596981")
     env.environment.fog_density = 0.0011
     add_child(env)
     var sun := DirectionalLight3D.new()
     sun.name = "TwilightLight"
     sun.light_color = Color("9db4d5")
-    sun.light_energy = 0.42
+    sun.light_energy = 0.25
     sun.rotation_degrees = Vector3(-22, -35, 0)
     sun.shadow_enabled = true
     add_child(sun)
@@ -51,20 +59,30 @@ func _mat(color: Color, roughness := 1.0) -> StandardMaterial3D:
     return m
 
 func _materials() -> void:
-    mats.snow = _mat(Color("93a5b7"))
+    mats.snow = _mat(Color("66778b"))
     mats.road = _mat(Color("3d4a58"))
-    mats.verge = _mat(Color("b0bfca"))
-    mats.stripe = _mat(Color("c0cad0"))
+    mats.verge = _mat(Color("8392a2"))
+    mats.stripe = _mat(Color("a4adb8"))
 
 func _mesh(verts: PackedVector3Array, idx: PackedInt32Array, material: Material, collision := false) -> void:
     var arrays := []
     arrays.resize(Mesh.ARRAY_MAX)
     arrays[Mesh.ARRAY_VERTEX] = verts
     arrays[Mesh.ARRAY_INDEX] = idx
-    # Flat-up normals intentionally keep the first terrain pass soft, including slopes.
+    # Average triangle normals for gently shaded snow; Godot uses clockwise faces.
     var normals := PackedVector3Array()
     normals.resize(verts.size())
-    normals.fill(Vector3.UP)
+    normals.fill(Vector3.ZERO)
+    for j in range(0, idx.size(), 3):
+        var a := idx[j]
+        var b := idx[j + 1]
+        var c := idx[j + 2]
+        var normal := (verts[c] - verts[a]).cross(verts[b] - verts[a])
+        normals[a] += normal
+        normals[b] += normal
+        normals[c] += normal
+    for j in normals.size():
+        normals[j] = normals[j].normalized() if normals[j].length_squared() > 0.0001 else Vector3.UP
     arrays[Mesh.ARRAY_NORMAL] = normals
     var mesh := ArrayMesh.new()
     mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
@@ -79,15 +97,17 @@ func _mesh(verts: PackedVector3Array, idx: PackedInt32Array, material: Material,
 
 func _height(x: float, z: float) -> float:
     var best := INF
-    var h := 0.0
+    var weighted_height := 0.0
+    var total_weight := 0.0
     for p in path:
         var d := Vector2(x - p.x, z - p.z).length_squared()
-        if d < best:
-            best = d
-            h = p.y
+        best = minf(best, d)
+        var weight := 1.0 / ((d + 900.0) * (d + 900.0))
+        weighted_height += p.y * weight
+        total_weight += weight
     var distance := sqrt(best)
     var mountain := sin(x * 0.006) * cos(z * 0.005) * 18.0 + sin((x + z) * 0.012) * 7.0
-    return h - 0.35 + mountain * smoothstep(18.0, 120.0, distance)
+    return weighted_height / total_weight - 0.35 + mountain * smoothstep(18.0, 120.0, distance)
 
 func _terrain() -> void:
     # Coarse connected terrain under the full open stage. Later replace with the game's
@@ -182,22 +202,22 @@ func _dress() -> void:
     rng.seed = 309012
     # Sparse reusable trees, outside the driving surface. A final dressing pass must
     # still check every placement against both sides of nearby switchbacks.
-    for i in range(5, path.size() - 5, 5):
+    for i in range(5, path.size() - 5, 3):
         var tangent := (path[i + 1] - path[i - 1]).normalized()
         var side := Vector3(-tangent.z, 0, tangent.x).normalized()
         for sign_ in [-1.0, 1.0]:
-            var candidate: Vector3 = path[i] + side * sign_ * rng.randf_range(19.0, 32.0)
+            var candidate: Vector3 = path[i] + side * sign_ * rng.randf_range(17.0, 50.0)
             var nearest := INF
             for other in path:
                 nearest = minf(nearest, Vector2(candidate.x - other.x, candidate.z - other.z).length())
             if nearest < 11.0:
                 continue
             candidate.y = _height(candidate.x, candidate.z)
-            _place("pine_tall" if rng.randf() > 0.5 else "pine_broad", candidate, rng.randf_range(-PI, PI), rng.randf_range(1.2, 1.8))
+            _place("pine_tall" if rng.randf() > 0.5 else "pine_broad", candidate, rng.randf_range(-PI, PI), rng.randf_range(1.5, 2.6))
     var start := path[3]
     var heading := (path[5] - path[2]).normalized()
     var side := Vector3(-heading.z, 0, heading.x).normalized()
-    for spec in [["mountain_house", 22.0, 0.0, 1.25], ["snowman", 14.0, 9.0, 0.45], ["stone_lantern", 11.5, -4.0, 1.0], ["wooden_signboard", -12.0, 5.0, 1.0]]:
+    for spec in [["mountain_house", 17.0, 40.0, 1.5], ["snowman", 12.0, 25.0, 0.45], ["stone_lantern", 10.0, 22.0, 1.0], ["wooden_signboard", -12.0, 17.0, 1.0]]:
         var p: Vector3 = start + side * spec[1] + heading * spec[2]
         p.y = _height(p.x, p.z)
         _place(spec[0], p, atan2(heading.x, heading.z), spec[3])
