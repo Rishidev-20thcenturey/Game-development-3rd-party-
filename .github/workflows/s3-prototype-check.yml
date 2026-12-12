@@ -25,10 +25,10 @@ jobs:
           curl -fsSL --retry 3 "https://codeload.github.com/$UPSTREAM_REPO/tar.gz/$UPSTREAM_SHA" | tar xz -C "$RUNNER_TEMP/project" --strip-components=1 --exclude='*/docs/renders/*' --exclude='*/tools/audio/cache/*'
           python3 games/sakura-rally/prepare.py "$RUNNER_TEMP/project"
           python3 games/sakura-rally/s3/install.py "$RUNNER_TEMP/project"
-          curl -fsSL --retry 3 "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-${GODOT_FLAVOR}/Godot_v${GODOT_VERSION}_${GODOT_FLAVOR}_linux.x86_64.zip" -o "$RUNNER_TEMP/godot.zip"
+          curl -fsSL --retry 3 "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-${GODOT_FLAVOR}/Godot_v${GODOT_VERSION}-${GODOT_FLAVOR}_linux.x86_64.zip" -o "$RUNNER_TEMP/godot.zip"
           echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $RUNNER_TEMP/godot.zip" | sha256sum -c -
           unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP"
-          mv "$RUNNER_TEMP/Godot_v${GODOT_VERSION}_${GODOT_FLAVOR}_linux.x86_64" "$RUNNER_TEMP/godot"
+          mv "$RUNNER_TEMP/Godot_v${GODOT_VERSION}-${GODOT_FLAVOR}_linux.x86_64" "$RUNNER_TEMP/godot"
           chmod +x "$RUNNER_TEMP/godot"
       - name: Import and test road and car
         shell: bash
