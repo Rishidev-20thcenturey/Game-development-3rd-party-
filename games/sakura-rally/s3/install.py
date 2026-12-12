@@ -10,7 +10,7 @@ target=root/'s3'
 if target.exists(): raise SystemExit('S3 already exists: use a fresh scratch project')
 target.mkdir()
 here=Path(__file__).resolve().parent
-for f in ['s3_world.gd','route.json','preview.gd','probe.gd']:
+for f in ['s3_world.gd','route.json','preview.gd','probe.gd','capture.gd']:
     shutil.copy2(here/f,target/f)
 shutil.copytree(here/'assets',target/'assets')
 print('Installed separate S3 prototype under',target,'; no live stage or export settings changed.')
