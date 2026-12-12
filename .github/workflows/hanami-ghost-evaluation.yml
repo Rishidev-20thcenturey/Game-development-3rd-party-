@@ -1,0 +1,24 @@
+name: Ghost winter visual checks
+on:
+  push:
+    branches: ['arena/3436da35-game-development-3rd-party']
+    paths:
+      - 'games/sakura-rally/ghost/**'
+      - 'games/sakura-rally/winter/**'
+      - '.github/workflows/hanami-ghost-evaluation.yml'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Import, probe, drive and render the test copy
+        run: bash games/sakura-rally/ghost/ci.sh
+      - name: Review comparison (encrypted)
+        run: bash games/sakura-rally/ghost/review.sh old native
+      - name: Review geometry (encrypted)
+        run: bash games/sakura-rally/ghost/review.sh front side rear

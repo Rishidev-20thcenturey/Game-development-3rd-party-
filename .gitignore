@@ -4,3 +4,7 @@ node_modules/
 *.jks
 *.keystore
 __pycache__/
+
+# Local Ghost/winter experiments; never commit packages or session keys.
+games/sakura-rally/ghost/private-build/
+games/sakura-rally/winter/private-build/
