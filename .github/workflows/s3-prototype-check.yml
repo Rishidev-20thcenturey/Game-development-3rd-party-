@@ -6,7 +6,6 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  checks: write
 jobs:
   checks:
     runs-on: ubuntu-latest
@@ -54,57 +53,12 @@ jobs:
           grep 'S3 CHECK: PASS' "$RUNNER_TEMP/probe.log"
           echo "::notice title=S3 headless checks::$(grep 'S3 CHECK:' "$RUNNER_TEMP/probe.log" | tr '\n' '|')"
       - name: Measure one automated S3 traversal
-        continue-on-error: true
         shell: bash
         run: |
           set -euo pipefail
           rc=0
           timeout 240 "$RUNNER_TEMP/godot" --headless --path "$RUNNER_TEMP/project" --fixed-fps 120 --quit-after 49000 -s res://s3/drive_probe.gd > "$RUNNER_TEMP/drive.log" 2>&1 || rc=$?
           echo "::notice title=S3 bot diagnostic::$(grep -E 'S3 DRIVE:|SCRIPT ERROR|Parse Error|^ERROR:' "$RUNNER_TEMP/drive.log" | head -10 | tr '\n' '|' | cut -c1-1900)"
-          exit "$rc"
-      - name: Render the isolated twilight prototype for private review
-        shell: bash
-        run: |
-          set -euo pipefail
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq xvfb mesa-vulkan-drivers > /dev/null
-          mkdir "$RUNNER_TEMP/shots"
-          export S3_SHOTS="$RUNNER_TEMP/shots"
-          rc=0
-          timeout 240 xvfb-run -a -s '-screen 0 1280x800x24' "$RUNNER_TEMP/godot" --audio-driver Dummy --path "$RUNNER_TEMP/project" --rendering-method gl_compatibility --resolution 1152x720 -s res://s3/capture.gd > "$RUNNER_TEMP/render.log" 2>&1 || rc=$?
-          if ((rc)) || grep -qE 'SCRIPT ERROR|SHADER ERROR|Parse Error|^ERROR: S3' "$RUNNER_TEMP/render.log"; then
-            echo "::error title=S3 render::$(grep -A3 -E 'ERROR|Parse Error' "$RUNNER_TEMP/render.log" | head -25 | tr '\n' ' ' | cut -c1-2500)"
+          if ((rc)) || grep -qE 'SCRIPT ERROR|Parse Error|^ERROR: S3' "$RUNNER_TEMP/drive.log" || ! grep -q 'S3 DRIVE: arrived' "$RUNNER_TEMP/drive.log"; then
             exit 1
           fi
-          test "$(find "$S3_SHOTS" -name '*.png' | wc -l)" -eq 3
-          echo "::notice title=S3 capture::$(grep 'S3 CAPTURE:' "$RUNNER_TEMP/render.log" | tr '\n' '|')"
-      - name: Attach encrypted frames to this commit check
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_SHA: ${{ github.sha }}
-          GH_REPO: ${{ github.repository }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 -m pip install -q pillow
-          python3 - <<'PY'
-          from PIL import Image
-          from pathlib import Path
-          import base64,json,os,subprocess,urllib.request
-          folder=Path(os.environ['RUNNER_TEMP'])/'shots'
-          notes=[]
-          for p in sorted(folder.glob('*.png')):
-              image=Image.open(p).convert('RGB')
-              image.thumbnail((960,600))
-              web=folder/(p.stem+'.webp')
-              image.save(web,'WEBP',quality=74,method=5)
-              encrypted=subprocess.check_output(['openssl','cms','-encrypt','-aes-256-gcm','-binary','-outform','DER','-in',str(web),'games/sakura-rally/s3/review-cert.pem'])
-              data=base64.b64encode(encrypted).decode()
-              for offset in range(0,len(data),50000):
-                  notes.append(dict(path='games/sakura-rally/s3/capture.gd',start_line=1,end_line=1,annotation_level='notice',title=p.stem+' part '+str(offset//50000),message=data[offset:offset+50000]))
-          for offset in range(0,len(notes),50):
-              report=dict(name='S3 encrypted review '+str(offset//50+1),head_sha=os.environ['GH_SHA'],status='completed',conclusion='neutral',output=dict(title='S3 internal visual review',summary='Encrypted preview frames for inspection. Not a device or gameplay pass.',annotations=notes[offset:offset+50]))
-              req=urllib.request.Request('https://api.github.com/repos/'+os.environ['GH_REPO']+'/check-runs',data=json.dumps(report).encode(),headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json','Content-Type':'application/json'},method='POST')
-              with urllib.request.urlopen(req) as response:
-                  print('::notice title=S3 review::Check',json.load(response)['id'])
-          PY
