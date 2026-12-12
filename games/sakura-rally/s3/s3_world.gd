@@ -111,7 +111,7 @@ func _terrain() -> void:
             for p in path:
                 d = minf(d, Vector2(center.x - p.x, center.z - p.z).length())
             if d > 9.5:
-                idx.append_array(PackedInt32Array([a, a + NX, a + 1, a + 1, a + NX, a + NX + 1]))
+                idx.append_array(PackedInt32Array([a, a + 1, a + NX, a + 1, a + NX + 1, a + NX]))
     _mesh(v, idx, mats.snow, true)
 
 func _strip(from: float, to: float, elevation: float, material: Material, collision := false) -> void:
@@ -125,7 +125,7 @@ func _strip(from: float, to: float, elevation: float, material: Material, collis
         v.append(p + side * to + Vector3.UP * elevation)
     for i in path.size() - 1:
         var a := i * 2
-        idx.append_array(PackedInt32Array([a, a + 1, a + 2, a + 1, a + 3, a + 2]))
+        idx.append_array(PackedInt32Array([a, a + 2, a + 1, a + 1, a + 2, a + 3]))
     _mesh(v, idx, material, collision)
 
 func _road() -> void:
