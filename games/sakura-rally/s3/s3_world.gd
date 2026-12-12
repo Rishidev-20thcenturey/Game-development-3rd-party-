@@ -186,7 +186,7 @@ func _dress() -> void:
         var tangent := (path[i + 1] - path[i - 1]).normalized()
         var side := Vector3(-tangent.z, 0, tangent.x).normalized()
         for sign_ in [-1.0, 1.0]:
-            var candidate := path[i] + side * sign_ * rng.randf_range(19.0, 32.0)
+            var candidate: Vector3 = path[i] + side * sign_ * rng.randf_range(19.0, 32.0)
             var nearest := INF
             for other in path:
                 nearest = minf(nearest, Vector2(candidate.x - other.x, candidate.z - other.z).length())
