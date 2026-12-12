@@ -1,95 +1,33 @@
-# HANDOVER — Hanami Drift / Game-development-3rd-party (2026-12-07)
+# HANDOVER — Hanami Drift / Game-development-3rd-party (12 December 2026)
 
-Read this first. It is the quick index; the details live in the linked files.
+Read `git status`, the current branch, its recent log and these notes before acting. This checkout starts at the owner’s GLB upload `a30e73b`, not at the earlier experiments tip. Some later project history is available at `5823d2fbf838d442b4346863f4a3b749e12168ef` but not in this tree. Compare specific files with `git show` before selectively porting anything. Do **not** reset the tree, discard local work, merge main to get the model, or assume old scratch files or signing keys still exist.
 
-## Where things stand
+## Current priority — Ghost Test 2, owner evaluation only
 
-- **Reel FINAL + published** — `hanami-drift-reel` Release, "Hanami Drift — vertical reel (9:16) — FINAL".
-  51.60 s, 12 shots, ~131 MB, −14 LUFS, Instagram/YouTube cut. Chase/alongside "cars bumping"
-  footage (11–16 s) was deleted at the owner's verdict; race = pack drone (4.60 s) → slow-mo
-  gantry charge (8.37 s) → haybale drift (11.07 s). Owner locked it ("That's it complete",
-  "Good work"). Do not re-add or re-film that block.
-- **Game v1.0.0** — `hanami-drift-v1.0.0` Release, package `com.rishidev.hanamidrift`, Godot
-  4.7.2-stable, arm64-v8a, Android 7.0+, VIBRATE only (no internet). Installed and working on the
-  owner's phone. Build env: `games/sakura-rally/build.env` (upstream `SummerEngine/sakura-rally`
-  @ `4c2da60c`, MIT, © 2026 Summer Engine — keep that notice, LICENSE, OFL font licences).
-- **Not done yet:** Hanami Drift has **not** been published on Google Play. Phase 1 = launch.
-  Phase 2 = winter update. Order is fixed: launch → winter → next game.
+- [Ghost integration, instructions and measurements](../games/sakura-rally/ghost/README.md) · [attribution](../games/sakura-rally/ghost/NOTICE.md) · [winter pass](../games/sakura-rally/winter/README.md). No store changes. The normal `prepare.py` doesn’t install either experiment. Use a new scratch checkout of the pinned upstream for every run, then `prepare.py` → `winter/install.py` → `ghost/install.py` in that order. Winter is the existing route with colder materials, sky and particles, **not** a new map or ice physics. Some spring foliage, signs and UI remain.
+- The owner’s `bmw_m4_ghost_repaired.glb` is **already on public main** at `a30e73b167aa535aef4a75fde1d4c77af16dda1a`. It was neither changed nor removed. The embedded credit and linked mirror attribute “BMW M4 Competition M Package” to SRT Performance under CC BY 4.0. Verify the source/adaptation chain and all asset, design and brand rights independently. BMW and tyre marks remain. The owner plans to remove logos before any later release; removing them alone does not clear the design or trademarks.
+- Earlier Ghost runs `48940292025` / `48940393040` checked integration and exported an encrypted test, not its appearance. The owner’s Android screenshot showed white tyres, wheels and grille. [Same-angle check](https://github.com/Rishidev-20thcenturey/Game-development-3rd-party-/actions/runs/48942526866) reproduced that problem and isolated it to the game’s generic material overrides, not white pixels in the GLB. Ghost now uses its own material path, retains the split finish, mounts all four wheels and calipers to the existing chassis, and offers five inspection cameras instead of fake paint choices. Stock models and driving code are unchanged.
+- [Visual run `48943788810`](https://github.com/Rishidev-20thcenturey/Game-development-3rd-party-/actions/runs/48943788810) at `9fe2b5a`: inspected 20 actual Main-scene captures (software Mobile and OpenGL), including garage/reference comparisons, spinning and steering close-ups, simulated touch acceleration/braking and route-follower road samples. The **separate headless** analog Hanami lap was 112.82 s with no resets, impacts or recorded off-road time. This is a visual swap on Sakura’s drivetrain and hull, not bespoke BMW handling. Still ~8× Sakura’s triangles. No claims about human driving, full race coverage, physical phone FPS, heat or collision fit.
+- [Android run `48946005163`](https://github.com/Rishidev-20thcenturey/Game-development-3rd-party-/actions/runs/48946005163) at `619ba88`: `Hanami Ghost Test`, `com.rishidev.hanamidriftghosttest`, `1.0.0-ghost.2` / code 2, ARM64 only. Signature, 16 KiB alignment, package identity, all eight albedo images, stock and Ghost models, notices, maps and encrypted archive round-trip checked. Artifact `16604597728` (`ghost-android-v2-encrypted`) was retained for one day; no plaintext package, signing key or archive password in git, releases or artifacts. The throwaway key cannot update the previous Ghost app: uninstall **only that test app** if required, losing its local data. Never uninstall the paid game for this test.
+- Android is **not a gameplay pass**. On API 34 with ARM translation the delivered APK installed and showed the Godot splash, then a dark screen; the menu was not detected within 260 seconds ([run 48946005163](https://github.com/Rishidev-20thcenturey/Game-development-3rd-party-/actions/runs/48946005163)). An earlier SwiftShader Vulkan attempt logged presentation errors. A separate native x86_64 Compatibility diagnostic ([48946866647](https://github.com/Rishidev-20thcenturey/Game-development-3rd-party-/actions/runs/48946866647)) exceeded emulator GL shader uniform limits and also stalled. Finally an ARM64 build on Mesa lavapipe ([48947559783](https://github.com/Rishidev-20thcenturey/Game-development-3rd-party-/actions/runs/48947559783)) again reported Vulkan presentation error 5, no menu, and its APK was not retained. These are emulator observations, not a diagnosis of the delivered APK on a physical phone. Optional CI steps may show green despite failure; check annotations. No Android garage, gameplay, or phone test was completed.
+- Next: owner to check cold start, all five camera buttons, tyre/paint quality in the actual Android garage, low-speed turns, brake lights and sustained frame pacing on a phone. If needed, profile a separate lighter racing mesh without ruining the garage view. Do not publish. The one-off transfer, signing workflow and public review certificate are retired. Keep the [read-only branch checks](https://github.com/Rishidev-20thcenturey/Game-development-3rd-party-/actions/runs/48945135049) separate from build delivery. They verify stock file checksums, imported materials, touch, wheel motion, lap and both software render paths without uploading anything. Expired encrypted links need a new owner-authorized export. Never commit user reference shots, passphrases, project exports or review keys.
 
-## Key documents
+## Store and release state
 
-- `docs/STUDIO_PLAYBOOK.md` — studio-wide rules for publishing MIT-licensed games on Play
-  (licence check, Play spam policy, pipeline, per-account + per-game checklists).
-- `games/sakura-rally/docs/PROJECT_PLAN.md` — owner's brief: Phase 1 (launch) / Phase 2 (winter).
-- `games/sakura-rally/store/SHOT_REVIEW.md` — per-scene audit + owner verdicts for the reel.
-- `games/sakura-rally/store/deliverables/reel/cut.log` — final reel cut log (shot map, beats).
-- `games/sakura-rally/README.md` — build/export/sign details.
-- Studio hub for future games: https://github.com/Rishidev-20thcenturey/awesome-opus-5.5-games
+- **Already live on itch.io**, [Hanami Drift](https://reyzora.itch.io/hanami-drift), $4.99 per the owner. Windows, Android, macOS and Linux files are paid uploads. The temporary public `hanami-drift-v1.0.0` GitHub release was deleted. Do **not** recreate it, upload a public binary, change the live files/listing or publish without explicit approval. Existing [YouTube clip](https://youtu.be/WTkEPA7gCPo). The earlier listing and desktop files may exist only in project history.
+- **Important:** `.github/workflows/sakura-rally-android.yml` in this base automatically uploads APKs and can create a public release on `main` or its configured legacy branch, including after a merge touching game code. Even its quick path uploads unencrypted build artifacts. Do not dispatch it for these tests. Review/disable public uploads **before any future integration** into a triggering branch. Do not use a cached preview or evaluation key as the production key.
+- **v1.0.0** / code 1: `com.rishidev.hanamidrift`, Godot 4.7.2 stable, arm64-v8a. See `games/sakura-rally/build.env` and `games/sakura-rally/THIRD_PARTY_NOTICES.md`. Keep Summer Engine’s MIT copyright, licence and OFL font texts. Confirm commercial provenance for music and ambience or replace them. The stock app has previously run on the owner’s phone; this is not evidence about the new Ghost test.
+- **Desktop:** [run 48464596027](https://github.com/Rishidev-20thcenturey/Game-development-3rd-party-/actions/runs/48464596027) checked rebuilt headless startup on Windows x86-64, Linux x86-64 and Intel macOS. Not the exact paid ZIPs, nor graphics, input, sound, Apple Silicon, signing or Gatekeeper verification. Obtain the exact files privately for checksum and hardware tests.
+- **Google Play not launched.** Account/payment setup was with the owner. No fixed date. Keep any Play upload key separate, backed up offline and out of git. AAB, current target API, Play App Signing, closed testing, pricing, listing, privacy, data safety and content rating require review at launch. The base APK preset is not an AAB. The earlier proposal was a separate Gradle AAB preset, a backed-up RSA upload key and an artifact-only manual job, not a public release. Never use plaintext build artifacts for a paid product in this public repo. Don’t repeat the account research unless needed. Production winter rollout is separate from current evaluation work and needs explicit approval.
 
-## Phase 1 — launch (owner is doing Play Console setup; agent prepares files, owner clicks)
+## Other work — do not conflate with Ghost
 
-Step 1 is the **AAB + signing plan** (explained to the owner; not implemented yet):
+- **Original SUV:** deferred. Historical `games/sakura-rally/suv/` at `5823d2f`, not in this checkout. The owner rejected the slab-sided Komorebi direction. The later `b37c737` studio views still show a wagon-like silhouette, incomplete arch trim and floating bars. The actual **2026 CX-5 reference** supersedes the earlier red concept; continue the owner’s own design, not an external Sketchfab replacement. Ask for the reference again if inaccessible. Rebuild the silhouette, glasshouse, arches, nose and lighting substantially and compare real in-game shots and handling on Hanami against both originals. Earlier automated lap times: Sakura 112.82 s, Hayate 118.29 s, SUV 114.42 s. These and staged studio views are not visual acceptance or a human test.
+- **Twelve Fate:** candidate only. `windy341524-glitch/twelve-fate-cocos` at `f97bb71aa326e52d347151bb1c683c623e9b18ad`, Cocos Creator 3.8.8. Earlier run `48348533460` cancelled; no confirmed APK. Check art, audio, story, fonts and third-party provenance independently of any code licence before recommending or shipping any candidate.
+- **Media locked:** 51.60 s vertical `hanami-drift-reel` (12 shots; never restore the rejected bumping chase) and 27.70 s `hanami-drift-car-status` landscape cuts with and without music. Do not re-edit or redistribute without approval. Second map: Momiji Valley. Winter ideas, later only: expanded snow routes, rain, props, rivals, drift scoring and photo mode. The “Snowman” idea is for Instagram’s own music option only, never in the game or Play footage.
 
-- New `Android AAB (Play)` Godot export preset: same app, `gradle_build/use_gradle_build=true`,
-  `export_format=1` (AAB). Install the Android build template in CI. Play requires AAB.
-- New **upload key** (RSA-3072) separate from the APK preview key; secrets
-  `HANAMI_UPLOAD_KEYSTORE_BASE64` / `HANAMI_UPLOAD_KEYSTORE_PASSWORD` / `HANAMI_UPLOAD_KEYSTORE_ALIAS`
-  (+ key password); never committed; owner keeps an offline backup; enroll **Play App Signing**.
-- Check Play's current target API level at publish time and bump if needed (as of late 2026
-  likely API 36; Godot template values get printed in CI).
-- `versionCode` bumps every upload (`build.env`); versionName stays 1.0.0.
-- New manual-dispatch workflow uploads the AAB as an Actions artifact only — **never** to a
-  GitHub Release (paid app; APK stays on Releases for sideload).
+## Working rules and references
 
-Owner answers still pending before implementation: (a) generate keystore in sandbox vs owner
-generates it; (b) artifact-only confirmed; (c) first upload versionCode 1; (d) Play Console
-target-API number; (e) 12 testers for the closed test (14 days, then production review).
-
-Store listing assets already done: name "Hanami Drift", screenshots 01–05 (`store/deliverables/screenshots/`),
-20 s preview video (Release `hanami-drift-media`, unlisted YouTube). TODO: short (≤80) + full
-(≤4000) descriptions, 512×512 icon, 1024×500 feature graphic (a 512 icon exists at
-`games/sakura-rally/android/icons/play_store_512.png` — needs reuse/decision), privacy-policy URL
-(GitHub Pages, "no data collected" — verify against the build: VIBRATE only, no internet), Data
-safety form, content rating, 13+ audience, paid $2.99 (launch $1.99) — **free can never become
-paid; confirm price with owner before publishing.**
-
-## Phase 2 — winter arc (only after launch; only when owner says GO)
-
-Snow version of a map (spring → autumn → winter), rain + wet roads, props (torii, stone
-lanterns, shrine, vending machines, wooden bridge, festival stalls), more rivals with
-personalities, new routes. Instagram reel cut for Sia "Snowman" — the song goes in Instagram
-only, never in the game or the Play video. After the update, marketing focuses on the winter map.
-Later ideas: drift-score mode, ghost racing, daily challenge, photo mode, liveries.
-Winter ~ mid-Jan, after a late-Dec launch.
-
-## Hard rules (owner)
-
-- Don't change race tuning or performance; no FPS meter in releases; free tools only.
-- Videos/reels go to GitHub Releases, never into git.
-- Ask before cancelling CI runs. Evidence/frames over claims; per-scene audits; publish ≠ approval;
-  lock only on explicit owner approval.
-- Keep replies short and plain.
-- 2nd-map name still owed — keep it short when asked.
-- The bumping chase footage is rejected — never re-add it.
-
-## Gotchas / environment
-
-- **This sandbox's repo checkout can silently revert to the branch base.** Always
-  `git fetch origin && git reset --hard origin/<current-branch>` before pushing; check
-  `git log --oneline -3`. The workspace path is `Game-development-3rd-party-` (trailing dash).
-- `gh`/`git` work; GitHub secrets are **not** readable (403) — don't try to enumerate them.
-- `prepare.py` is **not re-runnable**; CI fetches upstream fresh and applies it.
-- Export presets: `gradle_build/use_gradle_build=false` currently (APK); the AAB preset must be added.
-- Current signing: `SAKURA_KEYSTORE_BASE64`/`SAKURA_KEYSTORE_PASSWORD`/`SAKURA_KEY_ALIAS` secrets
-  if set, else a preview key in the Actions cache (7-day expiry).
-- Workflow `.github/workflows/sakura-rally-android.yml` triggers on `games/sakura-rally/**`
-  (docs/** and store/** excluded); `[skip ci]` on docs commits.
-- `hanami-drift-v1.0.0` APK was built by CI run on branch push; docs-only pushes don't rebuild.
-- Play App Signing: Google holds the app-signing key; the upload key only proves identity —
-  losing the upload key is recoverable (reset via Play Console), losing the app-signing key is not.
-- Identity: model details are not for the repo or chat; keep docs factual only.
-
-## Branch state after 2026-12-07
-
-Work on `arena/33a238f7-game-development-3rd-party`, merged to `main` by owner's request on
-2026-12-07. Future sessions: branch from `main`.
+- Reel details: `hanami-drift-reel` runs at −14 LUFS. Keep the pack drone → gantry → hay-bale sequence. `hanami-drift-car-status` is the approved 1920×1080 five-shot landscape cut (flyover, tyre, torii, orbit, drift). Keep video files out of git.
+- No race retuning or release FPS overlay. Free tools. Ask before cancelling CI. Inspect actual frames, label staged vs rendered vs bot vs device tests and do not invent missing visual evidence. Keep replies short and direct. Owner approval is required to lock work or publish.
+- `docs/STUDIO_PLAYBOOK.md`, `games/sakura-rally/docs/PROJECT_PLAN.md`, `games/sakura-rally/store/SHOT_REVIEW.md`, `games/sakura-rally/store/deliverables/reel/cut.log` and `games/sakura-rally/README.md` contain historical plans and build notes. The paid-release restrictions above supersede older public-APK instructions. [Game catalogue](https://github.com/Rishidev-20thcenturey/awesome-opus-5.5-games).
