@@ -1,0 +1,55 @@
+name: Ghost car winter integration check
+on:
+  push:
+    paths:
+      - 'games/sakura-rally/ghost/**'
+      - '.github/workflows/hanami-ghost-evaluation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install Godot
+        run: |
+          set -euo pipefail
+          V=4.7.2-stable
+          curl -fsSL "https://github.com/godotengine/godot/releases/download/$V/Godot_v${V}_linux.x86_64.zip" -o godot.zip
+          unzip -q godot.zip
+          chmod +x "Godot_v${V}_linux.x86_64"
+          echo "GODOT=$PWD/Godot_v${V}_linux.x86_64" >> "$GITHUB_ENV"
+      - name: Prepare separate winter and ghost test
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          curl -fsSL https://codeload.github.com/SummerEngine/sakura-rally/tar.gz/4c2da60c79922a2028752221225577f504aeca46 | tar xz -C build
+          mv build/sakura-rally-* build/sakura-rally
+          git show a30e73b167aa535aef4a75fde1d4c77af16dda1a:bmw_m4_ghost_repaired.glb > build/ghost-original.glb
+          python3 games/sakura-rally/prepare.py build/sakura-rally
+          python3 games/sakura-rally/winter/install.py build/sakura-rally
+          python3 games/sakura-rally/ghost/install.py build/sakura-rally build/ghost-original.glb
+      - name: Import game and source model
+        run: |
+          set -o pipefail
+          "$GODOT" --headless --path build/sakura-rally --import > import.log 2>&1 || { tail -40 import.log; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|Compile Error' import.log; then exit 1; fi
+      - name: Check selection and wheel animation
+        run: |
+          set -o pipefail
+          timeout 120 "$GODOT" --headless --fixed-fps 60 --path build/sakura-rally -s res://ghost_probe.gd > probe.log 2>&1 || { tail -20 probe.log | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }
+          grep 'GHOST:' probe.log | while IFS= read -r l; do echo "::notice::$l"; done
+          grep -q 'GHOST PROBE: PASS' probe.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|Compile Error' probe.log; then exit 1; fi
+      - name: Run ghost on winter Hanami road
+        run: |
+          set -o pipefail
+          timeout 300 "$GODOT" --headless --fixed-fps 120 --path build/sakura-rally -s res://tools/physics/map_drive.gd -- route=hanami car=ghost_test bot=analog > lap.log 2>&1 || { tail -20 lap.log | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }
+          line=$(grep '^LAP ' lap.log | tail -1)
+          echo "::notice::$line"
+          echo "$line" | grep 'finished=true'
+          if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|Compile Error' lap.log; then exit 1; fi
