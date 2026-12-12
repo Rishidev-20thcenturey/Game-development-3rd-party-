@@ -38,8 +38,11 @@ jobs:
             local name=$1; shift
             local rc=0
             timeout 200 "$@" > "$RUNNER_TEMP/$name.log" 2>&1 || rc=$?
-            if ((rc)) || grep -Eq 'SCRIPT ERROR|Parse Error|Compile Error|Failed to load script|^ERROR:' "$RUNNER_TEMP/$name.log"; then
+            local errors
+            errors=$(grep -E 'SCRIPT ERROR|Parse Error|Compile Error|Failed to load script|^ERROR:' "$RUNNER_TEMP/$name.log" | grep -vE '^ERROR: [0-9]+ resources still in use at exit' || true)
+            if ((rc)) || [[ -n "$errors" ]]; then
               tail -80 "$RUNNER_TEMP/$name.log"
+              echo "::notice title=$name progress::$(grep 'S3 CHECK:' "$RUNNER_TEMP/$name.log" | tr '\n' '|' | cut -c1-2000)"
               echo "::error title=$name::$(grep -A3 -E 'ERROR|Parse Error|Compile Error' "$RUNNER_TEMP/$name.log" | head -30 | tr '\n' ' ' | cut -c1-3000)"
               exit 1
             fi

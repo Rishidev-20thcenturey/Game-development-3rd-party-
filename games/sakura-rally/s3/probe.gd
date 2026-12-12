@@ -33,4 +33,7 @@ func _run() -> void:
         return
     print("S3 CHECK: Sakura remains on start surface for 120 physics ticks")
     print("S3 CHECK: PASS")
+    car.queue_free()
+    world.queue_free()
+    await process_frame
     quit(0)
