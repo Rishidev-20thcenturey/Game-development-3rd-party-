@@ -86,7 +86,10 @@ def fit(source):
     def accessor(values, fmt, kind, component=5126, **limits):
         pack = struct.Struct(fmt).pack
         payload = b''.join(pack(*row) for row in values)
-        doc['accessors'].append(dict(bufferView=append_view(payload), componentType=component,
+        buffer_view = append_view(payload)
+        # ELEMENT_ARRAY_BUFFER for indices, ARRAY_BUFFER for vertex data.
+        doc['bufferViews'][buffer_view]['target'] = 34963 if kind == 'SCALAR' else 34962
+        doc['accessors'].append(dict(bufferView=buffer_view, componentType=component,
                                      count=len(values), type=kind, **limits))
         return len(doc['accessors']) - 1
 

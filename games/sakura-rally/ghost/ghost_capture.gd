@@ -34,7 +34,7 @@ func _check(ok: bool, message: String) -> void:
 
 func _run() -> void:
 	# Bound the test even when a script error interrupts a coroutine.
-	create_timer(70.0).timeout.connect(func() -> void: quit(3))
+	create_timer(95.0).timeout.connect(func() -> void: quit(3))
 	if not headless:
 		RenderingServer.viewport_set_active(root.get_viewport_rid(), false)
 		print("GHOST: ", RenderingServer.get_current_rendering_method(), " / ", RenderingServer.get_video_adapter_name())
@@ -56,8 +56,9 @@ func _run() -> void:
 			await _tap(views.buttons[i])
 			_check(views.selected == i, "camera touch failed: %d" % i)
 			_shot(views.VIEWS[i].to_lower())
-		await _details()
 	if not OS.get_cmdline_user_args().has("--garage-only"):
+		if not headless:
+			await _details()
 		await _drive()
 	print("GHOST: CAPTURE ", "PASS" if failures == 0 else "FAIL")
 	game.request_quit(1 if failures else 0)
@@ -99,6 +100,8 @@ func _tap(button: Button) -> void:
 func _shot(label: String) -> void:
 	if headless:
 		return
+	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
+		label = "gl-" + label
 	RenderingServer.viewport_set_active(root.get_viewport_rid(), true)
 	RenderingServer.force_draw()
 	RenderingServer.force_draw()
@@ -109,8 +112,10 @@ func _shot(label: String) -> void:
 
 
 func _details() -> void:
-	# Match the old garage orbit exactly, then use two extra inspection
-	# positions. Only the camera/UI changes; same car, environment, post and FX.
+	# Match the old lens and -50 degree eye point for A/B, then two UI-free
+	# inspection positions. Same car, environment, post and FX throughout.
+	await _tap(views.buttons[0])
+	_check(views.selected == 0, "return to orbit")
 	var cine := main.cine as CineCamera
 	cine.set_process(false)
 	var radius := cine._garage_radius()
@@ -139,13 +144,25 @@ func _measure_model() -> void:
 	var counts: Array[Dictionary] = []
 	RenderingServer.viewport_set_active(root.get_viewport_rid(), true)
 	for show in [true, false]:
-		v.model.visible = show
+		v.visible = show
 		for i in 3:
 			RenderingServer.force_draw()
 		counts.append(mobile.perf.census())
-	v.model.visible = true
+	v.visible = true
 	RenderingServer.viewport_set_active(root.get_viewport_rid(), false)
 	print("GHOST: scene with model ", counts[0], " without ", counts[1])
+	var seen := {}
+	var bytes := 0
+	var formats := {}
+	for mi in v.model.find_children("*", "MeshInstance3D", true, false):
+		var tex: Texture2D = mi.mesh.surface_get_material(0).albedo_texture
+		if tex != null and not seen.has(tex):
+			seen[tex] = true
+			var image := tex.get_image()
+			var format := image.get_format()
+			formats[format] = formats.get(format, 0) + 1
+			bytes += image.get_data().size()
+	print("GHOST: texture readback bytes=", bytes, " formats=", formats)
 
 
 func _drive() -> void:
@@ -161,11 +178,15 @@ func _drive() -> void:
 	var gas: Vector2 = mobile.controls.button_center("throttle")
 	var right: Vector2 = mobile.controls.button_center("right")
 	var brake: Vector2 = mobile.controls.button_center("brake")
+	# Rigid mount in the interpolated body space. An independent camera
+	# sampled one frame early misses the wheel at driving speeds.
 	var cam := Camera3D.new()
-	cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	root.add_child(cam)
+	car.add_child(cam)
+	cam.position = Vector3(2.18, 0.49, -1.92)
+	cam.look_at(car.to_global(Vector3(0.78, 0.39, -1.27)), car.global_basis.y)
+	cam.reset_physics_interpolation()
+	cam.fov = 38
 	cam.make_current()
-	cam.fov = 36
 	main.ui.visible = false
 	mobile.controls.visible = false
 	_touch(0, gas, true)
@@ -174,15 +195,17 @@ func _drive() -> void:
 	for k in 3:
 		if k == 2:
 			_touch(1, right, true)
-			await create_timer(0.22).timeout
+			await create_timer(0.13).timeout
 		await process_frame
-		var xf := car.get_global_transform_interpolated()
-		cam.global_position = xf * Vector3(2.12, 0.56, -1.65)
-		cam.look_at(xf * Vector3(0.78, 0.39, -1.27), Vector3.UP)
 		_telemetry("wheel%d" % k)
 		_shot("wheel%d" % k)
 	_check(car.wheels[1].steer_angle > 0.08 and car.wheels[3].steer_angle == 0.0, "front-only right steering")
 	_touch(1, right, false)
+	var left: Vector2 = mobile.controls.button_center("left")
+	await create_timer(0.09).timeout
+	_touch(1, left, true)
+	await create_timer(0.09).timeout
+	_touch(1, left, false)
 	main.chase.make_current()
 	main.ui.visible = true
 	mobile.controls.visible = true
@@ -201,11 +224,35 @@ func _drive() -> void:
 	_shot("brake")
 	_touch(2, brake, false)
 	print("GHOST: free roam forward %.2fm; rear emission %.2f -> %.2f" % [forward, idle, lit])
+	await _cross_bridge(car, cam)
+
+
+func _cross_bridge(car: Car, cam: Camera3D) -> void:
+	# Hand the same car to the route follower; do not pose it on the road.
+	car.controlled_by_player = false
+	main._attach_autopilot(0.84, 115.0)
+	var track := main.map.track as Track
+	for metres in [150, 224]:
+		if metres == 224:
+			main.ui.visible = false
+			mobile.controls.visible = false
+			cam.position = Vector3(3.15, 1.72, 5.10)
+			cam.look_at(car.to_global(Vector3(0.0, 0.55, -0.65)), car.global_basis.y)
+			cam.fov = 36
+			cam.make_current()
+		var progress := 0.0
+		while progress < metres:
+			await process_frame
+			progress = track.progress_of(track.nearest(car.global_position), car.global_position)
+		_check(progress < metres + 5.0 and car.speed_kmh > 5.0, "route follower lost")
+		var label := "bridge" if metres == 150 else "bend"
+		_telemetry("bot-" + label)
+		_shot(label)
 
 
 func _telemetry(label: String) -> void:
 	var car := main.car as Car
-	var gaps := PackedFloat32Array()
+	var gaps := PackedStringArray()
 	for i in 4:
 		var w: WheelState = car.wheels[i]
 		var tyre := car.find_child("Tyre_" + ["FL", "FR", "RL", "RR"][i], true, false) as MeshInstance3D
@@ -214,7 +261,7 @@ func _telemetry(label: String) -> void:
 		var gap := INF
 		for p in verts:
 			gap = minf(gap, (xf * p - w.contact_point).dot(w.contact_normal))
-		gaps.append(snappedf(gap * 1000.0, 0.1))
+		gaps.append("%.1f" % (gap * 1000.0))
 		_check(w.contact and absf(gap) < 0.03, label + " tread/contact discrepancy on wheel %d: %.3f m" % [i, gap])
 	print("GHOST: %s %.1f km/h FR steer=%.1f spin=%.1f degrees; tread to contact plane mm %s" % [label,
 			car.speed_kmh, rad_to_deg(car.wheels[1].steer_angle), rad_to_deg(car.wheels[1].spin_angle), gaps])

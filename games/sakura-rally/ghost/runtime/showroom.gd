@@ -32,6 +32,7 @@ func bind(panel: Control, livery: Control) -> void:
 	for i in VIEWS.size():
 		var b := InkButton.new()
 		b.custom_minimum_size = Vector2(100, 116)
+		b.set_meta(&"no_focus_ring", true)
 		b.toggle_mode = true
 		b.button_group = group
 		b.button_pressed = i == 0
@@ -52,6 +53,13 @@ func bind(panel: Control, livery: Control) -> void:
 			sb.shadow_size = 9
 			sb.shadow_offset = Vector2(0, 4)
 			b.add_theme_stylebox_override(state, sb)
+		var focus := StyleBoxFlat.new()
+		focus.draw_center = false
+		focus.set_corner_radius_all(16)
+		focus.set_expand_margin_all(4.0)
+		focus.set_border_width_all(2)
+		focus.border_color = ThemeKit.SAKURA
+		b.add_theme_stylebox_override("focus", focus)
 		var thumb := TextureRect.new()
 		thumb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		thumb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -96,14 +104,17 @@ func frame(cam: CineCamera, delta: float) -> void:
 	_angle = lerp_angle(_angle, target, smooth)
 	_height = lerpf(_height, HEIGHT[selected], smooth)
 	var spot := cam.car.get_global_transform_interpolated()
-	var pivot := spot.origin + Vector3.UP * 0.59
+	# Keep even the low lip and exhaust above the bottom car strip at 16:10.
+	var pivot := spot.origin + Vector3.UP * (0.35 - 0.125 * _height)
 	cam.global_position = cam._garage_pos(spot, _angle, 5.9, _height)
 	cam.h_offset = 0.0
 	cam.look_at(pivot, Vector3.UP)
 	# Keep the split centred on the car even in a head-on view. Rotating the
 	# lens, unlike h_offset, doesn't move the eye along the car's width.
 	var aspect := cam.get_viewport().get_visible_rect().size.aspect()
-	var half_w := lerpf(2.95, 4.45, absf(sin(_angle)))
+	# In a three-quarter view the nearer bumper takes more horizontal space.
+	var quarter := sin(2.0 * _angle)
+	var half_w := lerpf(2.73, 4.51, absf(sin(_angle))) + 0.24 * absf(quarter)
 	var tangent := maxf(half_w / aspect, 1.55 + _height * 0.20) / cam.global_position.distance_to(pivot)
 	cam.fov = rad_to_deg(2.0 * atan(tangent))
-	cam.rotate_object_local(Vector3.UP, atan(0.34 * tangent * aspect))
+	cam.rotate_object_local(Vector3.UP, atan((0.32 + 0.048 * quarter) * tangent * aspect))

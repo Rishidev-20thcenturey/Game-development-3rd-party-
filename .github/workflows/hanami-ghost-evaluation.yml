@@ -24,25 +24,31 @@ jobs:
         run: bash games/sakura-rally/ghost/ci.sh thumbs
       - name: Render Main, Garage and a touch-driven Hanami start (software Vulkan)
         run: bash games/sakura-rally/ghost/ci.sh capture mobile
+      - name: Check the GLES compatibility path (software OpenGL)
+        run: bash games/sakura-rally/ghost/ci.sh capture gl_compatibility --garage-only
       - name: Encrypt local test views for one-time review
+        if: ${{ !cancelled() && hashFiles('games/sakura-rally/ghost/review.pem') != '' }}
         run: |
           set -euo pipefail
+          shopt -s nullglob
           mkdir "$RUNNER_TEMP/encrypted"
           for image in "$RUNNER_TEMP"/shots/*.webp; do
             openssl cms -encrypt -aes-256-gcm -binary -outform DER -in "$image" \
               -out "$RUNNER_TEMP/encrypted/$(basename "$image").der" games/sakura-rally/ghost/review.pem
           done
       - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
         with:
           name: ghost-views-encrypted
           path: ${{ runner.temp }}/encrypted/*.der
           retention-days: 1
-          if-no-files-found: error
+          if-no-files-found: warn
 
   # Session-only: the reviewer can access the Checks API but not artifact storage.
   # Only the encrypted captures (not a model, user files or build) go in diagnostic details.
   review:
     needs: test
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     permissions:
       checks: write
@@ -57,7 +63,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 - <<'PY'
-          import base64, json, os, pathlib
+          import base64, json, os, pathlib, subprocess
           notes = []
           for image in sorted(pathlib.Path('views').glob('*.webp.der')):
               payload = base64.b64encode(image.read_bytes()).decode()
@@ -66,11 +72,12 @@ jobs:
                   notes.append(dict(path='games/sakura-rally/ghost/ghost_capture.gd', start_line=1, end_line=1,
                                     annotation_level='notice', title=label, message='Encrypted render, part %d' % (i//60000),
                                     raw_details=payload[i:i+60000]))
-          assert 0 < len(notes) <= 50, len(notes)
-          with open('diagnostics.json', 'w') as f:
-              json.dump(dict(name='Ghost · rendered diagnostics', head_sha=os.environ['GITHUB_SHA'], status='completed',
-                             conclusion='neutral', output=dict(title='Winter garage: encrypted review frames',
-                             summary='Godot software renderer, not a phone. Manual inspection required.',annotations=notes)), f)
+          assert notes and len(notes) <= 150, len(notes)
+          for offset in range(0, len(notes), 50):
+              report = dict(name='Ghost · rendered diagnostics %d' % (1 + offset//50), head_sha=os.environ['GITHUB_SHA'],
+                            status='completed', conclusion='neutral', output=dict(title='Winter garage: encrypted review frames',
+                            summary='Godot software renderer, not a phone. Manual inspection required.',annotations=notes[offset:offset+50]))
+              check = subprocess.check_output(['gh','api','repos/'+os.environ['GITHUB_REPOSITORY']+'/check-runs',
+                         '--method','POST','--input','-','--jq','.id'],input=json.dumps(report).encode()).decode().strip()
+              print('::notice title=Review::Check',check)
           PY
-          gh api "repos/$GITHUB_REPOSITORY/check-runs" --method POST --input diagnostics.json --jq '.id' > check-id
-          echo "::notice title=Review::Check $(cat check-id)"

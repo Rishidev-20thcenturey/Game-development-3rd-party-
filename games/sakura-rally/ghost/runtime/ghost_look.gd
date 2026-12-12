@@ -6,7 +6,7 @@ const FINISH := preload("res://ghost/finish.gdshader")
 const RIM := preload("res://ghost/alloy.gdshader")
 const LAMP := preload("res://ghost/lamp.gdshader")
 const TYRE := "Meshesm8rim0011Mtl"
-const CASTERS := ["Ghost Black", "Ghost White", TYRE]
+const Grounding := preload("res://ghost/grounding.gd")
 
 
 static func apply(visuals: CarVisuals) -> Dictionary:
@@ -19,10 +19,12 @@ static func apply(visuals: CarVisuals) -> Dictionary:
 		if not materials.has(src):
 			materials[src] = _finish(src, lights)
 		mi.set_surface_override_material(0, materials[src])
-		# Keep the silhouette in the shadow maps, not the dashboard, lamp
-		# interiors, calipers, window layers, badges or individual spokes.
-		if src.resource_name not in CASTERS:
+		if src.resource_name != TYRE:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if not visuals.has_node(^"GhostShade"):
+		var shade := Grounding.new()
+		shade.name = "GhostShade"
+		visuals.add_child(shade)
 	return lights
 
 
@@ -55,8 +57,8 @@ static func _finish(src: BaseMaterial3D, lights: Dictionary) -> Material:
 			m.set_shader_parameter("albedo_texture", src.albedo_texture)
 		return m
 
-	# Godot has already decoded the glTF factors to albedo_color. Keep its
-	# texture bindings and sRGB conversions, including the two clearcoat paints.
+	# Godot already has the glTF factors in albedo_color. Keep its texture
+	# bindings and colour-space conversion for the remaining trim.
 	var base := src.duplicate() as BaseMaterial3D
 	match key:
 		TYRE:
@@ -72,9 +74,9 @@ static func _finish(src: BaseMaterial3D, lights: Dictionary) -> Material:
 		"Mesheswindows1Mtl", "Meshesheadlight51Mtl":
 			var window := key == "Mesheswindows1Mtl"
 			base.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			base.albedo_color = Color("142030b0") if window else Color("080c143a")
+			base.albedo_color = Color("2838489c") if window else Color("080c143a")
 			base.roughness = 0.15
-			base.metallic_specular = 0.50 if window else 0.28
+			base.metallic_specular = 0.65 if window else 0.28
 			base.render_priority = 2 if window else 1
 		"Caliper1Mtl":
 			base.metallic = 0.30

@@ -14,7 +14,7 @@ void vertex() {
 
 void fragment() {
 	vec3 alloy = texture(albedo_texture, UV).rgb;
-	ALBEDO = mix(alloy, vec3(0.48, 0.52, 0.58), 0.9 * polished);
+	ALBEDO = mix(alloy, vec3(0.48, 0.52, 0.58), 0.69 * polished);
 	METALLIC = 0.34 + 0.42 * polished;
 	ROUGHNESS = 0.45 - 0.21 * polished;
 }

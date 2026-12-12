@@ -66,6 +66,13 @@ def install(project, source):
 \tviews.bind(self, livery)
 \t_sections.append(views)
 ''')
+    # The hub's translucent paper gradient and foreground pink UI petals
+    # obscure the car even after the materials are fixed. Keep them elsewhere.
+    anchor = 'func _process(delta: float) -> void:\n\tif not visible:\n\t\treturn\n'
+    patch('scripts/ui/screens/title_screen.gd', anchor, anchor + '''\tvar inspect := view == "garage" and UIApi.setting("car_id") == "ghost_test"
+\t_scrim.visible = not inspect
+\t_petals.visible = not inspect
+''')
     # While arriving/leaving, the stock wide/follow camera owns the shot.
     anchor = '\t_garage_t += delta\n'
     patch('scripts/camera/cine_camera.gd', anchor, anchor + '''\tif not garage_wide and car.scene_file_path == "res://scenes/car/car_ghost_test.tscn":
