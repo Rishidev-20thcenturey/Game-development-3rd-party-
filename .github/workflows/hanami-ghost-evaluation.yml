@@ -16,8 +16,14 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - name: Import, probe, drive and render the test copy
-        run: bash games/sakura-rally/ghost/ci.sh
+      - name: Prepare and import a fresh Ghost winter project
+        run: bash games/sakura-rally/ghost/ci.sh prepare
+      - name: Test materials, wheels, stock selection and winter lap (headless)
+        run: bash games/sakura-rally/ghost/ci.sh probe
+      - name: Generate Garage thumbnails only for Ghost
+        run: bash games/sakura-rally/ghost/ci.sh thumbs
+      - name: Render Main, Garage and a touch-driven Hanami start (software Vulkan)
+        run: bash games/sakura-rally/ghost/ci.sh capture mobile
       - name: Encrypt local test views for one-time review
         run: |
           set -euo pipefail

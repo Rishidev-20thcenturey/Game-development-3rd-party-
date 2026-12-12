@@ -11,7 +11,7 @@ import sys
 if len(sys.argv) != 2:
     raise SystemExit('Usage: install.py <separate prepared project>')
 root = Path(sys.argv[1])
-if not (root / 'scripts/world/map_world.gd').is_file():
+if not (root / 'scripts/world/map_world.gd').is_file() or not (root / 'mobile/ci').is_dir():
     raise SystemExit('Not a prepared Sakura Rally project')
 
 def replace(path, old, new):
@@ -20,6 +20,16 @@ def replace(path, old, new):
     if data.count(old) != 1:
         raise SystemExit(f'Unexpected {path}: anchor count {data.count(old)}')
     p.write_text(data.replace(old, new), encoding='utf-8')
+
+# Fence the scratch project off from both the store package and desktop saves.
+replace('project.godot', 'config/name="Hanami Drift"', 'config/name="Hanami Winter Test"')
+presets = root / 'export_presets.cfg'
+text = presets.read_text(encoding='utf-8')
+package = 'package/unique_name="com.rishidev.hanamidrift"'
+if text.count(package) != 2:
+    raise SystemExit('Expected the two prepared Android presets')
+presets.write_text(text.replace(package, 'package/unique_name="com.rishidev.hanamidriftwintertest"')
+                   .replace('package/name="Hanami Drift"', 'package/name="Hanami Winter Test"'), encoding='utf-8')
 
 # Snow is a visual recolour, not an icy surface or a claim of changed physics.
 replace('shaders/terrain.gdshader', '\tALBEDO = c;', '''\t// Experimental snow cover, preserving broad natural terrain variation.
@@ -67,5 +77,5 @@ replace('scripts/world/sky_rig.gd', '\tvar gt := GradientTexture1D.new()', '''\t
 replace('scripts/world/sky_rig.gd', '\tquad.size = Vector2(0.2, 0.2) if autumn else (Vector2(0.07, 0.07) if summer else Vector2(0.11, 0.11))', '\tquad.size = Vector2(0.065, 0.065)')
 replace('scripts/world/sky_rig.gd', '\tmat.set_shader_parameter("tex", LEAF_TEX if autumn else PETAL_TEX)', '\tmat.set_shader_parameter("tex", PETAL_TEX)')
 replace('scripts/world/sky_rig.gd', '\tpm.gravity = Vector3(0.35, -0.9 if autumn else (0.02 if summer else -0.55), 0.2)', '\tpm.gravity = Vector3(0.15, -0.55, 0.08)')
-shutil.copy2(Path(__file__).with_name('winter_preview.gd'), root / 'winter_preview.gd')
+shutil.copy2(Path(__file__).with_name('winter_preview.gd'), root / 'mobile/ci/winter_preview.gd')
 print('Winter visual experiment installed in separate project. Road and driving physics unchanged.')
