@@ -112,3 +112,11 @@ the scene reads brighter than the requested early-night mood. A subsequent
 unreviewed iteration increases near-road forest and softens the twilight light.
 The increased foliage must be profiled on mobile; neither iteration should be
 represented as an approved or finished map.
+
+CI run 49052086866 tested the denser-forest iteration: the headless Sakura bot
+finished Hanami (112.82 s), Momiji (99.55 s) and S3 (48.34 s), each reporting
+zero impacts or resets. Four staged, low-resolution software-Vulkan views were
+inspected: roadside trees are denser and the colours cooler, but the village,
+landmarks, winter effects and lighting still need more work. These are staged
+views, not UI, touch, real-device or driving approval. The 48.34 s bot result is
+not a medal target. The test does not cover the Momiji branch as a campaign leg.
