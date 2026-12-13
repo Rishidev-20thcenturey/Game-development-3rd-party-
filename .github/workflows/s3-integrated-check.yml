@@ -1,0 +1,60 @@
+name: S3 integrated world check (no release)
+on:
+  push:
+    branches: ['arena/c351f60d-game-development-3rd-party']
+    paths: ['games/sakura-rally/s3/world/**', '.github/workflows/s3-integrated-check.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Build full-game experimental world
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install -q numpy pillow
+          curl -fsSL --retry 3 'https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip' -o "$RUNNER_TEMP/godot.zip"
+          echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $RUNNER_TEMP/godot.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP"
+          mv "$RUNNER_TEMP/Godot_v4.7.2-stable_linux.x86_64" "$RUNNER_TEMP/godot"
+          chmod +x "$RUNNER_TEMP/godot"
+          bash games/sakura-rally/s3/full_game_checks.sh
+          P="$RUNNER_TEMP/s3-full-game"
+          python3 games/sakura-rally/s3/world/install_compiler.py "$P"
+          OPENBLAS_NUM_THREADS=1 python3 -u "$P/tools/mapgen/mapgen.py" > "$RUNNER_TEMP/world.log" 2>&1 || { tail -100 "$RUNNER_TEMP/world.log"; exit 1; }
+          tail -15 "$RUNNER_TEMP/world.log"
+          python3 - "$P/assets/maps/world/map.json" <<'PY'
+          import json, sys
+          p = json.load(open(sys.argv[1]))
+          assert {'hanami', 'momiji', 'snow', 'liaison'} <= p['routes'].keys()
+          assert {'snow', 'snow_branch'} <= p['roads'].keys()
+          assert len(p['routes']['snow']['checkpoints']) == 6
+          for k in ('s3_house', 's3_lantern', 's3_sign', 's3_snowman', 's3_pine_broad', 's3_pine_tall'):
+              assert len(p['instances'].get(k, [])) > 0, k
+          print('Snow route, junction road, checkpoints and six prop types present')
+          PY
+      - name: Import and exercise full-game routes
+        shell: bash
+        run: |
+          set -euo pipefail
+          P="$RUNNER_TEMP/s3-full-game"
+          run() {
+            local n=$1; shift
+            local rc=0
+            timeout 480 "$@" > "$RUNNER_TEMP/$n.log" 2>&1 || rc=$?
+            tail -20 "$RUNNER_TEMP/$n.log"
+            if ((rc)) || grep -qE 'SCRIPT ERROR|SHADER ERROR|Parse Error|Compile Error|Failed to load script' "$RUNNER_TEMP/$n.log"; then exit 1; fi
+          }
+          run import "$RUNNER_TEMP/godot" --headless --path "$P" --import
+          run ghost "$RUNNER_TEMP/godot" --headless --path "$P" --audio-driver Dummy --fixed-fps 30 --quit-after 3500 -s res://mobile/ci/ghost_probe.gd
+          grep -q 'GHOST PROBE: PASS' "$RUNNER_TEMP/ghost.log"
+          for route in hanami momiji snow; do
+            run "$route" "$RUNNER_TEMP/godot" --headless --fixed-fps 120 --path "$P" -s res://tools/physics/map_drive.gd -- route="$route" car=sakura bot=analog
+            grep -q '^LAP .*finished=true' "$RUNNER_TEMP/$route.log"
+          done

@@ -1,0 +1,71 @@
+"""Experimental S3 world-compiler extension. Only applied in a disposable build."""
+import copy
+from lib.region import Frame
+from maps.snow_roads import roads
+
+
+def extend(world_module):
+    world = world_module.WORLD
+    loop, branch = roads()
+    spec = copy.deepcopy(world_module.MOMIJI)
+    spec['id'] = 'snow'
+    spec['seed'] = 83
+    spec['terrain'] = {
+        'level_sigma': 110.0,
+        'relief': {'near': 28.0, 'far': 220.0, 'scale': 230.0, 'amp': 26.0, 'detail': 1.5, 'rise': 36.0},
+        'hills': [
+            {'pos': (3500, 1280), 'radius': 220, 'height': 65, 'ridged': True},
+            {'pos': (4010, 950), 'radius': 220, 'height': 90, 'ridged': True},
+            {'pos': (3400, 500), 'radius': 180, 'height': 55, 'ridged': True},
+        ],
+        'pads': [
+            {'road_at': 0, 'offset_m': off, 'lateral': lat, 'radius': 11.0, 'blend': 9.0}
+            for off, lat in [(-24, -20), (5, -21), (32, 21), (56, -21)]
+        ],
+    }
+    pal = spec['palette']
+    pal.update({
+        'grass': ['c7d3db', 'b7c8d3', 'd9e2e7'], 'grass_dry': 'c9d5dd',
+        'verge_grass': 'd5dfe4', 'forest_floor': 'a5b9c3', 'field': 'cbd8de',
+        'field2': 'c0cfd7', 'bund': 'aabcc6', 'rock': '9faeb9',
+        'rock_dark': '778c9a', 'dirt': 'a5b3b9', 'sand': 'c4d1d7',
+        'mountain': 'aabdc9', 'rail': 'd8dee3', 'rail_post': '8a9aa3',
+        'canopy': ['9baeb6', 'a8bdc6', 'b7c9d1'],
+    })
+    # Remove autumn leaf/litter painting and seasonal authored objects.
+    for k in ('litter', 'petal'):
+        pal.pop(k, None)
+    spec['backdrop'] = {'color': '879fad', 'color_far': 'aebfcd', 'snow_color': 'd6e0e6',
+                        'snow': 250.0, 'height': 620.0, 'base': 150.0, 'inner': 175.0, 'scale': 440.0}
+    def feature(prop, cp, offset, lateral, scale=1.0):
+        return {'kind': 'single', 'prop': prop, 'road_at': cp, 'offset_m': offset,
+                'lateral': lateral, 'face': 'road', 'scale': scale, 'sink': 0.05}
+    # Village around the start, a forest shrine, and a ridge stopping place.
+    spec['features'] = [
+        feature('s3_house', 0, off, lat, 1.8)
+        for off, lat in [(-24, -20), (5, -21), (32, 21), (56, -21)]
+    ] + [
+        feature('s3_lantern', 0, off, lat)
+        for off, lat in [(-28, -9), (-7, -9), (14, -9), (35, 9), (56, 9)]
+    ] + [feature('s3_sign', 0, -45, 8), feature('s3_snowman', 0, 30, -13, 0.36),
+         feature('s3_lantern', 5, 10, 9), feature('s3_sign', 8, 5, -10),
+         feature('s3_lantern', 8, -8, -9)]
+    spec['signs'] = []
+    spec['parked'] = []
+    spec['scatter'] = [
+        {'name': 'snow_pines', 'props': ['s3_pine_broad', 's3_pine_tall'],
+         'spacing': 15.0, 'density': 0.56, 'road_min': 7.0, 'road_max': 180.0,
+         'slope_max': 35.0, 'scale': (1.0, 1.65), 'sink': 0.12,
+         'exclude': [(3180, 720, 80)]},
+        {'name': 'distant_pines', 'props': ['s3_pine_broad', 's3_pine_tall'],
+         'spacing': 25.0, 'density': 0.36, 'road_min': 180.0,
+         'slope_max': 40.0, 'scale': (1.2, 1.9), 'sink': 0.2},
+    ]
+    spec['road'] = loop
+    world['bounds'] = (-800.0, -800.0, 4500.0, 1650.0)
+    world['seasons']['winter_start'] = (2700.0, 3050.0)
+    world['regions'].append({'id': 'snow', 'spec': spec, 'frame': Frame(3450, 880),
+                             'season': 'winter', 'road': 'snow', 'rim': True})
+    world['roads']['snow'] = loop
+    world['roads']['snow_branch'] = branch
+    world['routes']['snow'] = {'road': 'snow', 'atmosphere': 'winter_twilight', 'season': 'winter'}
