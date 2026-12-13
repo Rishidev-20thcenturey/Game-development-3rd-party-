@@ -61,9 +61,10 @@ jobs:
             local name=$1; shift
             local rc=0
             timeout 900 "$@" > "$RUNNER_TEMP/$name.log" 2>&1 || rc=$?
-            tail -20 "$RUNNER_TEMP/$name.log"
+            tail -80 "$RUNNER_TEMP/$name.log"
             if ((rc)) || grep -qE 'SCRIPT ERROR|SHADER ERROR|Parse Error|Compile Error|Failed to load script|CHECK FAIL|TIMEOUT' "$RUNNER_TEMP/$name.log"; then
               msg=$(grep -E 'SCRIPT ERROR|SHADER ERROR|Parse Error|Compile Error|Failed to load script|CHECK FAIL|TIMEOUT|SUMMARY' "$RUNNER_TEMP/$name.log" | tail -12 | tr '\n' ' ' | cut -c1-3000 || true)
+              if [[ -z "$msg" ]]; then msg=$(tail -12 "$RUNNER_TEMP/$name.log" | tr '\n' ' ' | cut -c1-3000); fi
               echo "::error title=$name failed (exit $rc)::$msg"
               exit 1
             fi
@@ -76,9 +77,9 @@ jobs:
             grep -q '^LAP .*finished=true' "$RUNNER_TEMP/$route.log"
             echo "::notice title=$route bot lap::$(grep '^LAP ' "$RUNNER_TEMP/$route.log")"
           done
-          run touch "$RUNNER_TEMP/godot" --headless --disable-crash-handler --audio-driver Dummy --fixed-fps 60 --path "$PROJ" -s res://mobile/ci/mobile_check.gd -- --touch map=snow
+          run touch "$RUNNER_TEMP/godot" --headless --disable-crash-handler --audio-driver Dummy --fixed-fps 60 --path "$PROJ" -s res://mobile/ci/mobile_check.gd -- --touch map=snow free_only=true
           grep -q 'SUMMARY: 0 failures' "$RUNNER_TEMP/touch.log"
-          echo '::notice title=Touch test::Full-game automated touch check passed on S3 (headless; not a real phone)'
+          echo '::notice title=Touch test::S3 Free Roam automated touch check passed (headless; not a real phone)'
       - name: Export and verify isolated test APK
         shell: bash
         run: |

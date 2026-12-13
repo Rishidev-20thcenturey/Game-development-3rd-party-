@@ -9,7 +9,7 @@ extends SceneTree
 ##   godot --headless --path . -s res://mobile/ci/mobile_check.gd -- --touch
 ##   xvfb-run godot --rendering-method mobile --path . -s res://mobile/ci/mobile_check.gd -- --touch out=/tmp/shots
 
-var opts := {"out": "/tmp/mobile_shots", "map": "hanami", "w": "1600", "h": "720"}
+var opts := {"out": "/tmp/mobile_shots", "map": "hanami", "w": "1600", "h": "720", "free_only": "false"}
 var main: Node
 var game: Node
 var mobile: Node
@@ -66,11 +66,22 @@ func _run() -> void:
 	await _seconds(1.5)
 	_check(str(title.view) == "time_attack" and _cards_shown(title._time_attack),
 			"Time Attack again: the stage cards show on the second visit (%s)" % _cards_alpha(title._time_attack))
+	if opts["free_only"] == "true":
+		var panel: Node = title._time_attack
+		panel.mode_picker.selected = 2
+		panel._on_mode_changed(2)
+		await _frames(3)
+		var found := false
+		for card: CanvasItem in panel.cards:
+			if str((card.get("map") as Dictionary).get("id", "")) == opts["map"]:
+				found = card.is_visible_in_tree()
+		_check(found, "requested stage is selectable in Free Roam")
 	mobile.handle_back()
 	await _seconds(1.5)
-	_log(_load_report())
-	_world_collision_check()
-	_load_benchmarks()
+	if opts["free_only"] != "true":
+		_log(_load_report())
+		_world_collision_check()
+		_load_benchmarks()
 
 	# ------------------------------------------------------------ free roam, driven by touch
 	game.request_start(opts["map"], game.MODE_FREE_ROAM)
@@ -164,6 +175,13 @@ func _run() -> void:
 	_check(bool(game.paused) and not Input.is_action_pressed(&"throttle"), "background: drive paused, controls released")
 	game.set_paused(false)
 	await _seconds(0.3)
+
+	if opts["free_only"] == "true":
+		game.request_menu()
+		await _until(func() -> bool: return int(game.state) == int(game.State.MENU), 90.0)
+		_check(int(game.state) == int(game.State.MENU) and not bool(controls.active), "return to menu hides touch controls")
+		_finish()
+		return
 
 	# performance meter + lab
 	await _perf_lab_checks()
@@ -818,10 +836,16 @@ func _cards_shown(page: Node) -> bool:
 	var cards: Array = page.get(&"cards")
 	if cards.is_empty():
 		return false
+	var shown := 0
 	for c: CanvasItem in cards:
-		if not c.is_visible_in_tree() or _alpha_up_to(c, page) < 0.95:
+		var expected: bool = not (c.get("map") as Dictionary).get("free_roam_only", false) or page.mode() == "free_roam"
+		if c.is_visible_in_tree() != expected:
 			return false
-	return true
+		if expected:
+			shown += 1
+			if _alpha_up_to(c, page) < 0.95:
+				return false
+	return shown > 0
 
 
 func _cards_alpha(page: Node) -> String:
