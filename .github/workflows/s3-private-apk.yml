@@ -1,0 +1,129 @@
+name: S3 isolated full-game Android test (encrypted)
+on:
+  push:
+    branches: ['arena/c351f60d-game-development-3rd-party']
+    paths: ['.github/workflows/s3-private-apk.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  private-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      PROJ: ${{ runner.temp }}/s3-full-game
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Prepare full game, Ghost and integrated S3
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install -q numpy pillow
+          sudo apt-get update -qq && sudo apt-get install -y -qq p7zip-full > /dev/null
+          curl -fsSL --retry 3 'https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip' -o "$RUNNER_TEMP/godot.zip"
+          echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $RUNNER_TEMP/godot.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP"
+          mv "$RUNNER_TEMP/Godot_v4.7.2-stable_linux.x86_64" "$RUNNER_TEMP/godot"
+          chmod +x "$RUNNER_TEMP/godot"
+          curl -fsSL --retry 3 'https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_export_templates.tpz' -o "$RUNNER_TEMP/templates.tpz"
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.7.2.stable"
+          unzip -q "$RUNNER_TEMP/templates.tpz" 'templates/android_*' 'templates/version.txt' -d "$RUNNER_TEMP"
+          cp "$RUNNER_TEMP"/templates/* "$HOME/.local/share/godot/export_templates/4.7.2.stable/"
+          bash games/sakura-rally/s3/full_game_checks.sh
+          python3 games/sakura-rally/s3/world/install_compiler.py "$PROJ"
+          OPENBLAS_NUM_THREADS=1 python3 -u "$PROJ/tools/mapgen/mapgen.py" > "$RUNNER_TEMP/world.log" 2>&1 || { tail -80 "$RUNNER_TEMP/world.log"; exit 1; }
+          python3 - "$PROJ/assets/maps/world/map.json" <<'PY'
+          import json,sys
+          p=json.load(open(sys.argv[1]))
+          assert {'hanami','momiji','snow','liaison'} <= p['routes'].keys()
+          assert len(p['routes']['snow']['checkpoints']) == 6
+          assert {'snow_link_0','snow_link_1'} <= {g['id'] for g in p['gates']}
+          assert all(p['instances'].get(k) for k in ('s3_house','s3_lantern','s3_sign','s3_snowman','s3_pine_broad','s3_pine_tall'))
+          PY
+          mkdir -p "$HOME/.config/godot"
+          cat > "$HOME/.config/godot/editor_settings-4.7.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/android_sdk_path = "${ANDROID_HOME}"
+          export/android/java_sdk_path = "${JAVA_HOME}"
+          EOF
+      - name: Import and check the real full-game S3 flow
+        shell: bash
+        run: |
+          set -euo pipefail
+          run() {
+            local name=$1; shift
+            local rc=0
+            timeout 900 "$@" > "$RUNNER_TEMP/$name.log" 2>&1 || rc=$?
+            tail -20 "$RUNNER_TEMP/$name.log"
+            if ((rc)) || grep -qE 'SCRIPT ERROR|SHADER ERROR|Parse Error|Compile Error|Failed to load script|CHECK FAIL|TIMEOUT' "$RUNNER_TEMP/$name.log"; then
+              msg=$(grep -E 'SCRIPT ERROR|SHADER ERROR|Parse Error|Compile Error|Failed to load script|CHECK FAIL|TIMEOUT|SUMMARY' "$RUNNER_TEMP/$name.log" | tail -12 | tr '\n' ' ' | cut -c1-3000 || true)
+              echo "::error title=$name failed (exit $rc)::$msg"
+              exit 1
+            fi
+          }
+          run import "$RUNNER_TEMP/godot" --headless --path "$PROJ" --import
+          run ghost "$RUNNER_TEMP/godot" --headless --path "$PROJ" --audio-driver Dummy --fixed-fps 30 --quit-after 3500 -s res://mobile/ci/ghost_probe.gd
+          grep -q 'GHOST PROBE: PASS' "$RUNNER_TEMP/ghost.log"
+          for route in hanami momiji snow; do
+            run "$route" "$RUNNER_TEMP/godot" --headless --fixed-fps 120 --path "$PROJ" -s res://tools/physics/map_drive.gd -- route="$route" car=sakura bot=analog
+            grep -q '^LAP .*finished=true' "$RUNNER_TEMP/$route.log"
+            echo "::notice title=$route bot lap::$(grep '^LAP ' "$RUNNER_TEMP/$route.log")"
+          done
+          run touch "$RUNNER_TEMP/godot" --headless --disable-crash-handler --audio-driver Dummy --fixed-fps 60 --path "$PROJ" -s res://mobile/ci/mobile_check.gd -- --touch map=snow
+          grep -q 'SUMMARY: 0 failures' "$RUNNER_TEMP/touch.log"
+          echo '::notice title=Touch test::Full-game automated touch check passed on S3 (headless; not a real phone)'
+      - name: Export and verify isolated test APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Throwaway signing key: never uses the paid app's signing identity.
+          ks_pass=$(openssl rand -hex 24)
+          echo "::add-mask::$ks_pass"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/s3-test.jks" -storepass "$ks_pass" -keypass "$ks_pass" -alias s3test -keyalg RSA -keysize 3072 -validity 3650 -dname 'CN=Hanami S3 Test, O=Private Testing, C=IN' >/dev/null 2>&1
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$RUNNER_TEMP/s3-test.jks"
+          export GODOT_ANDROID_KEYSTORE_RELEASE_USER=s3test
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="$ks_pass"
+          mkdir -p "$RUNNER_TEMP/s3-out"
+          apk="$RUNNER_TEMP/s3-out/Hanami-S3-FullGame-Test.apk"
+          timeout 1800 "$RUNNER_TEMP/godot" --headless --path "$PROJ" --export-release Android "$apk" > "$RUNNER_TEMP/export.log" 2>&1 || { tail -50 "$RUNNER_TEMP/export.log"; exit 1; }
+          test -s "$apk"
+          bt="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          "$bt/apksigner" verify --verbose "$apk" > "$RUNNER_TEMP/signcheck.log"
+          "$bt/zipalign" -c -P 16 4 "$apk"
+          "$bt/aapt2" dump badging "$apk" > "$RUNNER_TEMP/badging.txt"
+          grep -q "package: name='com.rishidev.hanamidrifts3fulltest'" "$RUNNER_TEMP/badging.txt"
+          grep '^native-code:' "$RUNNER_TEMP/badging.txt" | grep -q 'arm64-v8a'
+          unzip -p "$apk" assets/data.pck > "$RUNNER_TEMP/data.pck" 2>/dev/null || true
+          for f in assets/maps/world/map.bin assets/maps/world/map.json assets/models/props/manifest.json; do
+            unzip -l "$apk" | grep -q "$f" || grep -aq "$f" "$RUNNER_TEMP/data.pck" || { echo "::error::Missing $f"; exit 1; }
+          done
+          echo "::notice title=APK SHA-256::$(sha256sum "$apk" | cut -d' ' -f1)"
+          echo "::notice title=Isolated test::com.rishidev.hanamidrifts3fulltest; arm64; separate throwaway signing key; not a production release"
+          rm -f "$RUNNER_TEMP/s3-test.jks" "$RUNNER_TEMP/data.pck"
+      - name: Encrypt test APK for owner-only delivery
+        shell: bash
+        run: |
+          set -euo pipefail
+          pass=$(openssl rand -hex 20)
+          echo "::add-mask::$pass"
+          mkdir -p "$RUNNER_TEMP/encrypted"
+          7z a -bd -y -mhe=on -p"$pass" "$RUNNER_TEMP/encrypted/Hanami-S3-FullGame-Test.7z" "$RUNNER_TEMP/s3-out/Hanami-S3-FullGame-Test.apk" >/dev/null
+          7z t -bd -p"$pass" "$RUNNER_TEMP/encrypted/Hanami-S3-FullGame-Test.7z" >/dev/null
+          # Only the temporary public key is in Git. Recover the password locally
+          # using the separately held private key; never put it in logs or Git.
+          printf '%s' "$pass" | openssl pkeyutl -encrypt -pubin -inkey games/sakura-rally/s3/world/transfer-public.pem -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 | base64 -w0 > "$RUNNER_TEMP/wrapped-password.txt"
+          echo "::notice title=Encrypted transfer key::$(cat "$RUNNER_TEMP/wrapped-password.txt")"
+          rm -rf "$RUNNER_TEMP/s3-out" "$RUNNER_TEMP/wrapped-password.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hanami-s3-full-game-encrypted-test
+          path: ${{ runner.temp }}/encrypted/Hanami-S3-FullGame-Test.7z
+          if-no-files-found: error
+          retention-days: 3
