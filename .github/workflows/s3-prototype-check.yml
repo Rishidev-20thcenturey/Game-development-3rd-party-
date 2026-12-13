@@ -25,6 +25,7 @@ jobs:
           curl -fsSL --retry 3 "https://codeload.github.com/$UPSTREAM_REPO/tar.gz/$UPSTREAM_SHA" | tar xz -C "$RUNNER_TEMP/project" --strip-components=1 --exclude='*/docs/renders/*' --exclude='*/tools/audio/cache/*'
           python3 games/sakura-rally/prepare.py "$RUNNER_TEMP/project"
           python3 games/sakura-rally/s3/install.py "$RUNNER_TEMP/project"
+          python3 games/sakura-rally/s3/install_mobile.py "$RUNNER_TEMP/project"
           curl -fsSL --retry 3 "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-${GODOT_FLAVOR}/Godot_v${GODOT_VERSION}-${GODOT_FLAVOR}_linux.x86_64.zip" -o "$RUNNER_TEMP/godot.zip"
           echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $RUNNER_TEMP/godot.zip" | sha256sum -c -
           unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP"
@@ -49,6 +50,9 @@ jobs:
           }
           run import "$RUNNER_TEMP/godot" --headless --path "$RUNNER_TEMP/project" --import
           run previewcheck "$RUNNER_TEMP/godot" --headless --path "$RUNNER_TEMP/project" --check-only -s res://s3/preview.gd
+          run touch "$RUNNER_TEMP/godot" --headless --path "$RUNNER_TEMP/project" --fixed-fps 120 --quit-after 2000 -s res://s3/mobile_probe.gd
+          grep 'S3 TOUCH: simultaneous' "$RUNNER_TEMP/touch.log"
+          echo "::notice title=S3 synthetic touch::$(grep 'S3 TOUCH:' "$RUNNER_TEMP/touch.log" | tr '\n' '|')"
           run probe "$RUNNER_TEMP/godot" --headless --path "$RUNNER_TEMP/project" --fixed-fps 120 --quit-after 2000 -s res://s3/probe.gd
           grep 'S3 CHECK: PASS' "$RUNNER_TEMP/probe.log"
           echo "::notice title=S3 headless checks::$(grep 'S3 CHECK:' "$RUNNER_TEMP/probe.log" | tr '\n' '|')"

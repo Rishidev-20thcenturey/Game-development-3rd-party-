@@ -5,7 +5,7 @@ import shutil,sys
 if len(sys.argv)!=2: raise SystemExit('Usage: install_mobile.py <scratch project with S3>')
 root=Path(sys.argv[1]).resolve(); here=Path(__file__).resolve().parent
 if not (root/'s3/s3_world.gd').is_file(): raise SystemExit('Install the S3 prototype first')
-for f in ('mobile_main.gd','mobile_main.tscn'): shutil.copy2(here/f,root/'s3'/f)
+for f in ('mobile_main.gd','mobile_main.tscn','mobile_probe.gd'): shutil.copy2(here/f,root/'s3'/f)
 p=root/'project.godot';s=p.read_text()
 import re
 s,n=re.subn(r'^run/main_scene=.*$', 'run/main_scene="res://s3/mobile_main.tscn"',s,flags=re.M)
