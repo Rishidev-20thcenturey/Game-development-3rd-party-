@@ -20,7 +20,7 @@ def extend(world_module):
         ],
         'pads': [
             {'road_at': 0, 'offset_m': off, 'lateral': lat, 'radius': 11.0, 'blend': 9.0}
-            for off, lat in [(-24, -20), (5, -21), (32, 21), (56, -21)]
+            for off, lat in [(-72, -19), (-50, 20), (-26, -19), (-4, 20), (20, -19), (44, 20), (68, -19), (92, 20)]
         ],
     }
     pal = spec['palette']
@@ -43,13 +43,25 @@ def extend(world_module):
     # Village around the start, a forest shrine, and a ridge stopping place.
     spec['features'] = [
         feature('s3_house', 0, off, lat, 1.8)
-        for off, lat in [(-24, -20), (5, -21), (32, 21), (56, -21)]
+        for off, lat in [(-72, -19), (-50, 20), (-26, -19), (-4, 20), (20, -19), (44, 20), (68, -19), (92, 20)]
     ] + [
         feature('s3_lantern', 0, off, lat)
         for off, lat in [(-28, -9), (-7, -9), (14, -9), (35, 9), (56, 9)]
     ] + [feature('s3_sign', 0, -45, 8), feature('s3_snowman', 0, 30, -13, 0.36),
          feature('s3_lantern', 5, 10, 9), feature('s3_sign', 8, 5, -10),
          feature('s3_lantern', 8, -8, -9)]
+    # Carefully spaced, road-facing forest edges beyond the village. Keep the
+    # carriageway and apex sight lines clear; compiler corridor enforcement
+    # is still the final authority on collision placement.
+    spec['features'] += [
+        feature('s3_pine_tall' if k % 2 else 's3_pine_broad', cp, off, side * lateral, scale)
+        for cp in (2, 5, 8, 11, 13)
+        for k, (off, side, lateral, scale) in enumerate([
+            (-40, -1, 15, 1.5), (-25, 1, 18, 1.8), (-8, -1, 20, 1.8),
+            (8, 1, 14, 1.5), (25, -1, 17, 1.7), (44, 1, 20, 1.8)])
+    ]
+    spec['features'] += [feature('s3_lantern', cp, off, lat)
+                         for cp, off, lat in [(3, 8, -10), (5, 30, -10), (8, 12, -10), (11, 10, 10)]]
     spec['signs'] = []
     spec['parked'] = []
     spec['scatter'] = [

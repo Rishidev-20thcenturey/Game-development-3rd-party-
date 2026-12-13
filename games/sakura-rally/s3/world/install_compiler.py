@@ -176,6 +176,7 @@ edit(root / 'scripts/world/atmosphere.gd', [
 \t_apply(look)'''),
 ])
 edit(root / 'scripts/world/map_world.gd', [
+    ('\t\tif r["closed"]:\n\t\t\tsoft_course.build_gates', '\t\tif r["closed"] and id != "snow":\n\t\t\tsoft_course.build_gates'),
     ('var _season_applied := Vector3(-1.0, -1.0, -1.0)', 'var _season_applied := Vector3(-1.0, -1.0, -1.0)\nvar _winter := 0.0\nvar _winter_applied := -1.0'),
     ('\tvar d := (season_weights - _season_applied).abs()', '''\tvar projection := (p.x * 2150.0 + p.z * 440.0) / Vector2(2150.0, 440.0).length()
 \tvar winter_target := smoothstep(2700.0, 3050.0, projection)

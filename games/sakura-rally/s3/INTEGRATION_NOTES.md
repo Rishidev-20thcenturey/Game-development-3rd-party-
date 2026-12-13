@@ -97,3 +97,10 @@ position approximation while the legacy three-channel shader grid treats
 winter as autumn; snow particles and winter-specific road shading are not yet
 implemented. Foliage batches and the owner's multi-part GLBs need mobile
 profiling. Completion and private Android delivery remain pending.
+
+A first staged software-Vulkan view in the real MapWorld was inspected: the
+mountains and snow road are present, but the opening village was too sparse and
+the stock pink checkpoint arch was out of place. The next iteration adds a
+more continuous village and hand-composed roadside pines/lanterns and omits
+that S3-only arch. These changes still need fresh in-game visual review; they
+are not a claim of finished art or owner approval.

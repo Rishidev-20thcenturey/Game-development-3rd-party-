@@ -75,18 +75,19 @@ jobs:
           }
           tail -20 "$RUNNER_TEMP/capture.log"
           if grep -qE 'SCRIPT ERROR|SHADER ERROR|Parse Error|Compile Error|Failed to load script' "$RUNNER_TEMP/capture.log"; then exit 1; fi
-          # Small, clearly labelled software-rendered previews in check annotations;
-          # these are not APKs, production releases, or owner phone screenshots.
-          python3 - <<'PY'
-          from PIL import Image
-          import os, base64, io
-          for i in range(4):
-              image = Image.open(os.path.join(os.environ['S3_SHOTS'], f'snow_{i}.png')).convert('RGB')
-              image.thumbnail((480, 270))
-              data = io.BytesIO()
-              image.save(data, format='JPEG', quality=65)
-              encoded = base64.b64encode(data.getvalue()).decode()
-              chunks = [encoded[j:j + 3000] for j in range(0, len(encoded), 3000)]
-              for part, chunk in enumerate(chunks):
-                  print(f'::notice title=S3 image {i} part {part:02d} of {len(chunks):02d}::{chunk}')
-          PY
+      - name: Record staged software view 0
+        env:
+          S3_FRAME: '0'
+        run: python3 games/sakura-rally/s3/world/emit_ci_image.py
+      - name: Record staged software view 1
+        env:
+          S3_FRAME: '1'
+        run: python3 games/sakura-rally/s3/world/emit_ci_image.py
+      - name: Record staged software view 2
+        env:
+          S3_FRAME: '2'
+        run: python3 games/sakura-rally/s3/world/emit_ci_image.py
+      - name: Record staged software view 3
+        env:
+          S3_FRAME: '3'
+        run: python3 games/sakura-rally/s3/world/emit_ci_image.py
