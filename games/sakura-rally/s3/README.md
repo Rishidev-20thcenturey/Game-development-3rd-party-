@@ -2,11 +2,19 @@
 
 **Direction correction:** the owner rejected the standalone map and wants a proper third stage in the existing game, comparable to Hanami and Momiji. The old standalone prototype and its image are not an accepted design and must not be presented as the completed S3. Preserve both existing stages, the full game UI, all cars including Ghost, and the original game's handling. S3 needs its own local twilight snow environment and a route, using the supplied props and existing world assets. It must be selectable in the full game; design a connection from Momiji as well. No release is authorized.
 
+## Experimental integrated world
+
+The opt-in compiler work in `world/` now builds a connected S3 loop and
+Momiji branch inside the full game's map pack, with local twilight, snow terrain,
+owner props and an early Free Roam stage card. It is still incomplete and has
+not been visually approved or tested on a phone. See `INTEGRATION_NOTES.md`
+for build instructions, checks and limitations. No APK or release is authorized.
+
 ## Full-game foundation (13 December 2026)
 
 The Ghost installer now accepts an opt-in `--prepared-base` to add Ghost to a fresh `prepare.py` project **without** the global winter overlay. This leaves the original S1/S2 map pack, shaders, atmosphere, vehicle scripts and stock models byte-identical. It uses the isolated test package `com.rishidev.hanamidrifts3fulltest`; it does not add a stage or export a build. [Run 49047714354](https://github.com/Rishidev-20thcenturey/Game-development-3rd-party-/actions/runs/49047714354) verified Ghost and stock-car selection/materials, and ran clean headless Sakura laps on Hanami (112.82 s) and Momiji (99.55 s). The real `scenes/main.tscn` remains the main scene. These checks are a foundation, **not** a completed S3 or a visual or phone test.
 
-The next actual work is to author and integrate a new S3 world/route with proper terrain, collision, checkpoints, barriers, stage catalogue, campaign/liaison, environment transitions, usable performance and real in-game visual checks. Preserve Ghost, not just Sakura. Avoid modifying global season shaders and avoid replacing the two original stages. Re-run the old winter-Ghost checks as a regression when changing the shared installer.
+Remaining work includes campaign/liaison flow, validated time trial and race support, local seasonal rendering, performance and real in-game visual checks. Preserve Ghost, not just Sakura. Avoid modifying global season shaders and avoid replacing the two original stages. Re-run the old winter-Ghost checks as a regression when changing the shared installer.
 
 ## Rejected standalone prototype (historical only)
 

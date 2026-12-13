@@ -66,3 +66,34 @@ junction finders locate their forks. This road source is **not yet plugged into
 the world compiler** and these figures are not bot or driving results. Terrain,
 actual generated junction aprons and collision, seasonal transition, dressing,
 stage selection and session logic remain to be implemented and tested.
+
+## Integrated experimental compiler (current branch)
+
+`world/install_compiler.py` applies an **opt-in** S3 extension to a fresh
+prepared upstream + `ghost/install.py --prepared-base` project. It does not
+modify the original checkout or produce a release. Run the upstream
+`tools/mapgen/mapgen.py` afterwards with numpy and Pillow. The generated world
+contains the S3 loop, a drivable branch with two native junction aprons and
+barrier gates, snow-coloured terrain and mountains, six owner-prop types,
+corner markers/rails, a locally blended twilight look and an experimental
+Free Roam-only stage card. The generated world pack is deliberately not checked
+in. The card is not offered for race/time trial while medal targets, race AI,
+barrier behaviour and timing have not been validated. This does **not** yet add
+an S3 campaign leg or a timed Momiji-to-S3 liaison route.
+
+Local compiler run produced 6 snow checkpoints, four houses, seven lanterns,
+two signs, one snowman and 2,034 pine instances; the corridor survey reported
+zero rigid obstacles in its measured road corridors. The resulting map is
+63.6 MB binary plus 2.7 MB JSON. These are build statistics, not mobile
+performance results. The generated pack and terrain are changed for the whole
+world, so the earlier byte-identity foundation check is not a regression test
+of this new world. Check S1/S2 in the rebuilt game as well as S3.
+
+The first Godot headless CI check on the integrated pack passed Ghost's probe
+and completed bot laps on all three loop routes. This checks compilation and
+basic physics only; it is not visual approval, a human lap, full menu/touch
+coverage or Android hardware validation. The twilight blend currently uses a
+position approximation while the legacy three-channel shader grid treats
+winter as autumn; snow particles and winter-specific road shading are not yet
+implemented. Foliage batches and the owner's multi-part GLBs need mobile
+profiling. Completion and private Android delivery remain pending.

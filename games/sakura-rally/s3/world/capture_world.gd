@@ -7,7 +7,7 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 func _run() -> void:
-	root.size = Vector2i(960, 540)
+	root.size = Vector2i(640, 360)
 	var map := await Runner.build_map(self, "snow")
 	var game := root.get_node("Game")
 	var car := (load(str(game.get_car("sakura")["scene"])) as PackedScene).instantiate() as Car
@@ -28,9 +28,8 @@ func _run() -> void:
 		var forward := -xf.basis.z
 		camera.global_position = xf.origin - forward * 7.5 + Vector3.UP * 2.8
 		camera.look_at(xf.origin + forward * 12.0 + Vector3.UP * 0.8)
-		for frame in 20:
+		for frame in 3:
 			await process_frame
-		await RenderingServer.frame_post_draw
 		var image := root.get_texture().get_image()
 		image.save_png(dir.path_join("snow_%d.png" % i))
 		print("S3 staged view ", i)
