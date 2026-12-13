@@ -12,7 +12,7 @@ def extend(world_module):
     spec['seed'] = 83
     spec['terrain'] = {
         'level_sigma': 110.0,
-        'relief': {'near': 28.0, 'far': 220.0, 'scale': 230.0, 'amp': 26.0, 'detail': 1.5, 'rise': 36.0},
+        'relief': {'near': 18.0, 'far': 150.0, 'scale': 210.0, 'amp': 33.0, 'detail': 2.0, 'rise': 42.0},
         'hills': [
             {'pos': (3500, 1280), 'radius': 220, 'height': 65, 'ridged': True},
             {'pos': (4010, 950), 'radius': 220, 'height': 90, 'ridged': True},
@@ -65,13 +65,17 @@ def extend(world_module):
     spec['signs'] = []
     spec['parked'] = []
     spec['scatter'] = [
+        # Denser foreground forest, still excluded from the village and road.
+        {'name': 'roadside_pines', 'props': ['s3_pine_broad', 's3_pine_tall'],
+         'spacing': 10.0, 'density': 0.76, 'road_min': 8.5, 'road_max': 70.0,
+         'slope_max': 38.0, 'scale': (1.5, 2.3), 'sink': 0.12,
+         'exclude': [(3180, 720, 95)]},
         {'name': 'snow_pines', 'props': ['s3_pine_broad', 's3_pine_tall'],
-         'spacing': 15.0, 'density': 0.56, 'road_min': 7.0, 'road_max': 180.0,
-         'slope_max': 35.0, 'scale': (1.0, 1.65), 'sink': 0.12,
-         'exclude': [(3180, 720, 80)]},
+         'spacing': 18.0, 'density': 0.48, 'road_min': 70.0, 'road_max': 190.0,
+         'slope_max': 38.0, 'scale': (1.2, 2.0), 'sink': 0.12},
         {'name': 'distant_pines', 'props': ['s3_pine_broad', 's3_pine_tall'],
-         'spacing': 25.0, 'density': 0.36, 'road_min': 180.0,
-         'slope_max': 40.0, 'scale': (1.2, 1.9), 'sink': 0.2},
+         'spacing': 30.0, 'density': 0.25, 'road_min': 190.0,
+         'slope_max': 40.0, 'scale': (1.2, 1.8), 'sink': 0.2},
     ]
     spec['road'] = loop
     world['bounds'] = (-800.0, -800.0, 4500.0, 1650.0)

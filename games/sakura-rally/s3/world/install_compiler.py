@@ -154,17 +154,17 @@ edit(root / 'scripts/ui/widgets/map_card.gd', [
 edit(root / 'scripts/world/atmosphere.gd', [
     ('\t"spring_noon": {', '''\t"winter_twilight": {
 \t\t"sun_pitch": -12.0, "sun_yaw": -55.0,
-\t\t"sun_color": Color("e4d5cd"), "sun_energy": 0.52,
-\t\t"ambient_color": Color("a1b3ce"), "ambient_energy": 0.52, "ambient_sky": 0.35,
-\t\t"sky_top": Color("374b6b"), "sky_mid": Color("758aab"), "sky_haze": Color("b6bfca"),
+\t\t"sun_color": Color("d7d3d9"), "sun_energy": 0.36,
+\t\t"ambient_color": Color("a1b3ce"), "ambient_energy": 0.43, "ambient_sky": 0.35,
+\t\t"sky_top": Color("2b3854"), "sky_mid": Color("63748f"), "sky_haze": Color("9caab8"),
 \t\t"sky_ground": Color("aab8c5"), "sky_sun": Color("d7c7c1"), "halo": 0.5, "horizon_band": 0.24,
 \t\t"fog_color": Color("abbcc9"), "fog_begin": 100.0, "fog_end": 1300.0, "fog_curve": 1.6,
 \t\t"fog_sun_scatter": 0.1, "fog_aerial": 0.5, "fog_height": -6.0, "fog_height_density": 0.0,
 \t\t"fog_sky_affect": 0.0, "shade_tint": Color("aabbd4"), "rim_color": Color("e8d5bf"),
-\t\t"wind": Vector4(0.5, 0.35, 0.8, 0.25), "glow": 0.08, "exposure": 0.92,
+\t\t"wind": Vector4(0.5, 0.35, 0.8, 0.25), "glow": 0.08, "exposure": 0.87,
 \t\t"grade": {"shadow_tint": Color("b5c4dc"), "light_tint": Color("e7e9e8"), "saturation": 0.88,
 \t\t\t"lift": 0.035, "warmth": -0.02, "vignette": 0.18, "sun_glow": Color("e3d4c5"), "grain": 0.02},
-\t\t"cloud_lit": Color("d6dfe8"), "cloud_shade": Color("94a8bf"), "cloud_deep": Color("778ba4"),
+\t\t"cloud_lit": Color("b7c3d0"), "cloud_shade": Color("8192aa"), "cloud_deep": Color("647891"),
 \t},
 \t"spring_noon": {'''),
     ('func set_weights(w: Vector3) -> void:\n\tweights = w\n\t_apply(blend(w))', '''func set_weights(w: Vector3, winter: float = 0.0) -> void:

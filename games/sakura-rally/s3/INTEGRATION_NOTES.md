@@ -104,3 +104,11 @@ the stock pink checkpoint arch was out of place. The next iteration adds a
 more continuous village and hand-composed roadside pines/lanterns and omits
 that S3-only arch. These changes still need fresh in-game visual review; they
 are not a claim of finished art or owner approval.
+
+Four staged software-rendered views from CI run 49051721465 were inspected.
+They show the actual full-game world and Sakura, but not the full UI or a human
+lap. The village and hills are visible; the road margins remain too open and
+the scene reads brighter than the requested early-night mood. A subsequent
+unreviewed iteration increases near-road forest and softens the twilight light.
+The increased foliage must be profiled on mobile; neither iteration should be
+represented as an approved or finished map.
