@@ -11,9 +11,16 @@ MODEL = 'assets/models/car/ghost_test.glb'
 TEST_ID = 'com.rishidev.hanamidriftghosttest'
 
 
-def install(project, source):
-    if not (project / 'mobile/ci/winter_preview.gd').is_file() or (project / MODEL).exists():
-        raise ValueError('Use a NEW disposable copy: run prepare.py, then winter/install.py first')
+def install(project, source, *, prepared_base=False):
+    # The original winter evaluation stays the default. The opt-in prepared base
+    # lets the S3 integration keep spring and autumn unchanged while retaining Ghost.
+    if not (project / 'mobile/ci').is_dir() or (project / MODEL).exists():
+        raise ValueError('Use a NEW disposable prepared project')
+    winter_marker = (project / 'mobile/ci/winter_preview.gd').is_file()
+    if prepared_base and winter_marker:
+        raise ValueError('Prepared-base integration cannot use the global winter overlay')
+    if not prepared_base and not winter_marker:
+        raise ValueError('Run winter/install.py first for the original Ghost winter test')
     model = fit(source)
     files = {}
 
@@ -27,11 +34,15 @@ def install(project, source):
 
     # Both export presets must be isolated, even if exporting without our CI workflow.
     cfg = 'export_presets.cfg'
-    patch(cfg, 'package/unique_name="com.rishidev.hanamidriftwintertest"', f'package/unique_name="{TEST_ID}"', 2)
-    patch(cfg, 'package/name="Hanami Winter Test"', 'package/name="Hanami Ghost Test"', 2)
+    base_id = 'com.rishidev.hanamidrift' if prepared_base else 'com.rishidev.hanamidriftwintertest'
+    base_name = 'Hanami Drift' if prepared_base else 'Hanami Winter Test'
+    result_id = 'com.rishidev.hanamidrifts3fulltest' if prepared_base else TEST_ID
+    result_name = 'Hanami S3 Integration' if prepared_base else 'Hanami Ghost Test'
+    patch(cfg, f'package/unique_name="{base_id}"', f'package/unique_name="{result_id}"', 2)
+    patch(cfg, f'package/name="{base_name}"', f'package/name="{result_name}"', 2)
     patch(cfg, 'version/name="1.0.0"', 'version/name="1.0.0-ghost.2"', 2)
     patch(cfg, 'version/code=1\n', 'version/code=2\n', 2)
-    patch('project.godot', 'config/name="Hanami Winter Test"', 'config/name="Hanami Ghost Test"')
+    patch('project.godot', f'config/name="{base_name}"', f'config/name="{result_name}"')
 
     game = 'scripts/autoload/game.gd'
     anchor = ']\n\n## The campaign: one continuous drive'
@@ -45,6 +56,8 @@ def install(project, source):
 \t\t"stats": {"speed": 0.79, "acceleration": 0.83, "grip": 0.88, "drift": 0.81},
 \t},
 '''
+    if prepared_base:
+        entry = entry.replace('Winter test · Fixed black and white finish', 'Fixed black and white finish · Test model')
     patch(game, anchor, entry + anchor)
     anchor = 'func car_colors() -> Dictionary:\n'
     patch(game, anchor, anchor + '''\tif get_setting("car_id") == "ghost_test":
@@ -106,10 +119,10 @@ def install(project, source):
     (project / MODEL).write_bytes(model)
     for path, text in files.items():
         path.write_text(text, encoding='utf-8')
-    print(f'Ghost winter test only: {TEST_ID}, {len(model):,} byte adapted GLB')
+    print(f'Ghost isolated test: {result_id}, {len(model):,} byte adapted GLB')
 
 
 if __name__ == '__main__':
-    if len(sys.argv) != 3:
-        sys.exit('usage: install.py <separate-prepared-winter-project> <user-ghost.glb>')
-    install(Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve())
+    if len(sys.argv) not in (3, 4) or (len(sys.argv) == 4 and sys.argv[3] != '--prepared-base'):
+        sys.exit('usage: install.py <separate-prepared-project> <user-ghost.glb> [--prepared-base]')
+    install(Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve(), prepared_base=len(sys.argv) == 4)

@@ -1,0 +1,50 @@
+name: S3 full-game integration foundation
+on:
+  push:
+    branches: ['arena/3436da35-game-development-3rd-party']
+    paths: ['games/sakura-rally/ghost/**', 'games/sakura-rally/s3/full_game_checks.sh', '.github/workflows/s3-full-game-base.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify pinned engine and prepare the actual full game
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install -q numpy
+          curl -fsSL --retry 3 'https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip' -o "$RUNNER_TEMP/godot.zip"
+          echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $RUNNER_TEMP/godot.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP"
+          mv "$RUNNER_TEMP/Godot_v4.7.2-stable_linux.x86_64" "$RUNNER_TEMP/godot"
+          chmod +x "$RUNNER_TEMP/godot"
+          bash games/sakura-rally/s3/full_game_checks.sh
+      - name: Import and check Ghost, stock cars and both existing stages
+        shell: bash
+        run: |
+          set -euo pipefail
+          run() {
+            local name=$1; shift
+            local rc=0
+            timeout 300 "$@" > "$RUNNER_TEMP/$name.log" 2>&1 || rc=$?
+            if ((rc)) || grep -qE 'SCRIPT ERROR|SHADER ERROR|Parse Error|Compile Error|Failed to load script|^ERROR: GHOST' "$RUNNER_TEMP/$name.log"; then
+              echo "::error title=$name::$(grep -A3 -E 'ERROR|Parse Error|Compile Error' "$RUNNER_TEMP/$name.log" | head -20 | tr '\n' ' ' | cut -c1-2200)"
+              exit 1
+            fi
+          }
+          project="$RUNNER_TEMP/s3-full-game"
+          run import "$RUNNER_TEMP/godot" --headless --path "$project" --import
+          run ghost "$RUNNER_TEMP/godot" --headless --path "$project" --audio-driver Dummy --fixed-fps 30 --quit-after 3500 -s res://mobile/ci/ghost_probe.gd
+          grep -q 'GHOST PROBE: PASS' "$RUNNER_TEMP/ghost.log"
+          echo "::notice title=Full-game cars::$(grep 'GHOST PROBE: PASS' "$RUNNER_TEMP/ghost.log")"
+          for route in hanami momiji; do
+            run "$route" "$RUNNER_TEMP/godot" --headless --fixed-fps 120 --path "$project" -s res://tools/physics/map_drive.gd -- route="$route" car=sakura bot=analog
+            grep -q '^LAP .*finished=true' "$RUNNER_TEMP/$route.log"
+            echo "::notice title=$route stock lap::$(grep '^LAP ' "$RUNNER_TEMP/$route.log")"
+          done
