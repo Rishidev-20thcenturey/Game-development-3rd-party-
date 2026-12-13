@@ -8,7 +8,7 @@ func _touch(index: int, at: Vector2, down: bool) -> void:
     ev.index = index
     ev.position = at
     ev.pressed = down
-    Input.parse_input_event(ev)
+    root.push_input(ev, true)
 
 func _run() -> void:
     var scene := (load("res://s3/mobile_main.tscn") as PackedScene).instantiate()
@@ -25,7 +25,7 @@ func _run() -> void:
     _touch(1, gas, true)
     await process_frame
     if not Input.is_action_pressed("steer_left") or not Input.is_action_pressed("throttle"):
-        push_error("S3 TOUCH: simultaneous left and gas not received")
+        push_error("S3 TOUCH: simultaneous left and gas not received: left=%s gas=%s viewport=%s button=%s/%s" % [Input.is_action_pressed("steer_left"), Input.is_action_pressed("throttle"), root.get_visible_rect().size, left, gas])
         quit(1)
         return
     _touch(0, left, false)
