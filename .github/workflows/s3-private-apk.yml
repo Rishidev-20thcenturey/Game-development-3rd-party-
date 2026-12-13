@@ -10,8 +10,6 @@ jobs:
   private-test:
     runs-on: ubuntu-latest
     timeout-minutes: 75
-    env:
-      PROJ: ${{ runner.temp }}/s3-full-game
     steps:
       - uses: actions/checkout@v5
         with:
@@ -24,6 +22,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          export PROJ="$RUNNER_TEMP/s3-full-game"
+          echo "PROJ=$PROJ" >> "$GITHUB_ENV"
           python3 -m pip install -q numpy pillow
           sudo apt-get update -qq && sudo apt-get install -y -qq p7zip-full > /dev/null
           curl -fsSL --retry 3 'https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip' -o "$RUNNER_TEMP/godot.zip"
