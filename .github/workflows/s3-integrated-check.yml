@@ -57,4 +57,28 @@ jobs:
           for route in hanami momiji snow; do
             run "$route" "$RUNNER_TEMP/godot" --headless --fixed-fps 120 --path "$P" -s res://tools/physics/map_drive.gd -- route="$route" car=sakura bot=analog
             grep -q '^LAP .*finished=true' "$RUNNER_TEMP/$route.log"
+            echo "::notice title=$route lap::$(grep '^LAP ' "$RUNNER_TEMP/$route.log")"
           done
+      - name: Capture staged full-world views using software Vulkan
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq mesa-vulkan-drivers xvfb > /dev/null
+          export VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.x86_64.json
+          export S3_SHOTS="$RUNNER_TEMP/s3-shots"
+          timeout 360 xvfb-run -a "$RUNNER_TEMP/godot" --audio-driver Dummy --rendering-method mobile --fixed-fps 30 --path "$RUNNER_TEMP/s3-full-game" -s res://mobile/ci/s3_capture_world.gd > "$RUNNER_TEMP/capture.log" 2>&1 || { tail -80 "$RUNNER_TEMP/capture.log"; exit 1; }
+          tail -20 "$RUNNER_TEMP/capture.log"
+          if grep -qE 'SCRIPT ERROR|SHADER ERROR|Parse Error|Compile Error|Failed to load script' "$RUNNER_TEMP/capture.log"; then exit 1; fi
+          # Small, clearly labelled software-rendered previews in check annotations;
+          # these are not APKs, production releases, or owner phone screenshots.
+          python3 - <<'PY'
+          from PIL import Image
+          import os, base64, io
+          for i in range(4):
+              image = Image.open(os.path.join(os.environ['S3_SHOTS'], f'snow_{i}.png')).convert('RGB')
+              image.thumbnail((480, 270))
+              data = io.BytesIO()
+              image.save(data, format='JPEG', quality=65)
+              print(f'::notice title=S3 staged software view {i}::{base64.b64encode(data.getvalue()).decode()}')
+          PY

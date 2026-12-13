@@ -27,7 +27,7 @@ def edit(path, changes):
 world = root / 'tools/mapgen/maps/world.py'
 if 'snow_world import extend' in world.read_text():
     raise SystemExit('Already installed; use a fresh project')
-for name in ('snow_world.py', 'snow_roads.py'):
+for name in ('snow_world.py', 'snow_roads.py', 'snow_card.py'):
     shutil.copyfile(HERE / name, root / 'tools/mapgen/maps' / name)
 with world.open('a') as f:
     f.write('\n# Opt-in experimental S3 compiler extension.\nfrom maps.snow_world import extend\nextend(__import__(__name__, fromlist=["WORLD"]))\n')
@@ -73,6 +73,14 @@ edit(compiler, [
         junction.keep_clear(roads[j.loop_id], snow_branch, j, keep[j.loop_id], keep["snow_branch"])
     keep["snow_branch"][~built["snow_branch"]] = True'''),
     ('rp[region_of_road[rid]["id"]], road_specs[rid].get("roadside"),', '(rp["snow"].for_road(snow_branch, "winter", ter.weights[..., 3]) if rid == "snow_branch" else rp[region_of_road[rid]["id"]]), road_specs[rid].get("roadside"),'),
+    ('    for g in gates:\n        del g["branch_i"]', """    for g in gates:
+        del g["branch_i"]
+    # Gates on the two new fork mouths follow the stock time trial/free-roam rules.
+    for k, j in enumerate(SJ):
+        gi = j.clear_i + j.step * 14
+        gates.append({"id": "snow_link_%d" % k, "route": "", "s": 0.0,
+                      "pos": r3(snow_branch.pos[gi]), "yaw": round(yaw_of(snow_branch.fwd[gi]), 4),
+                      "width": round(float(2.0 * (snow_branch.half_width[gi] + snow_branch.verge)), 2)})"""),
     ('    # the branch\'s markings and shoulders fade out', '''    for j in SJ:
         skips[j.loop_id].append(junction.loop_skip_quads(roads[j.loop_id], j))
     # the branch's markings and shoulders fade out'''),
@@ -85,6 +93,9 @@ edit(compiler, [
                    verts[j.loop_id][0], ter, rgba)
     emit_lots(pack, all_lots, ter, rgba)'''),
     ('    for rid in ("hanami", "momiji"):\n        road, rs, st = roads[rid], road_specs[rid], stage[rid]', '    for rid in ("hanami", "momiji", "snow"):\n        road, rs, st = roads[rid], road_specs[rid], stage[rid]'),
+    ('    lap("preview")', """    from maps.snow_card import write_card
+    write_card(REPO, world, roads["snow"], routes["snow"])
+    lap("preview")"""),
     ('order=list(seasons.SEASONS)', 'order=list(seasons.SEASONS[:3])'),
     ('"order": list(seasons.SEASONS)', '"order": list(seasons.SEASONS[:3])'),
 ])
@@ -175,3 +186,8 @@ edit(root / 'scripts/world/map_world.gd', [
     ('\t\tsky_rig.set_weights(w)', '\t\tsky_rig.set_weights(w * (1.0 - _winter))'),
 ])
 print('Experimental full-game free-roam card, snow props and local twilight installed.')
+
+edit(root / 'scripts/ui/ui_theme.gd', [
+    ('\t\t"summer":\n\t\t\treturn SUMMER', '\t\t"summer":\n\t\t\treturn SUMMER\n\t\t"winter":\n\t\t\treturn Color("6c8fac")'),
+])
+shutil.copyfile(HERE / 'capture_world.gd', root / 'mobile/ci/s3_capture_world.gd')
